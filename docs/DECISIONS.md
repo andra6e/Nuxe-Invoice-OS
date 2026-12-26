@@ -278,3 +278,12 @@ Emisión y Caja: con el período anterior hasta el mismo día relativo. Servicio
 
 ## D-060 · Exportar · Adoptada (Fase 7)
 El CSV sale de `/analytics/export` con los filtros de la pantalla y exige `analytics.export` en todos los negocios incluidos; si falta en uno, no se entrega un archivo parcial. El PDF es la impresión del navegador con hoja de estilos propia: no añade dependencias ni carga al plan gratuito de Vercel. El CSV del detalle llega a 10,000 filas y avisa si hay más.
+
+## D-061 · El portal es otra puerta, no otro rol del equipo · Adoptada (Fase 8)
+Quien entra al portal no tiene membresía ni negocios: solo filas en `client_users`. Así ninguna política ni función interna puede darle datos por error, y las que añadan las fases siguientes tampoco. Lee únicamente por `portal_*`.
+- **Anuladas:** se muestran, marcadas, para que el cliente sepa que no debe pagarlas. **Borradores:** no existen para él; pedir uno responde igual que pedir una factura ajena.
+- **Agencias:** la agencia ve las facturas que se le emiten, con el nombre de sus clientes finales; el cliente final no ve la de la agencia, y la agencia no ve las que se emiten directamente al cliente final (X18).
+- **Pagos:** se muestra lo aplicado a cada factura, no el cobro completo, que puede cubrir otras.
+- **Una persona del equipo no puede ser invitada** al portal de su organización.
+- La invitación reutiliza `invitations` con `client_id`; una restricción impide mezclar los dos tipos. No hay estado `invited` en `client_users`: lo pendiente vive en la invitación.
+- El PDF pasa por la aplicación, no por una URL firmada: el permiso se comprueba en cada descarga y no queda ningún enlace que reenviar.

@@ -70,6 +70,18 @@ Vista consolidada: el Owner ve todos los negocios. Un Finance Manager ve consoli
 6. Las invitaciones y los enlaces públicos guardan solo el hash del token, caducan y pueden revocarse.
 7. Cambiar un rol o suspender a un miembro surte efecto en la siguiente petición: los permisos se consultan en la base, no se guardan en el JWT.
 
+### Portal (Fase 8)
+
+Campos que salen, y ninguno más (`tests/db/portal.test.ts` busca los prohibidos en todas las respuestas):
+
+| Función | Campos |
+|---|---|
+| `portal_list_invoices` | Organización, clientes propios, resumen por negocio y moneda (facturado, pagado, saldo, vencido, número de facturas por pagar) y por factura: id, número, negocio y su color, cliente, estado, vencida, fechas, moneda, total, pagado y saldo |
+| `portal_list_payments` | Factura, negocio, fecha, importe **aplicado** y moneda. Ni el cobro completo, ni método, ni referencia, ni notas, ni comisión |
+| `portal_invoice` | Documento emitido (el del PDF), estado, pagado, saldo y pagos aplicados (fecha e importe) |
+
+Invitar, quitar o devolver el acceso exige `members.manage` (propietario).
+
 ### Pagos y gastos (Fases 4 y 5)
 
 | Acción | Permiso que exige la función |

@@ -1,20 +1,32 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { publicEnv } from '@/lib/env'
 import { loginSchema, newPasswordSchema, recoverSchema, safeNext } from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { fail, ok, zodFieldErrors, type ActionResult } from '../errors'
+import { THEME_COOKIE } from '../session'
 
 export async function signIn(input: unknown, next?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input)
   if (!parsed.success) return fail('Revisa los datos', zodFieldErrors(parsed.error.issues))
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
   if (error) {
     if (error.status === 429) return fail('Demasiados intentos. Espera unos minutos')
     // Mismo mensaje para correo inexistente y contraseña incorrecta: no se revela qué cuentas existen.
     return fail('Correo o contraseña incorrectos')
+  }
+  // El tema elegido viaja con la cuenta: en un dispositivo nuevo se aplica al entrar.
+  const { data: profile } = await supabase.from('profiles').select('theme').eq('id', data.user.id).maybeSingle()
+  if (profile) {
+    ;(await cookies()).set(THEME_COOKIE, profile.theme, {
+      path: '/',
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 365,
+    })
   }
   redirect(safeNext(next))
 }

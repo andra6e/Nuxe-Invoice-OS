@@ -36,6 +36,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Gastos | `expenses`, `expenses/new`, `expenses/[id]`, `expenses/[id]/edit`, `expenses/vendors`, `expenses/recurring` | `expenses/*` (`expense-form`, `expense-actions`, `expense-status`, `vendors-manager`, `recurring-manager`, `generate-button`), `businesses/finance-settings` | `actions/expenses.ts`, `queries.ts` | `expenses`, `expense_disbursements`, `expense_categories`, `vendors`, `recurring_expenses` | 5 |
 | Comprobantes | `receipts` (POST), `receipts/[kind]/[id]` (GET) | `forms/receipt-input` | `lib/receipts.ts` | bucket `receipts` (políticas con `private.receipt_allowed`) | 4–5 |
 | Monedas y reportes | `analytics/currencies`, `settings/currencies` | `analytics/report-filters`, `forms/rate-field`, `settings/rates-manager` | `queries.ts`, `actions/currencies.ts`, `lib/{analytics,period,rates}.ts` | `exchange_rates` y, por `private.money_ops`, facturas, cobros y gastos | 6 |
+| Portal | `portal`, `portal/{payments,cuenta}`, `portal/invoices/[id]{,/document}`; panel en `clients/[id]` | `portal/*`, `clients/client-access`, `settings/invite-link`, `invoices/invoice-frame` | `portal.ts`, `actions/members.ts`, `session.ts` (`requirePortal`), `lib/portal.ts` | `client_users`, `invitations`; por `portal_*`: facturas y cobros | 8 |
 | Compartido | — | `ui/*` (incluye `ui/metric`), `forms/*` (incluye `use-run`, `url-filters`) | `server/errors.ts`, `server/types.ts`, `lib/*` | — | 1–5 |
 
 ## 3. Puente aplicación → base de datos
@@ -106,6 +107,12 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `getAnalytics` | `src/server/queries.ts` | `public.get_analytics` | `analytics.read` | — |
 | `getReportRows` | `src/server/queries.ts` | `public.get_report_rows` | `analytics.read` (+ `analytics.export` al exportar) | — |
 | `previewRateImpact` | `src/server/actions/currencies.ts` | `public.preview_rate_impact` | `fx.override` | — |
+| `getClientAccess` | `src/server/queries.ts` | `public.list_client_access` | `members.manage` | — |
+| `inviteClientUser` | `src/server/actions/members.ts` | `public.invite_client_user` | `members.manage` | `invitations` |
+| `setClientAccess` | `src/server/actions/members.ts` | `public.set_client_access` | `members.manage` | `client_users` |
+| `getPortalInvoices` | `src/server/portal.ts` | `public.portal_list_invoices` | `portal.read_own` (acceso activo en `client_users`) | — |
+| `getPortalPayments` | `src/server/portal.ts` | `public.portal_list_payments` | `portal.read_own` | — |
+| `getPortalInvoice` | `src/server/portal.ts` | `public.portal_invoice` | `portal.read_own` | — |
 
 `public.get_invoice_balance` existe (Fase 4) pero la app no la llama: el saldo llega dentro de `get_invoice` y `list_invoices`.
 
@@ -116,6 +123,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `src/server/queries.ts` · `getActiveCurrencies` | `currencies` |
 | `src/server/queries.ts` · `getExchangeRates` | `exchange_rates` |
 | `src/server/queries.ts` · `getBillingSettings` | `tax_rates`, `invoice_sequences` |
+| `src/app/portal/invoices/[id]/document/route.ts` · `GET` (clave secreta, después de `portal_invoice`) | `invoices` (ids para ubicar el archivo) |
 | `src/server/invoice-files.ts` · `invoiceFile` (clave secreta) | `document_versions`, Storage `documents` |
 | `src/server/queries.ts` · `getSetupSteps` | `exchange_rates`, `memberships` |
 | `src/server/queries.ts` · `getPaymentMethods` | `payment_methods` |

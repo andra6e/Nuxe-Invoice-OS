@@ -11,6 +11,7 @@ export default async function NoAccessPage() {
   const me = await getMe()
   if (!me) redirect('/login')
   if (me.organizations.length > 0) redirect('/overview')
+  if (me.portal) redirect('/portal')
   return (
     <AuthCard
       title="Tu cuenta no tiene acceso"

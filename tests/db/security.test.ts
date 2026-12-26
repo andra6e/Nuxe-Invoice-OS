@@ -81,7 +81,9 @@ describe('superficie de la base', () => {
       'public.get_payment',
       'public.get_payment_options',
       'public.get_report_rows',
+      'public.invite_client_user',
       'public.issue_invoice',
+      'public.list_client_access',
       'public.list_clients',
       'public.list_deliverables',
       'public.list_expenses',
@@ -92,6 +94,9 @@ describe('superficie de la base', () => {
       'public.list_recurring_expenses',
       'public.list_services',
       'public.me',
+      'public.portal_invoice',
+      'public.portal_list_invoices',
+      'public.portal_list_payments',
       'public.preview_rate_impact',
       'public.record_expense',
       'public.record_expense_disbursement',
@@ -110,6 +115,7 @@ describe('superficie de la base', () => {
       'public.save_tax_rate',
       'public.save_vendor',
       'public.set_agency_link',
+      'public.set_client_access',
       'public.set_exchange_rate',
       'public.set_invoice_sequence',
       'public.update_expense',
@@ -170,6 +176,7 @@ describe('X03: una cuenta sin membresía no ve nada', () => {
       'recurring_expenses',
       'expenses',
       'expense_disbursements',
+      'client_users',
     ]) {
       expect(await select(db, stranger, `select * from public.${t}`), t).toEqual([])
     }

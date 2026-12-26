@@ -293,6 +293,48 @@ export type Database = {
           },
         ]
       }
+      client_users: {
+        Row: {
+          access_status: string
+          client_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_status?: string
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_status?: string
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'client_users_organization_id_client_id_fkey'
+            columns: ['organization_id', 'client_id']
+            isOneToOne: false
+            referencedRelation: 'clients'
+            referencedColumns: ['organization_id', 'id']
+          },
+        ]
+      }
       clients: {
         Row: {
           address: string | null
@@ -820,6 +862,7 @@ export type Database = {
           accepted_at: string | null
           accepted_by: string | null
           business_ids: string[]
+          client_id: string | null
           created_at: string
           email: string
           expires_at: string
@@ -836,6 +879,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_by?: string | null
           business_ids: string[]
+          client_id?: string | null
           created_at?: string
           email: string
           expires_at: string
@@ -851,6 +895,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_by?: string | null
           business_ids?: string[]
+          client_id?: string | null
           created_at?: string
           email?: string
           expires_at?: string
@@ -863,6 +908,13 @@ export type Database = {
           token_hash?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'invitations_organization_id_client_id_fkey'
+            columns: ['organization_id', 'client_id']
+            isOneToOne: false
+            referencedRelation: 'clients'
+            referencedColumns: ['organization_id', 'id']
+          },
           {
             foreignKeyName: 'invitations_organization_id_fkey'
             columns: ['organization_id']
@@ -2011,7 +2063,9 @@ export type Database = {
       get_payment_options: { Args: { p_business: string }; Returns: Json }
       get_report_rows: { Args: { p: Json }; Returns: Json }
       invitation_preview: { Args: { p_token: string }; Returns: Json }
+      invite_client_user: { Args: { p: Json }; Returns: Json }
       issue_invoice: { Args: { p: Json }; Returns: Json }
+      list_client_access: { Args: { p_client: string }; Returns: Json }
       list_clients: { Args: { p: Json }; Returns: Json }
       list_deliverables: { Args: { p: Json }; Returns: Json }
       list_expenses: { Args: { p: Json }; Returns: Json }
@@ -2022,6 +2076,9 @@ export type Database = {
       list_recurring_expenses: { Args: { p: Json }; Returns: Json }
       list_services: { Args: { p: Json }; Returns: Json }
       me: { Args: Record<PropertyKey, never>; Returns: Json }
+      portal_invoice: { Args: { p_id: string }; Returns: Json }
+      portal_list_invoices: { Args: { p: Json }; Returns: Json }
+      portal_list_payments: { Args: { p: Json }; Returns: Json }
       preview_rate_impact: { Args: { p: Json }; Returns: Json }
       public_invoice_by_token: {
         Args: { p_ip: string; p_token: string }
@@ -2044,6 +2101,7 @@ export type Database = {
       save_tax_rate: { Args: { p: Json }; Returns: Json }
       save_vendor: { Args: { p: Json }; Returns: Json }
       set_agency_link: { Args: { p: Json }; Returns: Json }
+      set_client_access: { Args: { p: Json }; Returns: Json }
       set_exchange_rate: { Args: { p: Json }; Returns: Json }
       set_invoice_sequence: { Args: { p: Json }; Returns: Json }
       update_expense: { Args: { p: Json }; Returns: Json }

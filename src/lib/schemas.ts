@@ -104,6 +104,8 @@ export const inviteSchema = z.object({
   expires_in_hours: z.coerce.number<string | number>().int().min(1).max(336),
 })
 
+export const clientInviteSchema = inviteSchema.pick({ email: true, expires_in_hours: true })
+
 export const memberAccessSchema = z.object({
   user_id: z.uuid(),
   status: z.enum(['active', 'suspended']),
@@ -219,6 +221,7 @@ export type LoginInput = z.input<typeof loginSchema>
 export type BusinessInput = z.input<typeof businessSchema>
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>
 export type InviteInput = z.input<typeof inviteSchema>
+export type ClientInviteInput = z.input<typeof clientInviteSchema>
 export type ExchangeRateInput = z.input<typeof exchangeRateSchema>
 
 /** Ruta interna segura para redirigir después de iniciar sesión (evita redirecciones abiertas). */

@@ -95,7 +95,7 @@ const esc = (value: string | null | undefined) => (value ?? '').replace(/[&<>"']
 /** Los saltos de línea se respetan con `white-space: pre-line`, para poder cortar el texto entre renglones. */
 const text = (value: string | null | undefined) => esc(value).replace(/\r\n?/g, '\n')
 
-const safeUrl = (url: string | null) => (url && /^https:\/\/[^\s<>"]+$/.test(url) ? url : null)
+export const safeUrl = (url: string | null) => (url && /^https:\/\/[^\s<>"]+$/.test(url) ? url : null)
 
 export function servicePeriodLabel(start: string | null | undefined, end: string | null | undefined) {
   if (!start || !end) return null

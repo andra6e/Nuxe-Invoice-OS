@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { z } from 'zod'
 import { AgencyLinks } from '@/components/clients/agency-links'
+import { ClientAccessPanel } from '@/components/clients/client-access'
 import { ClientBillingPanel } from '@/components/clients/client-billing'
 import { ClientFormDialog } from '@/components/clients/client-form-dialog'
 import { ClientInvoices } from '@/components/clients/client-invoices'
@@ -15,7 +16,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { countryName } from '@/lib/catalog'
 import { formatDateTime } from '@/lib/format'
 import { can } from '@/lib/permissions'
-import { getClient, getClientBilling } from '@/server/queries'
+import { getClient, getClientAccess, getClientBilling } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Cliente' }
@@ -30,6 +31,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     getClientBilling(id),
   ])
   if (!client || client.organization_id !== org.id) notFound()
+
+  const access = can(org.permissions, 'members.manage') ? await getClientAccess(client.id) : null
 
   const writable = businesses
     .filter((b) => b.active && can(b.permissions, 'clients.write'))
@@ -160,6 +163,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           )}
           {billing.length > 0 && <ClientBillingPanel clientId={client.id} rows={billing} />}
           {invoiceBusinesses.length > 0 && <ClientInvoices orgId={org.id} client={client} />}
+          {access && <ClientAccessPanel client={client} access={access} timezone={org.timezone} />}
         </div>
       </div>
     </div>

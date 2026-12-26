@@ -51,6 +51,14 @@ export const getAppContext = cache(async (): Promise<AppContext | null> => {
 
 export async function requireAppContext(): Promise<AppContext> {
   const ctx = await getAppContext()
-  if (!ctx) redirect('/sin-acceso')
+  if (!ctx) redirect((await getMe())?.portal ? '/portal' : '/sin-acceso')
   return ctx
+}
+
+/** Contexto del portal: una cuenta con acceso de cliente. El resto vuelve a su sitio. */
+export async function requirePortal(): Promise<Me> {
+  const me = await getMe()
+  if (!me) redirect('/login')
+  if (!me.portal) redirect(me.organizations.length > 0 ? '/overview' : '/sin-acceso')
+  return me
 }

@@ -60,19 +60,30 @@ export function formatDate(isoDate: string | null | undefined) {
   return `${m[3]} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`
 }
 
-/** Instante (timestamptz) mostrado en la zona de la organización. */
+/**
+ * Instante (timestamptz) en la zona de la organización: «26 dic 2026, 2:05 p. m.».
+ * Se arma por partes porque el texto en español cambia entre Node y cada navegador (espacios, «de», ceros),
+ * y esa diferencia rompe la hidratación.
+ */
 export function formatDateTime(iso: string | null | undefined, timeZone = 'America/Tegucigalpa') {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-HN', {
-    timeZone,
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value]),
+  )
+  const hour = Number(parts.hour)
+  return `${formatDate(`${parts.year}-${parts.month}-${parts.day}`)}, ${hour % 12 || 12}:${parts.minute} ${hour < 12 ? 'a. m.' : 'p. m.'}`
 }
 
 /** «en 3 días», «hace 2 horas»… para caducidades e historial. */

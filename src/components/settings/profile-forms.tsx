@@ -21,7 +21,17 @@ const THEME_OPTIONS = [
   { value: 'system', label: 'Sistema', icon: Monitor },
 ] as const
 
-export function ProfileForm({ email, fullName, theme }: { email: string; fullName: string | null; theme: string }) {
+export function ProfileForm({
+  email,
+  fullName,
+  theme,
+  description = 'Cómo te ven los demás miembros',
+}: {
+  email: string
+  fullName: string | null
+  theme: string
+  description?: string
+}) {
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema) as never,
     defaultValues: { full_name: fullName ?? '', theme: theme as ProfileValues['theme'] },
@@ -34,7 +44,7 @@ export function ProfileForm({ email, fullName, theme }: { email: string; fullNam
 
   return (
     <Panel>
-      <PanelHeader title="Perfil" description="Cómo te ven los demás miembros" />
+      <PanelHeader title="Perfil" description={description} />
       <form onSubmit={onSubmit} noValidate className="space-y-4 px-5 pb-5">
         <FormError message={formError} />
         <div className="grid gap-4 md:grid-cols-2">

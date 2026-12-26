@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type {
   Analytics,
+  ClientAccess,
   ClientBilling,
   ClientDetail,
   ClientPage,
@@ -55,6 +56,14 @@ export async function getMembers(orgId: string): Promise<MembersPayload> {
   const { data, error } = await supabase.rpc('list_members', { p_org: orgId })
   if (error) throw new Error(`No se pudo cargar el equipo: ${error.message}`)
   return data as unknown as MembersPayload
+}
+
+/** Quién entra al portal de un cliente. Requiere `members.manage`. */
+export async function getClientAccess(clientId: string): Promise<ClientAccess> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('list_client_access', { p_client: clientId })
+  if (error) throw new Error(`No se pudo cargar el acceso al portal: ${error.message}`)
+  return data as unknown as ClientAccess
 }
 
 export type ClientListQuery = {

@@ -50,14 +50,14 @@ Convenciones:
 | `role_permissions` | role_id, permission_id | PK compuesta. Sembrada |
 | `memberships` | organization_id, user_id, role_id, status (`active` \| `suspended`) | `unique (organization_id, user_id)`. Solo `owner` con alcance de organización |
 | `business_members` | organization_id, business_id, user_id, role_id, status, extra_permissions text[] | `unique (business_id, user_id)`. Rol `finance_manager` o `team_member`. `extra_permissions` sirve para conceder permisos sueltos, como anular (D-016) |
-| `client_users` | organization_id, client_id, user_id, access_status (`invited` \| `active` \| `revoked`) | `unique (client_id, user_id)`. No da acceso a los clientes finales de una agencia |
-| `invitations` | organization_id, email, role_id, scopes jsonb (negocios o cliente), token_hash bytea, expires_at, accepted_at, revoked_at, invited_by | Token con hash. Caduca a las 72 h por defecto |
+| `client_users` | organization_id, client_id, user_id, access_status (`active` \| `revoked`), created_by | `unique (client_id, user_id)`. No da acceso a los clientes finales de una agencia |
+| `invitations` | organization_id, email, role_id, business_ids uuid[] **o** client_id (nunca los dos: `invitations_target`), token_hash bytea, expires_at, accepted_at, revoked_at, invited_by | Token con hash. Caduca a las 72 h por defecto |
 
 Ayudantes en el esquema `private` (no expuesto, `SECURITY DEFINER`, `stable`):
 - `private.org_ids()`: organizaciones del usuario.
 - `private.business_ids(permiso text)`: negocios en los que el usuario tiene ese permiso. El Owner los tiene todos los de su organización.
 - `private.has_permission(business_id, permiso) → boolean` y `private.require_permission(...)`, que lanza el error `No tienes permiso para …`.
-- `private.client_ids_for_portal()`: clientes vinculados al usuario del portal.
+- `private.portal_client_ids()`: clientes con acceso activo de quien tiene la sesión. `private.portal_invoices()` parte de ella: emitidas y anuladas, sin borradores.
 
 ## 2. Negocios y catálogos
 
@@ -222,7 +222,8 @@ Todas validan el permiso, bloquean lo que modifican, escriben la auditoría y de
 | `get_invoice_balance(id)` | Saldo derivado de las asignaciones activas |
 | `get_dashboard_metrics(p)` | Negocio o consolidado, período, moneda de visualización. Devuelve los KPI, la comparación y las advertencias de conversión |
 | `get_cashflow_series(p)`, `get_expense_breakdown(p)`, `get_aging(p)` | Agregados para los gráficos |
-| `portal_list_invoices()` / `portal_invoice(id)` | Solo las facturas de los clientes de `client_users` del usuario |
+| `portal_list_invoices(p)`, `portal_list_payments(p)`, `portal_invoice(id)` | Solo lo de los clientes de `client_users` del usuario, con una lista cerrada de campos (D-061) |
+| `list_client_access(client)`, `invite_client_user(p)`, `set_client_access(p)` | Administrar quién entra al portal de un cliente. Exigen `members.manage` |
 | `set_exchange_rate(p)` | Inserta una tasa manual o sobrescrita (nunca modifica una existente) |
 
 ## 9. Políticas RLS (patrón)
@@ -236,7 +237,7 @@ revoke insert, update, delete on public.invoices from authenticated, anon;
 ```
 
 - El Team Member no tiene `invoices.read_amounts`: lee las líneas con `list_deliverables`, que no expone importes (D-042).
-- El portal no tiene políticas sobre tablas: solo ejecuta las funciones `portal_*`.
+- El portal no tiene políticas sobre tablas: solo ejecuta las funciones `portal_*`. La de `client_users` es para el propietario.
 - Storage: el bucket `receipts` permite leer y escribir si `private.has_permission` se cumple para el negocio del primer segmento de la ruta. Los documentos se sirven con URLs firmadas de 60 a 300 segundos.
 
 ## 10. Relaciones clave (resumen)

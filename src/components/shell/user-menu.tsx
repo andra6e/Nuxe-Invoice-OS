@@ -18,9 +18,23 @@ import { initials } from '@/lib/utils'
 import { signOut } from '@/server/actions/auth'
 import { setTheme } from '@/server/actions/context'
 
-export type UserMenuProps = { name: string | null; email: string; role: string; theme: string; side?: 'top' | 'right' }
+export type UserMenuProps = {
+  name: string | null
+  email: string
+  role: string
+  theme: string
+  side?: 'top' | 'right' | 'bottom'
+  profileHref?: string
+}
 
-export function UserMenu({ name, email, role, theme, side = 'right' }: UserMenuProps) {
+export function UserMenu({
+  name,
+  email,
+  role,
+  theme,
+  side = 'right',
+  profileHref = '/settings/profile',
+}: UserMenuProps) {
   const [, start] = useTransition()
   const label = name || email
   return (
@@ -41,7 +55,7 @@ export function UserMenu({ name, email, role, theme, side = 'right' }: UserMenuP
         </div>
         <DropdownSeparator />
         <DropdownItem asChild>
-          <Link href="/settings/profile">
+          <Link href={profileHref}>
             <UserRound /> Perfil
           </Link>
         </DropdownItem>

@@ -65,8 +65,10 @@ Sustituir Notion (y, tras el corte, la v1 `nuxe-facturas`) por una plataforma pa
 ### Portal de clientes
 | Ruta | Pantalla |
 |---|---|
-| `/portal` | Mis facturas: número, emisión, vencimiento, total, aplicado, saldo y estado |
-| `/portal/invoices/[id]` | Documento, pagos aplicados (fecha e importe), saldo y descarga PDF |
+| `/portal` | Saldo por negocio y moneda. Mis facturas: número, emisión, vencimiento, total, aplicado, saldo y estado |
+| `/portal/invoices/[id]` | Documento, pagos aplicados (fecha e importe), saldo, entregas compartidas y descarga PDF |
+| `/portal/payments` | Historial de pagos aplicados |
+| `/portal/cuenta` | Nombre, tema y contraseña |
 
 ### Navegación global
 - Sidebar (escritorio) o barra inferior con «+» (móvil). El botón «+» abre la creación rápida: factura, cobro o gasto.

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Paginación por enlaces (funciona sin JavaScript). `params` son los filtros actuales de la URL;
- * `pageKey` y `sizeKey` los nombres de los parámetros de página y tamaño.
+ * `pageKey` y `sizeKey` los nombres de los parámetros de página y tamaño. Con `sizes` vacío el tamaño es fijo.
  */
 export function Pagination({
   pathname,
@@ -49,7 +49,7 @@ export function Pagination({
         {total === 0 ? `0 ${noun[1]}` : `${from}–${to} de ${total} ${total === 1 ? noun[0] : noun[1]}`}
       </p>
       <div className="flex items-center gap-3">
-        <span className="hidden items-center gap-1 sm:flex">
+        <span className={cn('hidden items-center gap-1', sizes.length > 0 && 'sm:flex')}>
           Por página
           {sizes.map((s) => (
             <Link

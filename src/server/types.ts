@@ -50,6 +50,8 @@ export type Me = {
   profile: Profile
   organizations: Organization[]
   businesses: Business[]
+  /** La cuenta ve facturas como cliente (Portal), sin pertenecer al equipo. */
+  portal: boolean
 }
 
 export type Member = {
@@ -91,6 +93,8 @@ export type InvitationPreview = {
   expires_at: string
   user_exists: boolean
   businesses: string[]
+  /** En una invitación al portal: el cliente cuyas facturas verá. */
+  client: string | null
   status: 'pending' | 'accepted' | 'revoked' | 'expired'
 }
 
@@ -789,4 +793,72 @@ export type ReportRows = {
     rate_date: string | null
     no_period: boolean
   }[]
+}
+
+// ───────────────────────── portal de clientes
+
+/** Quién entra al portal de un cliente (solo lo ve el propietario). */
+export type ClientAccess = {
+  users: { user_id: string; email: string; full_name: string | null; status: 'active' | 'revoked'; since: string }[]
+  invitations: { id: string; email: string; expires_at: string }[]
+}
+
+export type PortalInvoiceItem = {
+  id: string
+  number: string
+  business: string
+  accent: string
+  client: string
+  status: 'issued' | 'void'
+  overdue: boolean
+  issue_date: string
+  due_date: string | null
+  currency: string
+  total: string
+  paid: string
+  balance: string
+}
+
+export type PortalInvoices = {
+  organization: string
+  clients: { id: string; name: string }[]
+  /** Un renglón por negocio y moneda: nunca se suman entre sí. */
+  summary: {
+    business: string
+    accent: string
+    currency: string
+    billed: string
+    paid: string
+    balance: string
+    overdue: string
+    pending_count: number
+  }[]
+  items: PortalInvoiceItem[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export type PortalPayments = {
+  items: {
+    invoice_id: string
+    invoice_number: string
+    business: string
+    date: string
+    amount: string
+    currency: string
+  }[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export type PortalInvoice = {
+  id: string
+  status: 'issued' | 'void'
+  overdue: boolean
+  paid: string
+  balance: string
+  document: InvoiceDocument
+  payments: { date: string; amount: string }[]
 }

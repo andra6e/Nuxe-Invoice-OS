@@ -1,21 +1,18 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, Copy, TriangleAlert, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import * as React from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useActionForm } from '@/components/forms/use-action-form'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogTrigger } from '@/components/ui/dialog'
 import { Field, fieldAria, FormError, Input, NativeSelect } from '@/components/ui/field'
-import { useToast } from '@/components/ui/toast'
-import { formatDateTime } from '@/lib/format'
 import { ROLE_HINT, ROLE_LABEL } from '@/lib/permissions'
 import { inviteSchema, type InviteInput } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
 import { createInvitation } from '@/server/actions/members'
-
-type Created = { link: string; email: string; expires_at: string }
+import { InviteLink, type CreatedInvite } from './invite-link'
 
 export function InviteDialog({
   orgId,
@@ -27,7 +24,7 @@ export function InviteDialog({
   timezone: string
 }) {
   const [open, setOpen] = React.useState(false)
-  const [created, setCreated] = React.useState<Created | null>(null)
+  const [created, setCreated] = React.useState<CreatedInvite | null>(null)
   const defaults: InviteInput = {
     email: '',
     role: 'finance_manager',
@@ -160,49 +157,5 @@ export function InviteDialog({
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-function InviteLink({ created, timezone, onDone }: { created: Created; timezone: string; onDone: () => void }) {
-  const toast = useToast()
-  const [copied, setCopied] = React.useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(created.link)
-      setCopied(true)
-      toast.success('Enlace copiado')
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      toast.error('No se pudo copiar. Selecciona el enlace y cópialo a mano')
-    }
-  }
-  return (
-    <div className="space-y-4">
-      <p className="text-[13px] text-muted">
-        Envía este enlace a <span className="font-medium text-fg">{created.email}</span> por un canal privado. Vence:{' '}
-        <span className="num text-fg">{formatDateTime(created.expires_at, timezone)}</span>
-      </p>
-      <div className="flex gap-2">
-        <Input
-          readOnly
-          value={created.link}
-          onFocus={(e) => e.currentTarget.select()}
-          className="font-mono text-xs"
-          aria-label="Enlace de invitación"
-        />
-        <Button type="button" onClick={copy} aria-label="Copiar enlace">
-          {copied ? <Check className="text-success" /> : <Copy />}
-        </Button>
-      </div>
-      <p className="flex items-start gap-2 rounded-xl border border-expense/30 bg-expense-soft px-3 py-2 text-xs text-expense">
-        <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-        Por seguridad no se guarda: cuando cierres esta ventana ya no podrás verlo. Si se pierde, crea otra invitación.
-      </p>
-      <DialogFooter>
-        <Button type="button" variant="primary" onClick={onDone}>
-          Listo
-        </Button>
-      </DialogFooter>
-    </div>
   )
 }

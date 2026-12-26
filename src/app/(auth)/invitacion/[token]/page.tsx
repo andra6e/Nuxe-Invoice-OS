@@ -68,7 +68,12 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
   const { data } = await supabase.auth.getClaims()
   const sessionEmail = (data?.claims?.email as string | undefined)?.toLowerCase() ?? null
 
-  const summary = (
+  const summary = preview.client ? (
+    <>
+      <span className="text-fg">{preview.organization}</span> te da acceso a las facturas de{' '}
+      <span className="text-fg">{preview.client}</span>. Vence: {formatDateTime(preview.expires_at)}
+    </>
+  ) : (
     <>
       <span className="text-fg">{preview.organization}</span> te invita como{' '}
       <span className="text-fg">{preview.role}</span> a{' '}
@@ -93,7 +98,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
 
   if (sessionEmail) {
     return (
-      <AuthCard title="Únete al equipo" description={summary}>
+      <AuthCard title={preview.client ? 'Entra a tu portal' : 'Únete al equipo'} description={summary}>
         <AcceptCurrentForm token={token} />
       </AuthCard>
     )
