@@ -32,7 +32,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Ajustes | `settings/*` | `settings/*` | `actions/{settings,members,currencies}.ts` | `organizations`, `profiles`, `memberships`, `business_members`, `invitations`, `exchange_rates`, `currencies` | 1 |
 | Clientes | `clients`, `clients/[id]` | `clients/*` | `actions/clients.ts` | `clients`, `business_clients`, `agency_clients` | 2 |
 | Servicios | `services` | `services/*` | `actions/services.ts` | `services` | 2 |
-| Facturas | `invoices/*`, `deliverables`, `businesses/[slug]/settings` | `invoices/*` (`invoice-table`: meses; `invoice-lines`: editor de líneas), `businesses/billing-settings`, `clients/client-invoices` | `actions/invoices.ts`, `queries.ts` | `invoices`, `invoice_items`, `invoice_taxes`, `invoice_sequences`, `invoice_snapshots`, `tax_rates` | 3 |
+| Facturas | `invoices/*`, `deliverables`, `businesses/[slug]/settings` | `invoices/*` (`invoice-table`: meses; `invoice-quick`: edición en la tabla y la vista; `invoice-lines`: editor de líneas), `lib/{quick-edit,invoice-dates}.ts`, `businesses/billing-settings`, `clients/client-invoices` | `actions/invoices.ts`, `queries.ts` | `invoices`, `invoice_items`, `invoice_taxes`, `invoice_sequences`, `invoice_snapshots`, `tax_rates` | 3 |
 | Documentos y enlace público | `f/[token]`, `*/document` | `invoices/invoice-frame` | `render-document.ts`, `invoice-files.ts`, `public-invoice.ts`, `lib/invoice-document.ts` | `document_versions`, `public_invoice_links`, bucket `documents` | 3 |
 | Pagos | `payments`, `payments/new`, `payments/[id]`, `payments/reconcile`; panel en `invoices/[id]` | `payments/*` (`payment-form`, `allocation-editor`, `payment-actions`, `payment-status`), `businesses/finance-settings` | `actions/payments.ts`, `queries.ts`, `lib/payment-calc.ts` | `payments`, `payment_allocations`, `payment_methods`, `exchange_rates` (tasa manual) | 4 |
 | Gastos | `expenses`, `expenses/new`, `expenses/[id]`, `expenses/[id]/edit`, `expenses/vendors`, `expenses/recurring` | `expenses/*` (`expense-form`, `expense-actions`, `expense-status`, `vendors-manager`, `recurring-manager`, `generate-button`), `businesses/finance-settings` | `actions/expenses.ts`, `queries.ts` | `expenses`, `expense_disbursements`, `expense_categories`, `vendors`, `recurring_expenses` | 5 |
@@ -77,7 +77,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `listDeliverables` | `src/server/queries.ts` | `public.list_deliverables` | `invoices.read_deliverables` | — |
 | `saveInvoiceDraft` | `src/server/actions/invoices.ts` | `public.save_invoice_draft` | `invoices.write_draft` | `invoices`, `invoice_items`, `invoice_taxes` |
 | `issueInvoice` | `src/server/actions/invoices.ts` | `public.issue_invoice` | `invoices.issue` | `invoices`, `invoice_sequences`, `invoice_snapshots` |
-| `voidInvoice` | `src/server/actions/invoices.ts` | `public.void_invoice` | `invoices.void` | `invoices` |
+| `editInvoice` | `src/server/actions/invoices.ts` | `public.edit_invoice` | según el campo: `invoices.write_draft`, `invoices.issue`, `invoices.void`, `payments.record` | `invoices`, `invoice_items`, `invoice_snapshots`, `payments`, `payment_allocations` |
 | `deleteInvoiceDraft` | `src/server/actions/invoices.ts` | `public.delete_invoice_draft` | `invoices.delete_draft` | `invoices`, `invoice_items`, `invoice_taxes` |
 | `createInvoiceLink` | `src/server/actions/invoices.ts` | `public.create_public_link` | `invoices.share_public` | `public_invoice_links` |
 | `revokeInvoiceLink` | `src/server/actions/invoices.ts` | `public.revoke_public_link` | `invoices.share_public` | `public_invoice_links` |
@@ -165,7 +165,8 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 
 ## 5. Lógica financiera existente
 
-- **Facturas (migración 6):** `save_invoice_draft` recalcula todos los importes desde las líneas; `issue_invoice` numera, congela el documento y es idempotente; una emitida solo se anula (trigger `guard`).
+- **Facturas (migración 6):** `save_invoice_draft` recalcula todos los importes desde las líneas; `issue_invoice` numera, congela el documento y es idempotente; una emitida solo cambia por `edit_invoice` (trigger `guard`, migración 19).
+- **Edición rápida (migración 19):** `edit_invoice` valida lo que se veía, cambia un campo y devuelve la fila recalculada. Lo pagado se cambia con cobros y reversiones, nunca escribiendo el saldo.
 - **Vista previa:** `src/lib/invoice-calc.ts` anticipa los mismos redondeos en el navegador; no decide nada.
 - **Saldo:** `private.invoice_applied` suma las asignaciones activas (Fase 4). Saldo = total − aplicado; una prueba de propiedad lo comprueba tras secuencias aleatorias.
 - **Cobros (migración 7):** `record_payment` / `allocate_payment` bloquean el cobro y las facturas en orden fijo, convierten con la tasa elegida (o crean la manual) y rechazan todo si algo excede. `void_payment` revierte y anula. Vista previa: `src/lib/payment-calc.ts` (enteros, sin coma flotante).

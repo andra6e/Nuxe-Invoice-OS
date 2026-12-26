@@ -2212,6 +2212,7 @@ export type Database = {
       create_invitation: { Args: { p: Json }; Returns: Json }
       create_public_link: { Args: { p: Json }; Returns: Json }
       delete_invoice_draft: { Args: { p_id: string }; Returns: Json }
+      edit_invoice: { Args: { p: Json }; Returns: Json }
       export_data: { Args: Record<PropertyKey, never>; Returns: Json }
       generate_recurring_expenses: { Args: { p: Json }; Returns: Json }
       get_analytics: { Args: { p: Json }; Returns: Json }

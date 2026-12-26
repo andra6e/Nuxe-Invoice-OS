@@ -4,12 +4,18 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { publicEnv } from '@/lib/env'
 import { DATE_FIELDS, SORTS, type InvoiceFilters } from '@/lib/invoice-list'
-import { invoiceDraftSchema, invoiceMonthSchema, taxRateSchema } from '@/lib/schemas'
+import {
+  invoiceDraftSchema,
+  invoiceMonthSchema,
+  quickEditSchema,
+  taxRateSchema,
+  type QuickEditInput,
+} from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorMessage, fail, ok, zodFieldErrors, type ActionResult } from '../errors'
 import { listInvoices } from '../queries'
 import { requireAppContext } from '../session'
-import type { InvoiceListItem } from '../types'
+import type { InvoiceListItem, InvoicePatch } from '../types'
 
 // La base comprueba permisos, recalcula todos los importes y decide qué se puede cambiar.
 const uuid = z.uuid()
@@ -82,18 +88,31 @@ export async function issueInvoice(
   return done(issued, `Factura ${issued.number} emitida`)
 }
 
-export async function voidInvoice(
+/** Cambia estado, número, total o lo pagado sin abrir el editor. Lo pagado se mueve registrando o anulando cobros. */
+export async function editInvoice(
   invoiceId: string,
-  reason: string,
+  input: QuickEditInput,
   idempotencyKey: string,
-): Promise<ActionResult<null>> {
+): Promise<ActionResult<InvoicePatch>> {
+  const parsed = quickEditSchema.safeParse(input)
+  if (!parsed.success) return fail('Revisa los datos', zodFieldErrors(parsed.error.issues))
   if (!uuid.safeParse(invoiceId).success || !uuid.safeParse(idempotencyKey).success) return fail(STALE)
   const supabase = await createClient()
-  const { error } = await supabase.rpc('void_invoice', {
-    p: { invoice_id: invoiceId, reason: reason.slice(0, 600), idempotency_key: idempotencyKey },
+  const { data, error } = await supabase.rpc('edit_invoice', {
+    p: { ...parsed.data, invoice_id: invoiceId, idempotency_key: idempotencyKey },
   })
   if (error) return fail(dbErrorMessage(error))
-  return done(null, 'Factura anulada')
+  const row = data as unknown as InvoicePatch
+  const saved = {
+    status:
+      row.status === 'draft' ? 'Factura sin enviar' : row.status === 'void' ? 'Factura anulada' : 'Estado cambiado',
+    number: row.number ? `Ahora es ${row.number}` : 'Factura sin número',
+    total: 'Total cambiado',
+    paid: 'Pagado actualizado',
+    balance: 'Saldo actualizado',
+    payment: 'Abono registrado',
+  }[parsed.data.field]
+  return done(row, saved)
 }
 
 export async function deleteInvoiceDraft(invoiceId: string): Promise<ActionResult<null>> {

@@ -19,7 +19,7 @@ const defaults: BusinessInput = {
   slug: '',
   invoice_prefix: '',
   base_currency: 'USD',
-  default_due_days: 15,
+  default_due_days: 30,
   accent: '#2BD2C1',
   legal_name: '',
   tax_id: '',

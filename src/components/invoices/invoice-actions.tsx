@@ -1,6 +1,6 @@
 'use client'
 
-import { Ban, Check, Copy, Download, Image as ImageIcon, Pencil, Send, Share2, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, Image as ImageIcon, Pencil, Send, Share2, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
@@ -9,19 +9,13 @@ import { useRun } from '@/components/forms/use-run'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
-import { Field, FormError, Input, NativeSelect, Textarea } from '@/components/ui/field'
+import { Field, FormError, Input, NativeSelect } from '@/components/ui/field'
 import { useToast } from '@/components/ui/toast'
 import { formatDateTime, formatMoney } from '@/lib/format'
-import {
-  createInvoiceLink,
-  deleteInvoiceDraft,
-  issueInvoice,
-  revokeInvoiceLink,
-  voidInvoice,
-} from '@/server/actions/invoices'
+import { createInvoiceLink, deleteInvoiceDraft, issueInvoice, revokeInvoiceLink } from '@/server/actions/invoices'
 import type { InvoiceDetail, PublicLink } from '@/server/types'
 
-type Open = 'issue' | 'void' | 'delete' | 'share' | null
+type Open = 'issue' | 'delete' | 'share' | null
 
 export function InvoiceActions({
   invoice,
@@ -71,11 +65,6 @@ export function InvoiceActions({
             <Trash2 /> Eliminar
           </Button>
         )}
-        {invoice.can.void && (
-          <Button variant="danger" onClick={() => setOpen('void')}>
-            <Ban /> Anular
-          </Button>
-        )}
         {invoice.can.issue && (
           <Button variant="primary" onClick={() => setOpen('issue')}>
             <Send /> Emitir
@@ -84,7 +73,6 @@ export function InvoiceActions({
       </div>
 
       {open === 'issue' && <IssueDialog invoice={invoice} businessName={businessName} onClose={close} />}
-      {open === 'void' && <VoidDialog invoice={invoice} onClose={close} />}
       {open === 'delete' && <DeleteDialog invoice={invoice} onClose={close} />}
       {open === 'share' && <ShareDialog invoice={invoice} timeZone={timeZone} onClose={close} />}
     </>
@@ -106,7 +94,11 @@ function IssueDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title="Emitir factura"
-        description={`Se asigna el siguiente número de ${businessName} y la factura ya no se podrá editar.`}
+        description={
+          invoice.number
+            ? `Sale como ${invoice.number}. Para corregirla, vuelve a ponerla «Sin enviar».`
+            : `Toma el siguiente número de ${businessName}. Para corregirla, vuelve a ponerla «Sin enviar».`
+        }
       >
         <FormError message={error} />
         <dl className="space-y-1.5 text-[13px]">
@@ -121,7 +113,7 @@ function IssueDialog({
         </dl>
         {!invoice.service_period_start && (
           <p className="mt-3 rounded-[10px] border border-expense/30 bg-expense-soft px-3 py-2 text-[13px] text-expense">
-            No tiene período de servicio. Después de emitirla no se podrá agregar.
+            No tiene período de servicio: contará en el mes de su emisión.
           </p>
         )}
         <DialogFooter>
@@ -141,54 +133,12 @@ function IssueDialog({
   )
 }
 
-function VoidDialog({ invoice, onClose }: { invoice: InvoiceDetail; onClose: () => void }) {
-  const [key] = useIdempotencyKey()
-  const [reason, setReason] = React.useState('')
-  const { run, pending, error } = useRun()
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        title={`Anular ${invoice.number}`}
-        description="La factura se conserva marcada como anulada, su número no se reutiliza y sus enlaces dejan de funcionar."
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            run(() => voidInvoice(invoice.id, reason, key), onClose)
-          }}
-          className="space-y-3"
-        >
-          <FormError message={error} />
-          <Field label="Motivo" htmlFor="void-reason">
-            <Textarea
-              id="void-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={500}
-              rows={3}
-              autoFocus
-            />
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="danger" loading={pending} disabled={reason.trim().length < 3}>
-              Anular factura
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 function DeleteDialog({ invoice, onClose }: { invoice: InvoiceDetail; onClose: () => void }) {
   const router = useRouter()
   const { run, pending, error } = useRun()
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Eliminar factura" description="Todavía no tiene número. Queda constancia en la auditoría.">
+      <DialogContent title="Eliminar factura" description="Queda constancia en la auditoría.">
         <FormError message={error} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

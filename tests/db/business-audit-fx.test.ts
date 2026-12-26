@@ -20,7 +20,7 @@ describe('negocios', () => {
       slug: 'estrategia-de-contenido',
       invoice_prefix: 'EC',
       base_currency: 'USD',
-      default_due_days: 15,
+      default_due_days: 30,
       active: true,
     })
     expect(b.permissions).toContain('invoices.issue')

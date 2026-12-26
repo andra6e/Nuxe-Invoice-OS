@@ -350,6 +350,23 @@ export const invoiceListParamsSchema = z.object({
   dir: z.enum(['asc', 'desc']).catch('desc'),
 })
 
+/** Cambio directo de una factura (D-091). `seen` es lo que la persona veía: si ya no coincide, la base no cambia nada. */
+export const quickEditSchema = z.object({
+  field: z.enum(['status', 'number', 'total', 'paid', 'balance', 'payment']),
+  value: z.string().trim().max(30),
+  seen: z.object({
+    status: z.enum(['draft', 'issued', 'void']),
+    number: z.string().max(40).nullable(),
+    total: z.string().max(30),
+    paid: z.string().max(30),
+  }),
+  date: z.iso.date().nullish(),
+  method_id: z.uuid().nullish(),
+  reference: optionalText(120),
+  reason: optionalText(500),
+})
+export type QuickEditInput = z.input<typeof quickEditSchema>
+
 /** Filtros de la lista cuando el navegador pide las facturas de un mes. */
 export const invoiceMonthSchema = z.object({
   q: z.string().trim().max(100),

@@ -12,7 +12,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { useToast } from '@/components/ui/toast'
 import type { FieldErrors } from '@/lib/action'
 import { formatMoney } from '@/lib/format'
-import { compareAmounts, subtractAmounts, sumAmounts, toUnits } from '@/lib/payment-calc'
+import { compareAmounts, subtractAmounts, suggestSplit, sumAmounts, toUnits } from '@/lib/payment-calc'
 import { loadOpenInvoices, recordPayment } from '@/server/actions/payments'
 import type { OpenInvoice, PaymentOptions } from '@/server/types'
 import { AllocationEditor, decimalsOf, draftsToInput, emptyDraft, type AllocationDraft } from './allocation-editor'
@@ -47,6 +47,8 @@ export function PaymentForm({
       i.id === preset?.id ? { ...emptyDraft(i.id), selected: true, amount: i.balance } : emptyDraft(i.id),
     ),
   )
+  // Mientras nadie escriba el reparto a mano, sigue al importe: así un abono menor que el saldo no se bloquea.
+  const [byHand, setByHand] = React.useState(false)
   const [loading, startLoading] = React.useTransition()
   const [pending, startSubmit] = React.useTransition()
   const [error, setError] = React.useState<string | null>(null)
@@ -62,8 +64,35 @@ export function PaymentForm({
   const left = validAmount && allocated !== null ? subtractAmounts(amount, allocated, dp) : null
   const overAllocated = left !== null && compareAmounts(left, '0', dp) === -1
 
+  /** Reparte el importe entre las facturas ya elegidas, sin pasar del saldo de cada una. */
+  function fit(value: string) {
+    const chosen = invoices.filter(
+      (i) => i.currency === currency && drafts.some((d) => d.invoiceId === i.id && d.selected),
+    )
+    const split = suggestSplit(value, dp, chosen)
+    setDrafts((list) =>
+      list.map((d) =>
+        chosen.some((i) => i.id === d.invoiceId)
+          ? { ...d, amount: split.find((x) => x.id === d.invoiceId)?.amount ?? '' }
+          : d,
+      ),
+    )
+  }
+
+  function changeAmount(value: string) {
+    setAmount(value)
+    if (!byHand) fit(value.trim())
+  }
+
+  function changeDrafts(next: AllocationDraft[]) {
+    const typed = next.some((d, i) => d.selected && drafts[i]?.selected && d.amount !== drafts[i]!.amount)
+    if (typed) setByHand(true)
+    setDrafts(next)
+  }
+
   function changeClient(id: string) {
     setClientId(id)
+    setByHand(false)
     setInvoices([])
     setDrafts([])
     if (!id || !options.can.allocate) return
@@ -168,7 +197,7 @@ export function PaymentForm({
                 <Input
                   id="pay-amount"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={(e) => changeAmount(e.target.value)}
                   inputMode="decimal"
                   placeholder="0.00"
                   className="num"
@@ -241,7 +270,7 @@ export function PaymentForm({
               <AllocationEditor
                 invoices={invoices}
                 drafts={drafts}
-                onChange={setDrafts}
+                onChange={changeDrafts}
                 currency={currency}
                 date={date}
                 available={validAmount ? amount.trim() : '0'}
@@ -274,9 +303,19 @@ export function PaymentForm({
           </div>
         </dl>
         {overAllocated && (
-          <p role="alert" className="px-5 pb-3 text-xs text-danger">
+          <div role="alert" className="flex items-center justify-between gap-2 px-5 pb-3 text-xs text-danger">
             Lo asignado supera el importe del cobro.
-          </p>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setByHand(false)
+                fit(amount.trim())
+              }}
+            >
+              Ajustar
+            </Button>
+          </div>
         )}
         <div className="border-t border-border px-5 py-4">
           <Button

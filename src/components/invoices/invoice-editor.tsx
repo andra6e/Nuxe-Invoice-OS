@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarRange, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
@@ -10,23 +10,19 @@ import { useActionForm, useIdempotencyKey } from '@/components/forms/use-action-
 import { InvoiceFrame } from '@/components/invoices/invoice-frame'
 import { emptyLine, InvoiceLines } from '@/components/invoices/invoice-lines'
 import { Button } from '@/components/ui/button'
+import { Disclosure } from '@/components/ui/disclosure'
 import { Field, fieldAria, FormError, Input, NativeSelect, Textarea } from '@/components/ui/field'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { Segmented } from '@/components/ui/segmented'
-import { formatMoney } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
 import { calculateInvoice } from '@/lib/invoice-calc'
+import { datesFrom, monthRange, moveIssue } from '@/lib/invoice-dates'
 import type { InvoiceDocument } from '@/lib/invoice-document'
+import { shortRange } from '@/lib/period'
 import { invoiceDraftSchema, type InvoiceDraftInput } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
 import { saveInvoiceDraft } from '@/server/actions/invoices'
 import type { InvoiceDetail, InvoiceOptions } from '@/server/types'
-
-/** Primer y último día del mes de `today` desplazado `offset` meses. */
-function monthRange(today: string, offset: number) {
-  const [y, m] = today.split('-').map(Number) as [number, number]
-  const day = (d: Date) => d.toISOString().slice(0, 10)
-  return [day(new Date(Date.UTC(y, m - 1 + offset, 1))), day(new Date(Date.UTC(y, m + offset, 0)))] as const
-}
 
 function useDebounced<T>(value: T, ms: number) {
   const [debounced, setDebounced] = React.useState(value)
@@ -42,10 +38,7 @@ function toFormValues(options: InvoiceOptions, invoice: InvoiceDetail | null): I
     return {
       client_id: '',
       currency: options.business.base_currency,
-      issue_date: '',
-      due_date: '',
-      service_period_start: '',
-      service_period_end: '',
+      ...datesFrom(options.today, options.business.default_due_days),
       contract_number: '',
       invoice_discount: '',
       notes: '',
@@ -82,6 +75,15 @@ function toFormValues(options: InvoiceOptions, invoice: InvoiceDetail | null): I
       service_period_end: i.service_period_end ?? '',
     })),
   }
+}
+
+type Section = 'dates' | 'contract' | 'discount' | 'texts'
+/** Los campos de cada sección plegable: si uno falla al guardar, su sección se abre. */
+const SECTION_FIELDS: Record<Section, (keyof InvoiceDraftInput)[]> = {
+  dates: ['issue_date', 'due_date', 'service_period_start', 'service_period_end'],
+  contract: ['contract_number'],
+  discount: ['invoice_discount', 'tax_rate_ids'],
+  texts: ['notes', 'terms', 'internal_notes'],
 }
 
 /** Condiciones y contrato del cliente; sin condiciones propias valen las del negocio. */
@@ -143,6 +145,25 @@ export function InvoiceEditor({
   const values = useWatch({ control: form.control }) as InvoiceDraftInput
   const e = form.formState.errors
 
+  const [open, setOpen] = React.useState<ReadonlySet<Section>>(new Set())
+  const wrong = (s: Section) => SECTION_FIELDS[s].some((f) => e[f])
+  const errorCount = Object.keys(e).length
+  const [seenErrors, setSeenErrors] = React.useState(errorCount)
+  if (errorCount !== seenErrors) {
+    setSeenErrors(errorCount)
+    const failed = (Object.keys(SECTION_FIELDS) as Section[]).filter(wrong)
+    if (failed.length > 0) setOpen(new Set([...open, ...failed]))
+  }
+  const section = (s: Section) => ({
+    open: open.has(s),
+    problem: wrong(s),
+    onToggle: () => {
+      const next = new Set(open)
+      if (!next.delete(s)) next.add(s)
+      setOpen(next)
+    },
+  })
+
   const currency = options.currencies.find((c) => c.code === values.currency)
   const decimals = currency?.decimals ?? 2
   const client = options.clients.find((c) => c.id === values.client_id)
@@ -157,8 +178,8 @@ export function InvoiceEditor({
   // `values` es un objeto nuevo en cada render: la vista previa se rehace solo cuando cambia su contenido.
   const snapshot = useDebounced(JSON.stringify(values), 350)
   const preview = React.useMemo(
-    () => buildPreview(options, JSON.parse(snapshot) as InvoiceDraftInput),
-    [options, snapshot],
+    () => ({ ...buildPreview(options, JSON.parse(snapshot) as InvoiceDraftInput), number: invoice?.number ?? null }),
+    [options, snapshot, invoice?.number],
   )
 
   function pickClient(id: string) {
@@ -173,8 +194,22 @@ export function InvoiceEditor({
     form.getValues('items').forEach((_, i) => form.setValue(`items.${i}.end_client_id`, ''))
   }
 
+  function changeIssue(value: string) {
+    const [issue_date, due_date, service_period_start, service_period_end] = form
+      .getValues(['issue_date', 'due_date', 'service_period_start', 'service_period_end'])
+      .map((v) => v ?? '') as [string, string, string, string]
+    const next = moveIssue(
+      { issue_date, due_date, service_period_start, service_period_end },
+      value,
+      options.business.default_due_days,
+    )
+    for (const key of SECTION_FIELDS.dates as (keyof typeof next)[])
+      form.setValue(key, next[key], { shouldDirty: true })
+    form.clearErrors(SECTION_FIELDS.dates)
+  }
+
   function setPeriod(offset: number) {
-    const [from, to] = monthRange(options.today, offset)
+    const [from, to] = monthRange(values.issue_date || options.today, offset)
     form.setValue('service_period_start', from, { shouldDirty: true })
     form.setValue('service_period_end', to, { shouldDirty: true })
     form.clearErrors(['service_period_start', 'service_period_end'])
@@ -198,17 +233,17 @@ export function InvoiceEditor({
         <form onSubmit={onSubmit} noValidate className={cn('min-w-0 space-y-4', tab !== 'form' && 'hidden xl:block')}>
           <FormError message={formError} />
 
-          <Panel>
+          <Panel className="overflow-hidden">
             <PanelHeader
-              title="Cliente y fechas"
+              title="Factura"
               description={
                 invoice
-                  ? 'El número se asigna al emitir.'
-                  : `El número se asigna al emitir. El siguiente es ${options.next_number}.`
+                  ? (invoice.number ?? 'El número se asigna al emitir.')
+                  : `Al emitirla será la ${options.next_number}.`
               }
             />
-            <div className="grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-2">
-              <Field label="Cliente" htmlFor="inv-client" error={e.client_id?.message} className="sm:col-span-2">
+            <div className="grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-[minmax(0,1fr)_110px]">
+              <Field label="Cliente" htmlFor="inv-client" error={e.client_id?.message}>
                 <NativeSelect
                   {...fieldAria('inv-client', e.client_id?.message)}
                   value={values.client_id}
@@ -236,89 +271,98 @@ export function InvoiceEditor({
                 <NativeSelect {...fieldAria('inv-currency', e.currency?.message)} {...form.register('currency')}>
                   {options.currencies.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.code} · {c.name}
+                      {c.code}
                     </option>
                   ))}
                 </NativeSelect>
               </Field>
-              <Field
-                label="Contrato n.º"
-                htmlFor="inv-contract"
-                hint="Opcional: solo aparece si lo escribes"
-                error={e.contract_number?.message}
-              >
+            </div>
+
+            <Disclosure
+              title="Fechas"
+              summary={
+                missingPeriod ? (
+                  <span className="text-expense">Sin período de servicio</span>
+                ) : (
+                  [
+                    shortRange(values.service_period_start || null, values.service_period_end || null),
+                    values.due_date && `vence ${formatDate(values.due_date)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                )
+              }
+              {...section('dates')}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Emisión"
+                  htmlFor="inv-issue"
+                  hint={values.issue_date ? undefined : 'Vacía: el día que la emitas'}
+                  error={e.issue_date?.message}
+                >
+                  <Input
+                    type="date"
+                    {...fieldAria('inv-issue', e.issue_date?.message, !values.issue_date)}
+                    value={values.issue_date ?? ''}
+                    onChange={(ev) => changeIssue(ev.target.value)}
+                  />
+                </Field>
+                <Field
+                  label="Vencimiento"
+                  htmlFor="inv-due"
+                  hint={`${options.business.default_due_days} días después de la emisión`}
+                  error={e.due_date?.message}
+                >
+                  <Input
+                    type="date"
+                    {...fieldAria('inv-due', e.due_date?.message, true)}
+                    {...form.register('due_date')}
+                  />
+                </Field>
+                <Field label="Servicio desde" htmlFor="inv-from" error={e.service_period_start?.message}>
+                  <Input
+                    type="date"
+                    {...fieldAria('inv-from', e.service_period_start?.message)}
+                    {...form.register('service_period_start')}
+                  />
+                </Field>
+                <Field label="Servicio hasta" htmlFor="inv-to" error={e.service_period_end?.message}>
+                  <Input
+                    type="date"
+                    {...fieldAria('inv-to', e.service_period_end?.message)}
+                    {...form.register('service_period_end')}
+                  />
+                </Field>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setPeriod(0)}>
+                  Mes de la emisión
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setPeriod(-1)}>
+                  Mes anterior
+                </Button>
+              </div>
+              {allLinesDated && (
+                <p className="mt-2 text-xs text-subtle">
+                  Cada línea tiene su período: el de la factura irá de la primera fecha a la última.
+                </p>
+              )}
+              {missingPeriod && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs text-expense">
+                  <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+                  Sin período, contará en el mes de su emisión.
+                </p>
+              )}
+            </Disclosure>
+            <Disclosure title="Contrato" summary={values.contract_number || 'Sin contrato'} {...section('contract')}>
+              <Field label="Número de contrato" htmlFor="inv-contract" error={e.contract_number?.message}>
                 <Input
-                  {...fieldAria('inv-contract', e.contract_number?.message, true)}
+                  {...fieldAria('inv-contract', e.contract_number?.message)}
                   {...form.register('contract_number')}
                 />
               </Field>
-              <Field
-                label="Fecha de emisión"
-                htmlFor="inv-issue"
-                hint="Vacía: el día que la emitas"
-                error={e.issue_date?.message}
-              >
-                <Input
-                  type="date"
-                  {...fieldAria('inv-issue', e.issue_date?.message, true)}
-                  {...form.register('issue_date')}
-                />
-              </Field>
-              <Field
-                label="Vencimiento"
-                htmlFor="inv-due"
-                hint={`Vacío: ${options.business.default_due_days} días después de la emisión`}
-                error={e.due_date?.message}
-              >
-                <Input
-                  type="date"
-                  {...fieldAria('inv-due', e.due_date?.message, true)}
-                  {...form.register('due_date')}
-                />
-              </Field>
-
-              <fieldset className="space-y-2 sm:col-span-2">
-                <legend className="flex w-full flex-wrap items-center gap-2 text-xs font-medium text-muted">
-                  <CalendarRange className="size-3.5" aria-hidden />
-                  Período de servicio
-                  <span className="ml-auto flex gap-1">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setPeriod(-1)}>
-                      Mes anterior
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setPeriod(0)}>
-                      Este mes
-                    </Button>
-                  </span>
-                </legend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Desde" htmlFor="inv-from" error={e.service_period_start?.message}>
-                    <Input
-                      type="date"
-                      {...fieldAria('inv-from', e.service_period_start?.message)}
-                      {...form.register('service_period_start')}
-                    />
-                  </Field>
-                  <Field label="Hasta" htmlFor="inv-to" error={e.service_period_end?.message}>
-                    <Input
-                      type="date"
-                      {...fieldAria('inv-to', e.service_period_end?.message)}
-                      {...form.register('service_period_end')}
-                    />
-                  </Field>
-                </div>
-                {allLinesDated && (
-                  <p className="text-xs text-subtle">
-                    Cada línea tiene su período: el de la factura irá de la primera fecha a la última.
-                  </p>
-                )}
-                {missingPeriod && (
-                  <p className="flex items-start gap-1.5 text-xs text-expense">
-                    <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-                    Sin período: esta factura no podrá ubicarse en el mes en que se hizo el trabajo.
-                  </p>
-                )}
-              </fieldset>
-            </div>
+            </Disclosure>
           </Panel>
 
           <InvoiceLines
@@ -332,84 +376,105 @@ export function InvoiceEditor({
             decimals={decimals}
           />
 
-          <Panel>
-            <PanelHeader title="Totales" />
-            <div className="grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-2">
+          <Panel className="overflow-hidden">
+            <div className="-mt-px">
+              <Disclosure
+                title={taxRates.length > 0 ? 'Descuento e impuestos' : 'Descuento'}
+                summary={
+                  Number(calc.total) === Number(calc.subtotal)
+                    ? 'Sin descuento'
+                    : `Subtotal ${money(calc.subtotal)} · total ${money(calc.total)}`
+                }
+                {...section('discount')}
+                problem={wrong('discount') || calc.discountTooHigh}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-4">
+                    <Field
+                      label="Descuento general"
+                      htmlFor="inv-discount"
+                      error={calc.discountTooHigh ? 'Supera el subtotal' : e.invoice_discount?.message}
+                    >
+                      <Input
+                        {...fieldAria('inv-discount', calc.discountTooHigh ? 'x' : e.invoice_discount?.message)}
+                        {...form.register('invoice_discount')}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        className="num"
+                      />
+                    </Field>
+                    {taxRates.length > 0 && (
+                      <fieldset>
+                        <legend className="mb-1.5 text-xs font-medium text-muted">Impuestos</legend>
+                        <div className="space-y-1.5">
+                          {taxRates.map((t) => (
+                            <label key={t.id} className="flex cursor-pointer items-center gap-2 text-[13px] text-fg">
+                              <input
+                                type="checkbox"
+                                value={t.id}
+                                {...form.register('tax_rate_ids')}
+                                className="size-4 accent-[var(--accent)]"
+                              />
+                              {t.name} ({t.rate} %)
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
+                  </div>
+                  <dl className="num space-y-1.5 self-start text-[13px]">
+                    <Total label="Subtotal" value={money(calc.subtotal)} />
+                    {Number(calc.invoice_discount) > 0 && (
+                      <Total label="Descuento" value={`−${money(calc.invoice_discount)}`} />
+                    )}
+                    {calc.taxes.map((t) => (
+                      <Total key={t.id} label={`${t.name} (${t.rate} %)`} value={money(t.amount)} />
+                    ))}
+                    <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-semibold text-fg">
+                      <dt>Total</dt>
+                      <dd>{money(calc.total)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </Disclosure>
+            </div>
+            <Disclosure
+              title="Textos"
+              summary={
+                (
+                  [
+                    ['notes', 'Notas'],
+                    ['terms', 'Condiciones'],
+                    ['internal_notes', 'Notas internas'],
+                  ] as const
+                )
+                  .filter(([k]) => values[k]?.trim())
+                  .map(([, label]) => label)
+                  .join(' · ') || 'Sin textos'
+              }
+              {...section('texts')}
+            >
               <div className="space-y-4">
+                <Field label="Notas en la factura" htmlFor="inv-notes" error={e.notes?.message}>
+                  <Textarea {...fieldAria('inv-notes', e.notes?.message)} {...form.register('notes')} rows={2} />
+                </Field>
+                <Field label="Condiciones de pago" htmlFor="inv-terms" error={e.terms?.message}>
+                  <Textarea {...fieldAria('inv-terms', e.terms?.message)} {...form.register('terms')} rows={3} />
+                </Field>
                 <Field
-                  label="Descuento general"
-                  htmlFor="inv-discount"
-                  error={calc.discountTooHigh ? 'Supera el subtotal' : e.invoice_discount?.message}
+                  label="Notas internas"
+                  htmlFor="inv-internal"
+                  hint="Solo las ve tu equipo: no salen en la factura"
+                  error={e.internal_notes?.message}
                 >
-                  <Input
-                    {...fieldAria('inv-discount', calc.discountTooHigh ? 'x' : e.invoice_discount?.message)}
-                    {...form.register('invoice_discount')}
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    className="num"
+                  <Textarea
+                    {...fieldAria('inv-internal', e.internal_notes?.message, true)}
+                    {...form.register('internal_notes')}
+                    rows={2}
                   />
                 </Field>
-                <fieldset>
-                  <legend className="mb-1.5 text-xs font-medium text-muted">Impuestos</legend>
-                  {taxRates.length === 0 ? (
-                    <p className="text-xs text-subtle">
-                      Este negocio no tiene impuestos configurados. La factura sale sin impuesto.
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {taxRates.map((t) => (
-                        <label key={t.id} className="flex cursor-pointer items-center gap-2 text-[13px] text-fg">
-                          <input
-                            type="checkbox"
-                            value={t.id}
-                            {...form.register('tax_rate_ids')}
-                            className="size-4 accent-[var(--accent)]"
-                          />
-                          {t.name} ({t.rate} %)
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </fieldset>
               </div>
-              <dl className="num space-y-1.5 self-start text-[13px]">
-                <Total label="Subtotal" value={money(calc.subtotal)} />
-                {Number(calc.invoice_discount) > 0 && (
-                  <Total label="Descuento" value={`−${money(calc.invoice_discount)}`} />
-                )}
-                {calc.taxes.map((t) => (
-                  <Total key={t.id} label={`${t.name} (${t.rate} %)`} value={money(t.amount)} />
-                ))}
-                <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-semibold text-fg">
-                  <dt>Total</dt>
-                  <dd>{money(calc.total)}</dd>
-                </div>
-              </dl>
-            </div>
-          </Panel>
-
-          <Panel>
-            <PanelHeader title="Textos" />
-            <div className="space-y-4 border-t border-border px-5 py-4">
-              <Field label="Notas en la factura" htmlFor="inv-notes" error={e.notes?.message}>
-                <Textarea {...fieldAria('inv-notes', e.notes?.message)} {...form.register('notes')} rows={2} />
-              </Field>
-              <Field label="Condiciones de pago" htmlFor="inv-terms" error={e.terms?.message}>
-                <Textarea {...fieldAria('inv-terms', e.terms?.message)} {...form.register('terms')} rows={3} />
-              </Field>
-              <Field
-                label="Notas internas"
-                htmlFor="inv-internal"
-                hint="Solo las ve tu equipo: no salen en la factura"
-                error={e.internal_notes?.message}
-              >
-                <Textarea
-                  {...fieldAria('inv-internal', e.internal_notes?.message, true)}
-                  {...form.register('internal_notes')}
-                  rows={2}
-                />
-              </Field>
-            </div>
+            </Disclosure>
           </Panel>
 
           <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-end gap-2 rounded-[16px] border border-border bg-surface/95 px-4 py-3 shadow-pop backdrop-blur md:bottom-4">

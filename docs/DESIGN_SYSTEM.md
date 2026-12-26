@@ -154,6 +154,16 @@ La dona de gastos está en Reportes. El menú tiene Resumen, Facturas, Clientes,
 
 **Piezas compartidas:** `StatStrip` (sumas sobre una lista), `UrlFilters` y `PeriodPicker` (filtros en la URL), `Collapse`, `Amount`, `MovementTable`, `InvoiceTable`, `InvoiceLines`.
 
+### Editar en el sitio (D-091, D-092)
+| Pieza | Uso |
+|---|---|
+| `EditableCell` | Cifra de la tabla que se cambia al tocarla o al empezar a escribir un dígito. Fondo al pasar el puntero |
+| `CellEditor` | Un solo editor por tabla, anclado a la celda. Enter guarda, Escape cierra y el foco vuelve a la celda |
+| `StatusMenu` | La etiqueta de estado como menú, en la tabla y en la vista. Sin permiso es solo la etiqueta |
+| `Disclosure` | Sección plegada con su resumen a la derecha. Lo opcional empieza cerrado |
+
+Un diálogo abierto desde un menú espera a que el menú se cierre (`onCloseAutoFocus`); si no, el menú le quita el foco al campo.
+
 ### Boceto inicial
 
 ```

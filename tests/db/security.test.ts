@@ -68,6 +68,7 @@ describe('superficie de la base', () => {
       'public.create_invitation',
       'public.create_public_link',
       'public.delete_invoice_draft',
+      'public.edit_invoice',
       'public.generate_recurring_expenses',
       'public.get_analytics',
       'public.get_client',

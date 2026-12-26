@@ -397,7 +397,7 @@ function LineFields({
 
   return (
     <div className="grid grid-cols-6 gap-3 px-5 pt-1 pb-4">
-      <Field label="Servicio" htmlFor={`it-${i}-service`} className="col-span-6 sm:col-span-3">
+      <Field label="Servicio" htmlFor={`it-${i}-service`} className="col-span-6">
         <NativeSelect
           id={`it-${i}-service`}
           value={line.service_id ?? ''}
@@ -411,15 +411,6 @@ function LineFields({
                 {s.name}
               </option>
             ))}
-        </NativeSelect>
-      </Field>
-      <Field label="Tipo" htmlFor={`it-${i}-type`} className="col-span-6 sm:col-span-3">
-        <NativeSelect id={`it-${i}-type`} {...form.register(`items.${i}.item_type`)}>
-          {Object.entries(ITEM_TYPE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
         </NativeSelect>
       </Field>
       {agency && (
@@ -449,10 +440,9 @@ function LineFields({
         [
           ['quantity', 'qty', 'Cantidad', ''],
           ['unit_price', 'price', 'Precio', '0.00'],
-          ['line_discount', 'disc', 'Descuento', '0.00'],
         ] as const
       ).map(([key, short, label, placeholder]) => (
-        <Field key={key} label={label} htmlFor={`it-${i}-${short}`} error={le?.[key]?.message} className="col-span-2">
+        <Field key={key} label={label} htmlFor={`it-${i}-${short}`} error={le?.[key]?.message} className="col-span-3">
           <Input
             {...fieldAria(`it-${i}-${short}`, le?.[key]?.message)}
             {...form.register(`items.${i}.${key}`)}
@@ -462,12 +452,7 @@ function LineFields({
           />
         </Field>
       ))}
-      <Field
-        label="Enlace de entrega"
-        htmlFor={`it-${i}-url`}
-        error={le?.drive_url?.message}
-        className="col-span-6 sm:col-span-3"
-      >
+      <Field label="Enlace de entrega" htmlFor={`it-${i}-url`} error={le?.drive_url?.message} className="col-span-6">
         <Input
           {...fieldAria(`it-${i}-url`, le?.drive_url?.message)}
           {...form.register(`items.${i}.drive_url`)}
@@ -475,19 +460,43 @@ function LineFields({
           placeholder="https://drive.google.com/…"
         />
       </Field>
-      <Field label="Nota" htmlFor={`it-${i}-notes`} error={le?.notes?.message} className="col-span-6 sm:col-span-3">
-        <Input {...fieldAria(`it-${i}-notes`, le?.notes?.message)} {...form.register(`items.${i}.notes`)} />
-      </Field>
       <details
         className="col-span-6"
-        open={!!line.service_period_start || !!line.service_period_end || !!le?.service_period_end}
+        open={
+          line.item_type !== 'service' ||
+          [line.line_discount, line.notes, line.service_period_start, line.service_period_end].some(Boolean) ||
+          [le?.line_discount, le?.notes, le?.service_period_end].some(Boolean)
+        }
       >
-        <summary className="w-fit cursor-pointer text-xs text-muted hover:text-fg">Período propio</summary>
+        <summary className="w-fit cursor-pointer text-xs text-muted hover:text-fg">
+          Tipo, descuento, nota y período propio
+        </summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
+          <Field label="Tipo" htmlFor={`it-${i}-type`}>
+            <NativeSelect id={`it-${i}-type`} {...form.register(`items.${i}.item_type`)}>
+              {Object.entries(ITEM_TYPE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="Descuento" htmlFor={`it-${i}-disc`} error={le?.line_discount?.message}>
+            <Input
+              {...fieldAria(`it-${i}-disc`, le?.line_discount?.message)}
+              {...form.register(`items.${i}.line_discount`)}
+              inputMode="decimal"
+              placeholder="0.00"
+              className="num"
+            />
+          </Field>
+          <Field label="Nota" htmlFor={`it-${i}-notes`} error={le?.notes?.message} className="col-span-2">
+            <Input {...fieldAria(`it-${i}-notes`, le?.notes?.message)} {...form.register(`items.${i}.notes`)} />
+          </Field>
           {(
             [
-              ['service_period_start', 'from', 'Desde'],
-              ['service_period_end', 'to', 'Hasta'],
+              ['service_period_start', 'from', 'Servicio desde'],
+              ['service_period_end', 'to', 'Servicio hasta'],
             ] as const
           ).map(([key, short, label]) => (
             <Field key={key} label={label} htmlFor={`it-${i}-${short}`} error={le?.[key]?.message}>

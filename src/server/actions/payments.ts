@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { allocationInputSchema, feeSchema, paymentMethodSchema, paymentSchema, reasonSchema } from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorMessage, fail, ok, zodFieldErrors, type ActionResult } from '../errors'
-import { listOpenInvoices } from '../queries'
+import { getPaymentMethods, listOpenInvoices } from '../queries'
 import type { OpenInvoice } from '../types'
 
 // La base comprueba permisos, cliente, moneda, tasa y saldos (A07, X10, X11). Aquí solo se filtra la forma.
@@ -129,6 +129,13 @@ export async function recordPaymentFee(
 export async function loadOpenInvoices(businessId: string, clientId: string): Promise<OpenInvoice[]> {
   if (!uuid.safeParse(businessId).success || !uuid.safeParse(clientId).success) return []
   return listOpenInvoices(businessId, clientId)
+}
+
+/** Métodos activos de un negocio, para el abono rápido. */
+export async function loadPaymentMethods(businessId: string): Promise<{ id: string; name: string }[]> {
+  if (!uuid.safeParse(businessId).success) return []
+  const methods = await getPaymentMethods(businessId).catch(() => [])
+  return methods.filter((m) => m.active).map(({ id, name }) => ({ id, name }))
 }
 
 export async function savePaymentMethod(

@@ -203,6 +203,12 @@ export type InvoiceListItem = {
   month: string
 }
 
+/** Lo que cambia en una fila después de editarla sin abrirla. */
+export type InvoicePatch = Pick<
+  InvoiceListItem,
+  'id' | 'number' | 'status' | 'overdue' | 'issue_date' | 'due_date' | 'total' | 'paid' | 'balance'
+>
+
 /** Facturado (emitidas), borradores aparte, cobrado de esas facturas y saldo, en una moneda. */
 export type InvoiceTotals = {
   currency: string

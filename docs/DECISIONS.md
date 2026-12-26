@@ -418,3 +418,15 @@ Sustituye dos reglas anteriores: «nada en bucle» y «una cifra nunca cuenta de
 
 ## D-090 · Reportes con gráficos de entrada y tabla siempre disponible · Adoptada (2026-12-26, pedido del Owner)
 Cada panel abre en gráfico y tiene la misma información en tabla. Si las facturas de un cliente están en otra moneda, su barra de deuda va entera con el saldo convertido por la base: no se estima el reparto.
+
+## D-091 · Editar la factura desde la tabla · Adoptada (2026-12-26, pedido del Owner)
+Estado, número, total, pagado y por cobrar se cambian en su celda, y el estado también en la vista de la factura. Todo pasa por una sola función auditada, `edit_invoice`.
+- **Pagado y por cobrar nunca se escriben a mano en la base:** subir lo pagado registra un abono con su fecha; bajarlo corrige los abonos más recientes, que quedan en el historial como anulados.
+- **Total:** con una línea cambia su precio; con varias se agrega una línea «Ajuste» visible o un descuento general. Nunca puede quedar por debajo de lo pagado.
+- **Corregir una emitida** (número o total) sustituye a la regla «una emitida solo se anula». Pide `invoices.void`, guarda una versión nueva del documento y conserva las anteriores.
+- **Estado:** se elige Sin enviar, Pendiente, Pagada o Anulada. Parcial y Vencida salen de los abonos y las fechas. Volver a Sin enviar exige no tener abonos y conserva el número; esa factura ya no se elimina. Una anulada puede volver a Pendiente, y sus enlaces no reviven.
+- **Una factura sin enviar** puede llevar ya su número. Su primer abono la emite.
+- Si alguien la cambió mientras tanto, la edición se rechaza y pide recargar.
+
+## D-092 · Crear una factura con lo esencial · Adoptada (2026-12-26, pedido del Owner)
+Quedan a la vista cliente, moneda y líneas. Fechas, contrato, descuento y textos van plegados con su resumen, y se abren solos si tienen un error. Emisión: hoy. Período de servicio: el mes de la emisión. Vencimiento: 30 días después, configurable por negocio. Las facturas que ya existían no cambian.

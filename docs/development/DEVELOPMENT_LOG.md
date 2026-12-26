@@ -8,6 +8,16 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Edición desde la tabla y facturas más simples (2026-12-26)
+| Pedido del Owner | Resultado |
+|---|---|
+| Cambiar estado, número, total, pagado y por cobrar en la tabla | D-091, migración 19 |
+| Cambiar el estado en la vista de la factura | `StatusMenu` junto al número |
+| Textos y contrato plegados, fechas automáticas, 30 días | D-092 |
+| Abonar una factura vencida | Fallo del formulario: al escribir un importe menor que el saldo, el reparto seguía en el saldo completo y bloqueaba «Guardar». Ahora el reparto sigue al importe hasta que se toca a mano |
+
+Comprobado en Chrome con datos inventados, a 1440 y 390 px, en oscuro y claro: cada celda con ratón y teclado, todos los cambios de estado, factura nueva, primer abono de una sin enviar y formulario de pago con una vencida; 0 violaciones de axe, sin errores de consola ni desbordes. Corregidos de paso: el foco de los diálogos abiertos desde un menú y la carga de varios meses a la vez. No probado: Safari, Firefox ni un teléfono real.
+
 ## Gráficos en Reportes y movimiento del Resumen (2026-12-26)
 | Pedido del Owner | Resultado |
 |---|---|

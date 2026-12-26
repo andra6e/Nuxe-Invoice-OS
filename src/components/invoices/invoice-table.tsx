@@ -1,26 +1,33 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
-import { InvoiceStatusBadge } from '@/components/invoices/invoice-status'
+import {
+  CellEditor,
+  EditableCell,
+  StatusMenu,
+  type CellField,
+  type OpenCell,
+} from '@/components/invoices/invoice-quick'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { InvoiceFilters, SortParam } from '@/lib/invoice-list'
 import { monthTitle, shortRange } from '@/lib/period'
+import { editable, type QuickCan } from '@/lib/quick-edit'
 import { cn } from '@/lib/utils'
 import { loadInvoiceMonth } from '@/server/actions/invoices'
-import type { InvoiceListItem, InvoiceMonth, InvoiceTotals } from '@/server/types'
+import type { InvoiceListItem, InvoiceMonth, InvoicePatch, InvoiceTotals } from '@/server/types'
 
-type BusinessMark = { id: string; name: string; accent: string }
+type BusinessMark = { id: string; name: string; accent: string; can: QuickCan }
 type Column = { key: SortParam; label: string; short?: string; cls: string; right?: boolean }
 
 /** Las columnas se van guardando con el ancho; en el teléfono todo cabe en la primera y el total. */
 const COLUMNS: Column[] = [
-  { key: 'numero', label: 'Número', cls: 'md:w-[116px]' },
-  { key: 'estado', label: 'Estado', cls: 'md:w-[132px] max-md:hidden' },
+  { key: 'numero', label: 'Número', cls: 'md:w-[120px]' },
+  { key: 'estado', label: 'Estado', cls: 'md:w-[156px] max-md:hidden' },
   { key: 'cliente', label: 'Cliente', cls: 'max-md:hidden' },
   { key: 'emision', label: 'Emisión', cls: 'max-lg:hidden' },
   { key: 'servicio', label: 'Período de servicio', short: 'Servicio', cls: 'max-xl:hidden' },
@@ -37,6 +44,9 @@ const byKey = (items: InvoiceListItem[]) => {
   return groups
 }
 
+const mapRows = (rows: Record<string, InvoiceListItem[]>, fn: (i: InvoiceListItem) => InvoiceListItem) =>
+  Object.fromEntries(Object.entries(rows).map(([month, list]) => [month, list.map(fn)]))
+
 /**
  * Facturas agrupadas por mes, como la tabla de Notion: cada grupo se pliega y lleva sus sumas en las mismas columnas.
  * Los meses que no vinieron con la página se piden al abrirlos.
@@ -49,6 +59,7 @@ export function InvoiceTable({
   sort,
   noDate,
   openAll,
+  today,
 }: {
   items: InvoiceListItem[]
   months: InvoiceMonth[]
@@ -59,34 +70,46 @@ export function InvoiceTable({
   /** Nombre del grupo sin fecha. */
   noDate: string
   openAll: boolean
+  today: string
 }) {
   const [rows, setRows] = React.useState(() => byKey(items))
+  const [cell, setCell] = React.useState<OpenCell | null>(null)
+  // Tras un cambio llegan otra vez las facturas de la página; las cargadas al abrir un mes se conservan.
+  const [seen, setSeen] = React.useState(items)
+  if (items !== seen) {
+    setSeen(items)
+    const fresh = new Map(items.map((i) => [i.id, i]))
+    setRows((r) => ({ ...byKey(items), ...mapRows(r, (i) => fresh.get(i.id) ?? i) }))
+  }
+  const patch = (row: InvoicePatch) => setRows((r) => mapRows(r, (i) => (i.id === row.id ? { ...i, ...row } : i)))
   const [open, setOpen] = React.useState<ReadonlySet<string>>(
     () => new Set((openAll ? months.filter((m) => rows[m.month]) : months.slice(0, 1)).map((m) => m.month)),
   )
-  const [loading, setLoading] = React.useState<string | null>(null)
-  const [failed, setFailed] = React.useState<string | null>(null)
+  // Se pueden abrir varios meses seguidos: cada uno lleva su propia carga.
+  const [state, setState] = React.useState<Record<string, 'loading' | 'failed'>>({})
 
   async function load(month: InvoiceMonth) {
-    setLoading(month.month)
-    setFailed(null)
+    setState((s) => ({ ...s, [month.month]: 'loading' }))
     const have = rows[month.month] ?? []
     // Con el grupo empezado por la página inicial se vuelve a pedir desde el principio: el orden es el mismo.
     const page = Math.floor(have.length / 100) + 1
     const res = await loadInvoiceMonth(filters, month.month, page).catch(() => null)
-    setLoading(null)
-    if (!res?.ok) return setFailed(month.month)
-    const known = new Set(have.map((i) => i.id))
-    setRows((r) => ({ ...r, [month.month]: [...have, ...res.data.filter((i) => !known.has(i.id))] }))
+    if (!res?.ok) return setState((s) => ({ ...s, [month.month]: 'failed' }))
+    setState((s) => Object.fromEntries(Object.entries(s).filter(([m]) => m !== month.month)))
+    setRows((r) => {
+      const now = r[month.month] ?? []
+      const known = new Set(now.map((i) => i.id))
+      return { ...r, [month.month]: [...now, ...res.data.filter((i) => !known.has(i.id))] }
+    })
   }
 
   function toggle(month: InvoiceMonth) {
-    const next = new Set(open)
-    if (!next.delete(month.month)) {
-      next.add(month.month)
-      if (!rows[month.month]) void load(month)
-    }
-    setOpen(next)
+    if (!open.has(month.month) && !rows[month.month] && state[month.month] !== 'loading') void load(month)
+    setOpen((now) => {
+      const next = new Set(now)
+      if (!next.delete(month.month)) next.add(month.month)
+      return next
+    })
   }
 
   const years = new Set(months.map((m) => m.month.slice(0, 4)))
@@ -166,10 +189,14 @@ export function InvoiceTable({
                       key={i.id}
                       item={i}
                       index={n}
-                      business={several ? find(businesses, i.business_id) : undefined}
+                      business={find(businesses, i.business_id)!}
+                      marked={several}
+                      today={today}
+                      onSaved={patch}
+                      onEdit={setCell}
                     />
                   ))}
-                {isOpen && loading === m.month && (
+                {isOpen && state[m.month] === 'loading' && (
                   <tr>
                     <td colSpan={COLUMNS.length} className="space-y-2 px-5 py-3" aria-label="Cargando facturas">
                       {Array.from({ length: Math.min(3, m.count) }, (_, n) => (
@@ -178,16 +205,16 @@ export function InvoiceTable({
                     </td>
                   </tr>
                 )}
-                {isOpen && loading !== m.month && (failed === m.month || (list && list.length < m.count)) && (
+                {isOpen && state[m.month] !== 'loading' && (state[m.month] || (list && list.length < m.count)) && (
                   <tr>
                     <td colSpan={COLUMNS.length} className="px-5 py-3 text-center">
-                      {failed === m.month && (
+                      {state[m.month] && (
                         <p role="alert" className="mb-2 text-danger">
                           No se pudieron cargar las facturas de este mes.
                         </p>
                       )}
                       <Button size="sm" onClick={() => load(m)}>
-                        {failed === m.month ? 'Reintentar' : `Cargar ${m.count - (list?.length ?? 0)} más`}
+                        {state[m.month] ? 'Reintentar' : `Cargar ${m.count - (list?.length ?? 0)} más`}
                       </Button>
                     </td>
                   </tr>
@@ -197,6 +224,15 @@ export function InvoiceTable({
           )
         })}
       </table>
+      {cell && (
+        <CellEditor
+          key={`${cell.invoice.id}-${cell.field}`}
+          cell={cell}
+          today={today}
+          onSaved={patch}
+          onClose={() => setCell(null)}
+        />
+      )}
     </div>
   )
 }
@@ -262,20 +298,54 @@ function MonthRow({
   )
 }
 
-function Row({ item: i, index, business }: { item: InvoiceListItem; index: number; business?: BusinessMark }) {
+function Row({
+  item: i,
+  index,
+  business,
+  marked,
+  today,
+  onSaved,
+  onEdit,
+}: {
+  item: InvoiceListItem
+  index: number
+  business: BusinessMark
+  /** Con varios negocios a la vista, cada factura lleva el color del suyo. */
+  marked: boolean
+  today: string
+  onSaved: (row: InvoicePatch) => void
+  onEdit: (cell: OpenCell) => void
+}) {
   const router = useRouter()
   const href = `/invoices/${i.id}`
-  const status = <InvoiceStatusBadge status={i.status} overdue={i.overdue} paid={i.paid} balance={i.balance} />
+  const status = <StatusMenu invoice={i} can={business.can} today={today} onSaved={onSaved} />
+  const allowed = editable(i, business.can)
   const issued = i.status === 'issued'
   // Un borrador también se debe: es trabajo hecho que falta enviar (D-087).
   const owed = i.status !== 'void'
   const cell = cn(PAD, 'py-2 whitespace-nowrap')
   const [, , , issue, service, due, , paid, balance] = COLUMNS
+  const name = i.number ?? `la factura de ${i.client_name}`
+  const change = (field: CellField, label: string, text: string, className?: string) => (
+    <EditableCell
+      label={`Cambiar ${label} de ${name}`}
+      onOpen={(anchor, typed) => onEdit({ invoice: i, field, anchor, typed })}
+      className={className}
+    >
+      {text}
+    </EditableCell>
+  )
+  const totalText = formatMoney(i.total, i.currency)
+  const paidText = issued && Number(i.paid) > 0 ? formatMoney(i.paid, i.currency) : '—'
+  const balanceText = owed ? formatMoney(i.balance, i.currency) : '—'
   return (
-    // La fila entera abre la factura con el ratón; con teclado y lector de pantalla, el enlace del número.
+    // La fila entera abre la factura con el ratón; con teclado y lector de pantalla, el enlace del número o del cliente.
     <tr
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest('a') || window.getSelection()?.toString()) return
+        const target = e.target as HTMLElement
+        // Los menús y editores viven fuera de la tabla, pero sus clics llegan hasta aquí.
+        if (!e.currentTarget.contains(target) || target.closest('a, button')) return
+        if (window.getSelection()?.toString()) return
         if (e.metaKey || e.ctrlKey) window.open(href, '_blank', 'noopener')
         else router.push(href)
       }}
@@ -288,7 +358,7 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
     >
       <th scope="row" className={cn(PAD, 'w-full max-w-0 py-2 font-normal md:w-auto md:max-w-none')}>
         <span className="flex items-center gap-2">
-          {business && (
+          {marked && (
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full"
@@ -296,25 +366,38 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
               title={business.name}
             />
           )}
-          <Link
-            href={href}
-            className={cn(
-              'num whitespace-nowrap group-hover:underline',
-              i.number ? 'font-medium text-fg' : 'text-muted',
-            )}
-          >
-            {i.number ?? 'Sin número'}
-          </Link>
-          {business && <span className="sr-only">{business.name}</span>}
+          {i.number ? (
+            <>
+              <Link href={href} className="num font-medium whitespace-nowrap text-fg group-hover:underline">
+                {i.number}
+              </Link>
+              {allowed.number && (
+                <EditableCell
+                  label={`Cambiar el número ${i.number}`}
+                  onOpen={(anchor, typed) => onEdit({ invoice: i, field: 'number', anchor, typed })}
+                  className="mx-0 grid size-7 shrink-0 place-items-center px-0 text-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                >
+                  <Pencil aria-hidden className="size-3" />
+                </EditableCell>
+              )}
+            </>
+          ) : allowed.number ? (
+            change('number', 'el número', 'Sin número', 'text-muted')
+          ) : (
+            <span className="text-muted">Sin número</span>
+          )}
+          {marked && <span className="sr-only">{business.name}</span>}
           <span className="md:hidden">{status}</span>
         </span>
         <span className="mt-0.5 block truncate text-xs text-muted md:hidden">
-          {i.client_name} · {formatDate(i.issue_date, 'Sin fecha')}
+          <Link href={href}>{i.client_name}</Link> · {formatDate(i.issue_date, 'Sin fecha')}
         </span>
       </th>
       <td className={cn(cell, 'max-md:hidden')}>{status}</td>
       <td className={cn(cell, 'w-[30%] max-w-0 truncate text-fg max-md:hidden')} title={i.client_name}>
-        {i.client_name}
+        <Link href={href} className="group-hover:underline">
+          {i.client_name}
+        </Link>
       </td>
       <td className={cn(cell, 'num text-muted', issue!.cls)}>{formatDate(i.issue_date)}</td>
       <td className={cn(cell, 'num text-muted', service!.cls)}>
@@ -322,13 +405,16 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
       </td>
       <td className={cn(cell, 'num', i.overdue ? 'text-danger' : 'text-muted', due!.cls)}>{formatDate(i.due_date)}</td>
       <td className={cn(cell, 'num text-right', i.status === 'draft' ? 'text-muted' : 'text-fg')}>
-        {formatMoney(i.total, i.currency)}
+        {allowed.total ? change('total', 'el total', totalText) : totalText}
+        {/* En el teléfono no caben las otras dos columnas: el saldo va debajo y también se cambia. */}
         {issued && Number(i.balance) > 0 && Number(i.paid) > 0 && (
-          <span className="block text-xs text-muted md:hidden">Debe {formatMoney(i.balance, i.currency)}</span>
+          <span className="block text-xs text-muted md:hidden">
+            {allowed.paid ? change('balance', 'por cobrar', `Debe ${balanceText}`) : `Debe ${balanceText}`}
+          </span>
         )}
       </td>
       <td className={cn(cell, 'num text-right text-muted', paid!.cls)}>
-        {issued && Number(i.paid) > 0 ? formatMoney(i.paid, i.currency) : '—'}
+        {allowed.paid ? change('paid', 'lo pagado', paidText) : paidText}
       </td>
       <td
         className={cn(
@@ -338,7 +424,7 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
           balance!.cls,
         )}
       >
-        {owed ? formatMoney(i.balance, i.currency) : '—'}
+        {allowed.paid ? change('balance', 'por cobrar', balanceText) : balanceText}
       </td>
     </tr>
   )

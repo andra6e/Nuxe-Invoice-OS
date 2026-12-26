@@ -44,6 +44,8 @@ Subtotales por cliente final para mostrar: A = 120.00, B = 120.00, C = 135.00.
 | Gasto devengado | `expenses.expense_date` |
 | Gasto pagado (caja) | `expense_disbursements.payment_date` |
 
+En una factura nueva la emisión es hoy, el servicio es el mes de la emisión y vence a los 30 días (D-092). Todo se puede cambiar.
+
 Nunca se mueve una fecha para que cuadre un reporte. Un trabajo de enero cobrado en marzo aparece en enero en facturación y servicio, y en marzo en flujo de caja.
 
 ## 3. Estado de una factura
@@ -59,6 +61,8 @@ Se guarda `draft | issued | void`. Lo que se muestra se deriva así, en este ord
 | Pendiente | `issued` y aplicado = 0 |
 | + Vencida | `issued`, saldo > 0 y `due_date < hoy` (en la zona de la organización). Se combina con Pendiente o Parcial: «Vencida · Parcial» |
 
+Parcial y Vencida no se eligen: salen de los abonos y de las fechas. Una vencida admite abonos como cualquier otra (D-091).
+
 Gastos: Pendiente (desembolsado = 0), Parcialmente pagado (0 < desembolsado < importe), Pagado (desembolsado = importe), Anulado.
 
 ## 4. Pagos y asignaciones
@@ -71,7 +75,8 @@ Gastos: Pendiente (desembolsado = 0), Parcialmente pagado (0 < desembolsado < im
 6. Lo no asignado es crédito a favor del cliente y aparece en Conciliación.
 7. Para corregir se revierte la asignación o se anula el pago, con motivo. El registro original no se edita.
 8. Un cobro importado sin fecha salda su factura, pero no cuenta en el flujo de caja de ningún período; el reporte lo avisa (D-068).
-9. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
+9. Cambiar «Pagado» o «Por cobrar» en la tabla registra un abono por la diferencia o corrige los más recientes. El saldo nunca se guarda: siempre es total − aplicado (D-091).
+10. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
 
 ## 5. Reconocimiento de ingresos y bases de reporte (P3 · decidido por el Owner, 2026-12-25)
 

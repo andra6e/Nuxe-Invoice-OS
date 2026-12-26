@@ -12,6 +12,7 @@ import { StatStrip } from '@/components/ui/stat-strip'
 import { DATE_FIELDS, DATE_PARAMS, SORT_PARAMS, SORTS, STATUS_OPTIONS, type SortParam } from '@/lib/invoice-list'
 import { periodTitle, resolvePeriod } from '@/lib/period'
 import { can } from '@/lib/permissions'
+import { quickCan } from '@/lib/quick-edit'
 import { invoiceListParamsSchema } from '@/lib/schemas'
 import { getYears, listInvoices } from '@/server/queries'
 import { first, type RawParams } from '@/server/report-params'
@@ -141,15 +142,16 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           />
         ) : (
           <InvoiceTable
-            // Con otros filtros la tabla empieza de nuevo.
-            key={JSON.stringify([filters, page.total, page.totals])}
+            // Con otros filtros, o si entra o sale una factura, la tabla empieza de nuevo; al cambiar un dato, no.
+            key={JSON.stringify([filters, page.total])}
             items={page.items}
             months={page.months}
             filters={filters}
-            businesses={readable.map(({ id, name, accent }) => ({ id, name, accent }))}
+            businesses={readable.map((b) => ({ id: b.id, name: b.name, accent: b.accent, can: quickCan(b) }))}
             sort={{ by: f.orden, desc: f.dir === 'desc', href: sortHref }}
             noDate={field.empty}
             openAll={filtered}
+            today={org.today}
           />
         )}
       </Panel>

@@ -1,19 +1,19 @@
-import { ChevronLeft, ExternalLink, HandCoins, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ExternalLink, TriangleAlert } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { InvoiceActions } from '@/components/invoices/invoice-actions'
 import { InvoiceFrame } from '@/components/invoices/invoice-frame'
-import { InvoiceStatusBadge } from '@/components/invoices/invoice-status'
+import { AddPaymentButton, StatusMenu } from '@/components/invoices/invoice-quick'
 import { ReverseAllocationButton } from '@/components/payments/payment-actions'
 import { AllocationStatusBadge } from '@/components/payments/payment-status'
-import { Button } from '@/components/ui/button'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { documentPayment, servicePeriodLabel } from '@/lib/invoice-document'
 import { invoiceHistory } from '@/lib/invoice-history'
 import { shortRange } from '@/lib/period'
+import { quickCan } from '@/lib/quick-edit'
 import { cn } from '@/lib/utils'
 import { getInvoice } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
@@ -29,6 +29,19 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const business = businesses.find((b) => b.id === invoice.business_id)
   if (!business) notFound()
 
+  const can = quickCan(business)
+  // Una sin enviar debe su total (D-087).
+  const quick = {
+    id: invoice.id,
+    business_id: invoice.business_id,
+    number: invoice.number,
+    status: invoice.status,
+    overdue: invoice.overdue,
+    currency: invoice.currency,
+    total: invoice.total,
+    paid: invoice.paid,
+    balance: invoice.status === 'draft' ? invoice.total : invoice.balance,
+  }
   const money = (v: string) => formatMoney(v, invoice.currency)
   const period = servicePeriodLabel(invoice.service_period_start, invoice.service_period_end)
   const issued = invoice.status === 'issued'
@@ -52,12 +65,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="num text-xl font-semibold tracking-tight text-fg">{invoice.number ?? 'Factura'}</h1>
-            <InvoiceStatusBadge
-              status={invoice.status}
-              overdue={invoice.overdue}
-              paid={invoice.paid}
-              balance={invoice.balance}
-            />
+            <StatusMenu invoice={quick} can={can} today={org.today} />
           </div>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
             <span aria-hidden className="size-2 rounded-full" style={{ background: business.accent }} />
@@ -69,12 +77,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <InvoiceActions invoice={invoice} businessName={business.name} timeZone={org.timezone} />
-          {invoice.can.record_payment && (
-            <Button asChild variant="primary">
-              <Link href={`/payments/new?negocio=${business.slug}&cliente=${invoice.client_id}&factura=${invoice.id}`}>
-                <HandCoins /> Registrar cobro
-              </Link>
-            </Button>
+          {invoice.can.record_payment && can.pay && (
+            <AddPaymentButton
+              invoice={quick}
+              today={org.today}
+              moreHref={`/payments/new?negocio=${business.slug}&cliente=${invoice.client_id}&factura=${invoice.id}`}
+            />
           )}
         </div>
       </div>
