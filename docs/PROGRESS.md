@@ -23,7 +23,7 @@ El estado oficial por fase está en [`development/DEVELOPMENT_LOG.md`](developme
 
 ### Pendiente
 - Aprobación del Owner de las Fases 1 a 5.
-- PDF/PNG en Vercel (primer despliegue).
+- PNG en Vercel (el PDF ya está comprobado en producción).
 - `/graphify . --update` para los documentos cambiados (sin Gemini).
 
 ## Fase 2 · entregada, pendiente de aprobación
@@ -183,5 +183,5 @@ El estado oficial por fase y los criterios pendientes están en [`development/DE
 
 ### Siguientes pasos
 1. Revisión de la Fase 2 por el Owner, y precios sugeridos de los servicios si quiere tenerlos.
-2. Despliegue en Vercel, plan gratuito.
+2. Despliegue en Vercel, plan gratuito: hecho el 2026-12-26.
 3. Fase 3 · Facturación.

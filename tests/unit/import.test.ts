@@ -191,4 +191,58 @@ describe('scripts/notion-lines.mjs', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('sin el número en la página lo busca en la tabla general, y no elige entre dos facturas iguales', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'notion-'))
+    try {
+      const root = join(dir, 'export', 'Invoices')
+      mkdirSync(root, { recursive: true })
+      const page = (title: string, hash: string, folder: string, client: string, lines: string) => {
+        writeFileSync(
+          join(root, `${title} ${hash}.md`),
+          `# ${title} \n\nClient: ${client}\nTotal: $10.00\nStatus: Paid\n`,
+        )
+        mkdirSync(join(root, folder))
+        writeFileSync(join(root, folder, 'Untitled_all.csv'), lines)
+      }
+      const hash = (x: string) => x.repeat(16)
+      // Títulos repetidos: los distingue el cliente, y la segunda carpeta lleva el identificador abreviado.
+      page(
+        'Factura',
+        hash('1a'),
+        'Factura',
+        'Norte',
+        'Titulo,Cantidad,Precio,Link Drive\nUno,1,$10.00,https://a.b/1\nRegalo,,,',
+      )
+      page(
+        'Factura',
+        hash('2b'),
+        'Factura 2b2b-2b2b',
+        'Sur',
+        'Title,Price,Qty,Total,URL\nDos,$10.00,1,$10.00,\nExtra,,,$0.00,\n,,,$0.00,',
+      )
+      page('Igual', hash('3c'), 'Igual', 'Norte', 'Name,Qty,Price\nX,1,10')
+      page('Igual', hash('4d'), 'Igual 4d4d-4d4d', 'Norte', 'Name,Qty,Price\nY,1,10')
+      const listing =
+        'Name,Client,ID,Status,Total\n"Factura ",Norte,FAC-1,Paid,$10.00\nFactura,Sur,FAC-2,Paid,$10.00\n' +
+        'Igual,Norte,FAC-3,Paid,$10.00\nIgual,Norte,FAC-4,Paid,$10.00\n'
+      writeFileSync(join(dir, 'export', 'Invoices_all.csv'), listing)
+      writeFileSync(join(root, 'Vista.csv'), listing) // la misma tabla, enlazada desde otra página
+      writeFileSync(
+        join(dir, 'facturas.csv'),
+        'Número,Total\nINV-001,10.00\nINV-002,10.00\nINV-003,10.00\nINV-004,10.00\n',
+      )
+      const args = ['scripts/notion-lines.mjs', join(dir, 'export'), join(dir, 'facturas.csv'), dir]
+      const out = execFileSync('node', args, { encoding: 'utf8' })
+      expect(readFileSync(join(dir, 'lineas-notion.csv'), 'utf8').split('\r\n').slice(1, -1)).toEqual([
+        'INV-002,Dos,1,10.00,',
+        'INV-002,Extra,1,0,',
+      ])
+      expect(out).toContain('INV-001: hay una cantidad o un precio vacío o ilegible')
+      expect(out).toContain('«Igual»: puede ser FAC-3 o FAC-4')
+      expect(out).toContain('INV-003: sin líneas en la exportación')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

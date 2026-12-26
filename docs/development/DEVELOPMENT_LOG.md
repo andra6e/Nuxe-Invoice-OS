@@ -3,9 +3,10 @@
 Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `In Progress`, `Completed`, `Blocked`. Una fase solo pasa a `Completed` con **todas** sus pruebas y criterios verificados.
 
 ## Estado actual (2026-12-26)
-- El Owner pidió continuar hasta la Fase 11 y rediseñar el PDF. Rama `fases-6-a-11`, un commit por bloque, sin `push` ni despliegues.
+- El Owner pidió continuar hasta la Fase 11 y rediseñar el PDF. Rama `fases-6-a-11`, un commit por bloque, sin `push`.
+- **Web publicada** en `https://sistema-financiero-2027.vercel.app` y **datos reales cargados** (Fase 10). La base es de producción: no hacer pruebas en ella (D-072).
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
-- Fase 3: rediseño del documento hecho; falta comprobar el PDF en Vercel.
+- Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
 ## Auditoría de partida (2026-12-26)
 202/202 pruebas, tipos y lint limpios, 8 migraciones iguales en staging. No había ningún commit: se creó el de base. Diferencias con lo pedido:
@@ -25,15 +26,15 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 | 00 Discovery | Completed | 2026-12-25 | Diagnóstico, arquitectura, reglas y plan | No aplica (sin código) | [PHASE_00](phases/PHASE_00.md) |
 | 01 Foundation | In Progress | 2026-12-25 | Acceso, organizaciones, negocios, permisos, monedas, auditoría, shell | 76/76 al cierre; faltan revisión 1440/360 en dos temas, integración en staging y aprobación | [PHASE_01](phases/PHASE_01.md) |
 | 02 Clientes y servicios | In Progress | 2026-12-25 | Clientes, agencias, catálogo de servicios | 112/112; faltan revisión visual completa y aprobación | [PHASE_02](phases/PHASE_02.md) |
-| 03 Facturación | In Progress | 2026-12-26 | Facturas, numeración, PDF/PNG, enlace público, entregables | Staging y E2E verificados (A08, X05, X09); faltan PDF en Vercel y aprobación | [PHASE_03](phases/PHASE_03.md) |
+| 03 Facturación | In Progress | 2026-12-26 | Facturas, numeración, PDF/PNG, enlace público, entregables | Staging y E2E verificados (A08, X05, X09); PDF comprobado en Vercel; faltan PNG en Vercel y aprobación | [PHASE_03](phases/PHASE_03.md) |
 | 04 Pagos | Completed | 2026-12-26 | Cobros, reparto, otra moneda, saldo a favor, conciliación, comisiones, comprobantes | 202/202; criterios A02–A14, X10–X12 y propiedad verificados (base y navegador) | [PHASE_04](phases/PHASE_04.md) |
 | 05 Gastos | Completed | 2026-12-26 | Gastos, pagos de gastos, proveedores, categorías, recurrencias | 202/202; X13, devengado/pagado, estados y recurrencias verificados (base y navegador) | [PHASE_05](phases/PHASE_05.md) |
 | 06 Monedas | Completed | 2026-12-26 | Tasa por fecha, consolidación, operaciones sin tasa, diferencias de cambio, pagos de gastos en otra moneda | 244/244 y E2E en staging; A09, A10, X14, X15 | [PHASE_06](phases/PHASE_06.md) |
 | 07 Analytics | Completed | 2026-12-26 | Resumen con datos reales, Analítica por servicio, emisión y caja, antigüedad de saldos, detalle de cada cifra, CSV y PDF | 263/263 y E2E en staging; A05, A13, X16, X17 | [PHASE_07](phases/PHASE_07.md) |
 | 08 Portal | Completed | 2026-12-26 | Invitación de clientes, facturas, saldos, pagos, entregas y PDF propios | 284/284 y E2E en staging; A12, X18 | [PHASE_08](phases/PHASE_08.md) |
 | 09 Hardening | Completed | 2026-12-26 | CSP, límites, sesión `httpOnly`, PWA, auditoría en pantalla, copias y restauración, accesibilidad, rendimiento | 300/300 y E2E en staging; X19 | [PHASE_09](phases/PHASE_09.md) |
-| 10 Migración | Blocked | 2026-12-26 | Importación con vista previa, comparación con el origen y deshacer; exportación de la v1 y conversor de líneas de Notion | 350/350, E2E en staging y ensayo local con los datos reales (X20). **Falta la carga real:** espera al Owner | [PHASE_10](phases/PHASE_10.md) |
-| 11 iOS | Blocked | 2026-12-26 | Proyecto Capacitor en `mobile/`, archivos por «Compartir», enlaces que abren la app, márgenes de iPhone. Corregido un cuelgue del editor de facturas en móvil (Fase 3) | 359/359 y E2E en Chrome simulando la app. **Falta compilar y probar en un iPhone:** requiere Mac, cuenta de Apple y la web publicada | [PHASE_11](phases/PHASE_11.md) |
+| 10 Migración | Completed | 2026-12-26 | Importación con vista previa, comparación con el origen y deshacer; exportación de la v1 y conversor de líneas de Notion | 360/360, E2E en staging y carga real de 98 facturas sin diferencias (X20). 13 excluidas por decisión del Owner (D-073) | [PHASE_10](phases/PHASE_10.md) |
+| 11 iOS | Blocked | 2026-12-26 | Proyecto Capacitor en `mobile/`, archivos por «Compartir», enlaces que abren la app, márgenes de iPhone. Corregido un cuelgue del editor de facturas en móvil (Fase 3) | 359/359 y E2E en Chrome simulando la app. **Falta compilar y probar en un iPhone:** requiere Mac y cuenta de Apple. Pospuesta por el Owner | [PHASE_11](phases/PHASE_11.md) |
 
 ## Protocolo por fase
 

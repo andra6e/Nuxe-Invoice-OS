@@ -1,5 +1,6 @@
 // Saca las líneas (con sus enlaces de Drive) de las facturas de una exportación de Notion «Markdown & CSV» con
-// subpáginas. En Notion cada factura es una página con «ID: FAC-155» y, dentro, su propia tabla de productos.
+// subpáginas. En Notion cada factura es una página y, dentro, su propia tabla de productos. El número (FAC-155) está en
+// la página («ID: FAC-155») o, si la vista no lo muestra, en la tabla general de facturas (columnas Name e ID).
 //
 //   node scripts/notion-lines.mjs <carpeta exportada> <facturas.csv> [carpeta de salida]
 //
@@ -55,30 +56,69 @@ const totals = new Map(
   ]),
 )
 
-/** Notion corta los nombres largos y les añade un identificador: la carpeta de una página comparte su comienzo. */
 const entries = readdirSync(source, { recursive: true, withFileTypes: true })
+const files = (ext) => entries.filter((e) => e.isFile() && e.name.endsWith(ext))
+const read = (e) => readFileSync(join(e.parentPath, e.name), 'utf8')
+const idOf = (v) => Number(/^(?:FAC-)?0*(\d+)$/.exec((v ?? '').trim())?.[1]) || null
+// «_all» repite la tabla completa sin los filtros de la vista: se prefiere.
+const tables = files('.csv').filter(
+  (e) => !entries.some((x) => x.parentPath === e.parentPath && x.name === e.name.replace(/\.csv$/, '_all.csv')),
+)
+
+const listed = tables
+  .map((e) => parse(read(e)))
+  .filter((rows) => rows.length && 'Name' in rows[0] && 'ID' in rows[0])
+  .flat()
+
+/** Carpeta de cada página → número de factura; null si dos facturas distintas caben en la misma carpeta. */
 const pages = new Map()
-for (const e of entries) {
-  if (!e.isFile() || !e.name.endsWith('.md')) continue
-  const id = /^ID: (?:FAC-)?0*(\d+)\s*$/m.exec(readFileSync(join(e.parentPath, e.name), 'utf8'))
-  if (!id) continue
+const problems = []
+const claim = (path, id) => pages.set(path, pages.has(path) && pages.get(path) !== id ? null : id)
+for (const e of files('.md')) {
+  const text = read(e)
+  const field = (name) => new RegExp(`^${name}: (.*)$`, 'm').exec(text)?.[1].trim() ?? ''
+  let id = idOf(field('ID'))
+  if (!id) {
+    const title = /^# (.*)$/m.exec(text)?.[1].trim()
+    // Con títulos repetidos decide el cliente, el total y el estado; si aun así hay varias, no se elige ninguna.
+    let rows = title ? listed.filter((r) => r.Name === title) : []
+    for (const f of ['Client', 'Total', 'Status'])
+      if (rows.length > 1) rows = rows.filter((r) => (r[f] ?? '') === field(f))
+    // La tabla general sale repetida, una vez por cada vista enlazada.
+    rows = rows.filter((r, i) => rows.findIndex((x) => x.ID === r.ID) === i)
+    if (rows.length > 1)
+      problems.push(`«${title}»: puede ser ${rows.map((r) => r.ID).join(' o ')} y no se sabe de cuál son las líneas`)
+    if (rows.length !== 1) continue
+    id = idOf(rows[0].ID)
+    if (!id) continue
+  }
+  // La carpeta de la página se llama igual, con el identificador de Notion entero, abreviado (2c4c-da70) o sin él.
   const base = join(e.parentPath, e.name.slice(0, -3))
-  pages.set(base, Number(id[1]))
-  // La carpeta puede llevar el identificador de Notion o no, según la versión de la exportación.
-  const bare = base.replace(/ [0-9a-f]{32}$/, '')
-  pages.set(bare, pages.has(bare) && pages.get(bare) !== Number(id[1]) ? null : Number(id[1]))
+  const hash = / ([0-9a-f]{32})$/.exec(base)?.[1]
+  const bare = hash ? base.slice(0, -33) : base
+  const short = hash && `${bare} ${hash.slice(0, 4)}-${hash.slice(-4)}`
+  claim(base, id)
+  if (short && entries.some((x) => x.isDirectory() && join(x.parentPath, x.name) === short)) claim(short, id)
+  else if (hash) claim(bare, id)
 }
 
+/** Los nombres de columna que se han visto en las tablas de productos. */
+const pick = (r, ...names) => names.map((n) => r[n]).find((v) => v !== undefined) ?? ''
 const found = new Map()
-const problems = []
-for (const e of entries) {
-  // «_all» repite la tabla completa sin los filtros de la vista: se prefiere.
-  if (!e.isFile() || !e.name.endsWith('.csv')) continue
-  const twin = e.name.replace(/\.csv$/, '_all.csv')
-  if (entries.some((x) => x.parentPath === e.parentPath && x.name === twin)) continue
-  const rows = parse(readFileSync(join(e.parentPath, e.name), 'utf8'))
-  if (!rows.length || !('Name' in rows[0]) || !('Price' in rows[0])) continue
-  if (!pages.has(e.parentPath)) continue
+for (const e of tables) {
+  const all = parse(read(e)).map((r) => ({
+    Name: pick(r, 'Name', 'Title', 'Titulo'),
+    Qty: pick(r, 'Qty', 'Cantidad'),
+    Price: 'Price' in r || 'Precio' in r ? pick(r, 'Price', 'Precio') : null,
+    Link: pick(r, 'Link', 'URL', 'Link Drive'),
+    zero: /^\$?0(\.0+)?$/.test(pick(r, 'Total')),
+    named: 'Name' in r || 'Title' in r || 'Titulo' in r,
+  }))
+  if (!all.length || !all[0].named || all[0].Price === null || !pages.has(e.parentPath)) continue
+  // Una fila sin precio que Notion totaliza en 0 no cobra nada: vacía se descarta y con nombre queda a 0.
+  const rows = all
+    .filter((r) => r.Name || r.Price || !r.zero)
+    .map((r) => (r.Price === '' && r.zero ? { ...r, Price: '0' } : r))
   const id = pages.get(e.parentPath)
   if (id === null)
     problems.push(`${e.parentPath}: hay dos facturas con ese nombre de página y no se sabe de cuál son las líneas`)

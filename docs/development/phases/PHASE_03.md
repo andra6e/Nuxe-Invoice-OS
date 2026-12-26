@@ -2,7 +2,7 @@
 
 **Estado:** In Progress · **Fecha:** 2026-12-25 · **Actualizada:** 2026-12-26
 
-> Migración aplicada en staging y flujo completo verificado en el navegador (2026-12-26). Falta el PDF/PNG en Vercel con `@sparticuz/chromium` (no hay despliegue todavía) y la aprobación del Owner.
+> Migración aplicada en staging y flujo completo verificado en el navegador (2026-12-26). PDF comprobado en producción (Vercel) el 2026-12-26. Faltan el PNG en Vercel y la aprobación del Owner.
 
 ## Objetivo
 Crear, emitir, anular y compartir facturas con numeración segura y documentos fieles.
@@ -81,13 +81,13 @@ D-006, D-010, D-011, D-014, D-018, D-023, D-027, D-041, D-042, D-043.
 | A08 en el navegador | Factura a una agencia con dos líneas de clientes finales distintos: vista previa y documento emitido muestran los dos, total correcto, PDF y PNG generados |
 | X05 con concurrencia real | Dos `issue_invoice` simultáneos sobre el mismo borrador: uno emite, el otro recibe «Esta factura ya no es un borrador» |
 
-**No verificado:** PDF/PNG en Vercel con `@sparticuz/chromium`; comparación visual del PDF descargado desde staging frente a la vista web (la plantilla es la misma; la comparación se hizo en local).
+**No verificado:** PNG en Vercel; comparación visual del PDF descargado desde staging frente a la vista web (la plantilla es la misma; la comparación se hizo en local).
 
 ## Graphify
 `graphify update .` aplicado (análisis local) y 12 enlaces app→RPC verificados contra el código. `openPublicInvoice` no tiene nodo de función (va envuelta en `cache()`): su enlace está solo en `ARCHITECTURE_MAP.md`. La extracción semántica de los documentos (`/graphify . --update`) queda para el cierre de la fase.
 
 ## Funcionalidades pendientes
-- PDF/PNG en el primer despliegue en Vercel y comparación visual contra la vista web.
+- PNG en Vercel (exige una sesión).
 - Aprobación del Owner.
 - Antes de emitir de verdad: fijar el próximo número de Nuxe para continuar la numeración de la v1 (Fase 10).
 
@@ -104,7 +104,7 @@ D-006, D-010, D-011, D-014, D-018, D-023, D-027, D-041, D-042, D-043.
 | X07 emitida inmutable | ✅ Base |
 | X08 total falso ignorado | ✅ Base |
 | X09 enlace caducado, revocado o anulado | ✅ Base; en staging el enlace de una anulada responde 404 |
-| PDF y PNG coinciden con la vista web | 🟡 Misma plantilla; descargas desde la app comprobadas; falta comparar en Vercel |
+| PDF y PNG coinciden con la vista web | 🟡 PDF comprobado en Vercel; falta el PNG |
 | Drive en pestaña nueva con `rel="noopener noreferrer"` | ✅ Plantilla (prueba) y Entregables |
 
 Los códigos (A.., X..) están definidos en [`../../QA_PLAN.md`](../../QA_PLAN.md) §2 y §3.
@@ -125,4 +125,4 @@ Los códigos (A.., X..) están definidos en [`../../QA_PLAN.md`](../../QA_PLAN.m
 | PDF frente a vista previa | Mismo número de páginas, A4 |
 | E2E en staging: editor de 17 líneas → guardar → emitir → PDF → cobro parcial → enlace público en 390 px | Vista previa y borrador guardado idénticos; el PDF nuevo muestra pagado 1,000.00 y saldo 3,267.00; el archivo anterior se conserva; no aparecen medios de pago del otro negocio |
 
-**Pendiente:** generar el PDF en Vercel (necesita un despliegue autorizado).
+**PDF en Vercel:** comprobado el 2026-12-26 con una factura real de dos páginas; enlace de prueba revocado.

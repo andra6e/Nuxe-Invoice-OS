@@ -1,0 +1,11 @@
+# Lista cerrada: solo se sube lo que necesita la compilación. Con este archivo Vercel no lee .gitignore,
+# así que nada nuevo (datos reales, claves, copias) puede subirse por olvido.
+/*
+!/src
+!/public
+!/package.json
+!/package-lock.json
+!/next.config.ts
+!/postcss.config.mjs
+!/tsconfig.json
+!/vercel.json

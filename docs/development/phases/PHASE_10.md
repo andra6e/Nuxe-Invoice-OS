@@ -1,6 +1,6 @@
 # Fase 10 · Migración
 
-**Estado:** Blocked (falta la carga real, que espera al Owner) · **Fecha:** 2026-12-26
+**Estado:** Completed · **Fecha:** 2026-12-26
 
 ## Objetivo
 Traer el historial de la v1 y de Notion sin modificarlos, sin duplicar y con una comparación que demuestre que cuadra.
@@ -56,17 +56,33 @@ D-067, D-068, D-069; aplica D-001 y D-006.
 
 Sin diferencias en 15 clientes ni en 13 meses, después de asignar cliente a las 5 facturas que no lo tienen. Sin asignarlo, esas 5 y sus cobros quedan fuera y se señalan.
 
+### Carga real (2026-12-26)
+Autorizada por el Owner, que pidió ignorar 13 facturas: las 8 que difieren entre la v1 y Notion y las 5 sin cliente (D-073).
+
+| | Origen (v1) | Excluido | Importado |
+|---|---|---|---|
+| Facturas emitidas | 101 | 9 | 92 |
+| Cobrado | 98 | 8 | 90 |
+| Saldo | cuadra | cuadra | cuadra |
+| Borradores | 10 | 4 | 6 |
+| Gastos de empresa | 38 | 0 | 38 |
+
+- Las 98 coinciden una a una con la lista de Notion en importe, estado y saldo. Una difiere en la fecha de emisión y se conservó la de la v1.
+- 585 líneas y 280 enlaces de Drive. Los enlaces en la base son idénticos a los de los archivos (mismo hash). Las facturas cuyo detalle de Notion no suma el total conservan la línea de la v1.
+- 5 clientes marcados como agencia. Próximo número: 177.
+- La exportación real no llevaba el número en cada página y usaba otros nombres de columna: se adaptó `notion-lines.mjs`, con prueba de regresión.
+- Copia posterior a la carga restaurada en memoria: 35 tablas idénticas.
+
 ## Funcionalidades pendientes
-- **Carga real y corte** ([`../../DEPLOYMENT.md`](../../DEPLOYMENT.md) §7). El Owner debe: resolver las 8 facturas que difieren entre la v1 y Notion, confirmar las agencias y el cliente de las 5 sin asignar, entregar la exportación de Notion y autorizar la carga.
-- El conversor de Notion solo se ha probado con una exportación sintética.
+- Las 13 facturas excluidas, si el Owner decide incorporarlas.
 - Rellenar tasas históricas para los gastos en HNL y EUR.
 
 ## Criterios de aceptación
 | Criterio | Estado |
 |---|---|
 | X20 | ✅ Pruebas automáticas y ensayo con datos reales |
-| Saldos por cliente y totales por mes idénticos a la v1 | 🟡 Sí en el ensayo; falta la carga real |
-| Enlaces de Drive exactos | 🟡 Sí con datos sintéticos, hasta el PDF; falta la exportación real |
+| Saldos por cliente y totales por mes idénticos a la v1 | ✅ En las 98 cargadas, sin diferencias |
+| Enlaces de Drive exactos | ✅ 280 enlaces con el mismo hash que el origen; comprobados en un PDF de producción |
 | Notion y la v1 intactos | ✅ Solo consultas de lectura |
 
 Los códigos (A.., X..) están definidos en [`../../QA_PLAN.md`](../../QA_PLAN.md) §2 y §3.

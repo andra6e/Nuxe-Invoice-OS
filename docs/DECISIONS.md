@@ -332,3 +332,13 @@ El origen tiene cobros sin fecha y facturas sin vencimiento. No se inventan: `pa
 En la app no hay descargas ni pestañas. `NativeBridge` atiende en un solo sitio los enlaces de descarga: escribe el archivo en la carpeta temporal, abre «Compartir» y lo borra al cerrar; también al arrancar, por si algo quedó. Mantiene D-063: sin datos financieros en el dispositivo.
 - Los comprobantes se abren en Safari con el enlace firmado de un minuto. La ruta lo devuelve en JSON solo si se pide así, con los mismos permisos.
 - Las facturas compartidas (`/f/`) no abren la app: quien las recibe no la tiene.
+
+## D-072 · El proyecto de staging pasa a ser producción · Adoptada (2026-12-26)
+El plan gratuito de Supabase admite dos proyectos y el otro es la v1, que sigue siendo la referencia. `sistema-financiero-2027` estaba limpio tras las pruebas, así que recibe los datos reales.
+- **Consecuencia:** ya no hay staging. Las pruebas van en PGlite; nunca se crean organizaciones ni datos de QA en esta base. Antes de una migración: copia y ensayo de restauración.
+- Se publica desde el equipo con la CLI de Vercel. `.vercelignore` es una lista cerrada, para que ningún dato ni clave nueva se suba por olvido.
+
+## D-073 · Carga inicial con 13 facturas fuera · Adoptada (2026-12-26, decisión del Owner)
+El Owner pidió ignorar las 8 facturas que no coinciden entre la v1 y Notion y las 5 sin cliente. Se excluyen con sus cobros, en vez de cargarlas con un valor dudoso: añadirlas después es una importación más; corregirlas ya emitidas obligaría a anularlas.
+- **Efecto:** hasta añadirlas, los totales quedan por debajo de los del origen en ese importe.
+- La numeración se fijó en 177. La importación proponía 176, un número ya usado por una de las excluidas.
