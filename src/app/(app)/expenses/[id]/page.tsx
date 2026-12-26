@@ -95,7 +95,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         </p>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Panel>
           <PanelHeader
             icon={<Wallet />}

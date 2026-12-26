@@ -98,7 +98,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </div>
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel>
           <PanelHeader icon={<Building />} title="Datos" />
           {client.full ? (

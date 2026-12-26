@@ -1998,6 +1998,7 @@ export type Database = {
       create_public_link: { Args: { p: Json }; Returns: Json }
       delete_invoice_draft: { Args: { p_id: string }; Returns: Json }
       generate_recurring_expenses: { Args: { p: Json }; Returns: Json }
+      get_analytics: { Args: { p: Json }; Returns: Json }
       get_client: { Args: { p_id: string }; Returns: Json }
       get_client_billing: { Args: { p_client: string }; Returns: Json }
       get_expense: { Args: { p_id: string }; Returns: Json }
@@ -2008,6 +2009,7 @@ export type Database = {
       get_invoice_options: { Args: { p_business: string }; Returns: Json }
       get_payment: { Args: { p_id: string }; Returns: Json }
       get_payment_options: { Args: { p_business: string }; Returns: Json }
+      get_report_rows: { Args: { p: Json }; Returns: Json }
       invitation_preview: { Args: { p_token: string }; Returns: Json }
       issue_invoice: { Args: { p: Json }; Returns: Json }
       list_clients: { Args: { p: Json }; Returns: Json }

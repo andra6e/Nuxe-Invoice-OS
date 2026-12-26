@@ -55,7 +55,7 @@ export function RatesManager({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel>
           <PanelHeader icon={<Coins />} title="Monedas activas" description={`Consolidación en ${reportingCurrency}`} />
           <ul className="divide-y divide-border border-t border-border">

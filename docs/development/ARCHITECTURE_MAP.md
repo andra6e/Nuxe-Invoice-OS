@@ -24,7 +24,8 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 |---|---|---|---|---|---|
 | Acceso | `(auth)/*`, `auth/callback` | `auth/*` | `actions/auth.ts`, `actions/invitations.ts`, `invitations.ts` | `invitations`, `memberships`, `profiles` | 1 |
 | Sesión y shell | `(app)/layout.tsx` | `shell/*` | `session.ts`, `actions/context.ts` | `organizations`, `businesses`, `role_permissions` | 1 |
-| Resumen | `overview` | `dashboard/*` | consulta directa en la página | `exchange_rates`, `memberships` | 1 |
+| Resumen | `overview` | `dashboard/*`, `analytics/report-parts`, `charts/*` | `queries.ts`, `report-params.ts` | por `get_analytics`: facturas, cobros y gastos; `exchange_rates`, `memberships` | 1, 7 |
+| Analítica | `analytics`, `analytics/{receivables,detail,export}` | `analytics/{report-parts,report-filters,tabs,print-button}`, `charts/{trend-chart,expense-donut}` | `queries.ts`, `report-params.ts`, `lib/{analytics,chart,csv,period}.ts` | por `private.money_ops` y `private.open_items`: facturas, cobros y gastos | 7 |
 | Negocios | `businesses`, `businesses/[slug]/settings` | `businesses/*` | `actions/businesses.ts` | `businesses` | 1 |
 | Ajustes | `settings/*` | `settings/*` | `actions/{settings,members,currencies}.ts` | `organizations`, `profiles`, `memberships`, `business_members`, `invitations`, `exchange_rates`, `currencies` | 1 |
 | Clientes | `clients`, `clients/[id]` | `clients/*` | `actions/clients.ts` | `clients`, `business_clients`, `agency_clients` | 2 |
@@ -99,9 +100,11 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `saveExpenseCategory` | `src/server/actions/expenses.ts` | `public.save_expense_category` | `business.settings` | `expense_categories` |
 | `saveRecurringExpense` | `src/server/actions/expenses.ts` | `public.save_recurring_expense` | `expenses.write` | `recurring_expenses` |
 | `generateRecurringExpenses` | `src/server/actions/expenses.ts` | `public.generate_recurring_expenses` | `expenses.write` en cada negocio | `expenses`, `recurring_expenses` |
-| `getClientBilling` | `src/server/queries.ts` | `public.get_client_billing` | `invoices.write_draft` o lectura completa del cliente | — |
+| `getClientBilling` | `src/server/queries.ts` | `public.get_client_billing` | `clients.read` | — |
 | `saveClientBilling` | `src/server/actions/clients.ts` | `public.save_client_billing` | `clients.write` | `business_clients` |
 | `getFxReport` | `src/server/queries.ts` | `public.get_fx_report` | `analytics.read` | — |
+| `getAnalytics` | `src/server/queries.ts` | `public.get_analytics` | `analytics.read` | — |
+| `getReportRows` | `src/server/queries.ts` | `public.get_report_rows` | `analytics.read` (+ `analytics.export` al exportar) | — |
 | `previewRateImpact` | `src/server/actions/currencies.ts` | `public.preview_rate_impact` | `fx.override` | — |
 
 `public.get_invoice_balance` existe (Fase 4) pero la app no la llama: el saldo llega dentro de `get_invoice` y `list_invoices`.
@@ -114,7 +117,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `src/server/queries.ts` · `getExchangeRates` | `exchange_rates` |
 | `src/server/queries.ts` · `getBillingSettings` | `tax_rates`, `invoice_sequences` |
 | `src/server/invoice-files.ts` · `invoiceFile` (clave secreta) | `document_versions`, Storage `documents` |
-| `src/app/(app)/overview/page.tsx` · `getSetupSteps` | `exchange_rates`, `memberships` |
+| `src/server/queries.ts` · `getSetupSteps` | `exchange_rates`, `memberships` |
 | `src/server/queries.ts` · `getPaymentMethods` | `payment_methods` |
 | `src/server/queries.ts` · `listVendors` | `vendors` |
 | `src/server/queries.ts` · `getExpenseCategories` | `expense_categories` |
@@ -158,7 +161,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | # | Hallazgo | Gravedad | Acción propuesta |
 |---|---|---|---|
 | H-1 | `normalize()` idéntico en `services-manager.tsx` y `command-palette.tsx` | Baja | Moverlo a `src/lib/utils.ts` en la próxima fase que toque esos archivos. |
-| H-2 | `overview/page.tsx` consulta Supabase directamente; el resto pasa por `server/queries.ts` | Baja | Mover `getSetupSteps` a `queries.ts` al rehacer el Resumen (Fase 7). |
+| H-2 | `overview/page.tsx` consultaba Supabase directamente | — | Resuelto en la Fase 7: `getSetupSteps` está en `queries.ts`. |
 | H-3 | D-026 y `ARCHITECTURE.md` §4 describen `src/modules/<dominio>`, que no existe; el código usa `src/server` y `src/components/<dominio>` | Media | Sigue abierto: adoptar la estructura real (actualizar D-026) o crear `src/modules`. La Fase 3 siguió la estructura real. |
 | H-4 | `agency-links.tsx`, `services-manager.tsx` y `members-manager.tsx` son los componentes con más dependencias | Baja | Vigilar; dividir si crecen. |
 | H-5 | `public.save_service` se define en las migraciones 4 y 5 | Ninguna | Intencional: la 5 reemplaza la 4. La vigente es la 5. |

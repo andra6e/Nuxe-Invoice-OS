@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import Link from 'next/link'
 import { IconBox } from '@/components/ui/panel'
 import { Meter } from '@/components/ui/meter'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ export function KpiCard({
   value,
   meter,
   caption,
+  href,
 }: {
   title: string
   icon: LucideIcon
@@ -21,14 +23,25 @@ export function KpiCard({
   value: string | null
   meter: number | null
   caption: React.ReactNode
+  /** Detalle de la cifra. */
+  href?: string
 }) {
   return (
     <section
-      className="panel-tint flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 pt-4 pb-4"
+      className="panel-tint relative flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 pt-4 pb-4"
       style={{ ['--tint' as string]: tint }}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="pt-1.5 text-[14px] font-medium text-fg">{title}</h2>
+        <h2 className="pt-1.5 text-[14px] font-medium text-fg">
+          {href ? (
+            // El enlace cubre toda la tarjeta sin anidar el resto del contenido.
+            <Link href={href} className="rounded-sm after:absolute after:inset-0 after:rounded-[16px]">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </h2>
         <IconBox className="bg-surface-2/80">
           <Icon />
         </IconBox>

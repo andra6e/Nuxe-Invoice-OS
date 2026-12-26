@@ -1,5 +1,6 @@
 import {
   Building2,
+  ChartNoAxesCombined,
   Coins,
   Contact,
   FileText,
@@ -22,6 +23,7 @@ export type NavItem = {
   /** Permiso necesario; se calcula en el servidor y llega como lista de rutas visibles. */
   key:
     | 'overview'
+    | 'analytics'
     | 'invoices'
     | 'deliverables'
     | 'payments'
@@ -36,12 +38,13 @@ export type NavItem = {
   mobile?: boolean
 }
 
-/** Solo rutas construidas. Cada fase agrega las suyas (falta Analítica). */
+/** Solo rutas construidas. Cada fase agrega las suyas. */
 export const NAV_MAIN: NavItem[] = [
   { key: 'overview', href: '/overview', label: 'Resumen', icon: LayoutGrid, match: '/overview', mobile: true },
   { key: 'invoices', href: '/invoices', label: 'Facturas', icon: FileText, match: '/invoices', mobile: true },
   { key: 'payments', href: '/payments', label: 'Pagos', icon: HandCoins, match: '/payments', mobile: true },
   { key: 'expenses', href: '/expenses', label: 'Gastos', icon: Receipt, match: '/expenses' },
+  { key: 'analytics', href: '/analytics', label: 'Analítica', icon: ChartNoAxesCombined, match: '/analytics' },
   { key: 'deliverables', href: '/deliverables', label: 'Entregables', icon: ListChecks, match: '/deliverables' },
   { key: 'clients', href: '/clients', label: 'Clientes', icon: Contact, match: '/clients', mobile: true },
   { key: 'services', href: '/services', label: 'Servicios', icon: Package, match: '/services' },
@@ -90,6 +93,9 @@ export const PAGE_TITLES: [string, string][] = [
   ['/businesses/', 'Negocio'],
   ['/businesses', 'Negocios'],
   ['/analytics/currencies', 'Consolidación por moneda'],
+  ['/analytics/receivables', 'Cuentas por cobrar y pagar'],
+  ['/analytics/detail', 'Detalle del reporte'],
+  ['/analytics', 'Analítica'],
   ['/settings/members', 'Equipo'],
   ['/settings/currencies', 'Monedas y tasas'],
   ['/settings/organization', 'Organización'],

@@ -267,3 +267,14 @@ Por cada asignación o pago de gasto: valor a la tasa del día del pago menos va
 
 ## D-057 · Pagar un gasto en otra moneda · Adoptada (Fase 6, sustituye a D-030)
 `expense_disbursements` guarda lo que salió de caja (`amount`, `currency`) y lo que salda (`amount_applied`, en la moneda del gasto) con su tasa, igual que las asignaciones de cobros. La caja suma `amount`; el saldo del gasto, `amount_applied`. La tasa explícita se resuelve en `private.explicit_rate`, común a cobros y gastos. Los pagos anteriores se completaron con `amount_applied = amount`.
+
+## D-058 · Una sola fuente para tarjeta, gráfico, detalle y CSV · Adoptada (Fase 7)
+`get_analytics` y `get_report_rows` leen las mismas funciones (`private.money_ops` y `private.open_items`). La interfaz no suma importes; solo los convierte a número para dibujar. La excepción es «Otras» en el desglose de gastos, que junta en pantalla las categorías que no caben.
+- Sustituye a las cuatro funciones previstas en el plan (`get_dashboard_metrics`, `get_cashflow_series`, `get_expense_breakdown`, `get_aging`): con secciones, cada pantalla hace un solo viaje.
+- La base por defecto es Servicio (respuesta P3 del Owner). Las otras aparecen en el Resumen con su nombre.
+
+## D-059 · Con qué se compara un período en curso · Adoptada (Fase 7)
+Emisión y Caja: con el período anterior hasta el mismo día relativo. Servicio: con el período anterior completo, porque los períodos terminan a fin de mes y cortarlos dejaría fuera casi todo. Si el anterior no tiene importe positivo no hay porcentaje: «Sin datos comparables». La pantalla escribe las fechas comparadas.
+
+## D-060 · Exportar · Adoptada (Fase 7)
+El CSV sale de `/analytics/export` con los filtros de la pantalla y exige `analytics.export` en todos los negocios incluidos; si falta en uno, no se entrega un archivo parcial. El PDF es la impresión del navegador con hoja de estilos propia: no añade dependencias ni carga al plan gratuito de Vercel. El CSV del detalle llega a 10,000 filas y avisa si hay más.

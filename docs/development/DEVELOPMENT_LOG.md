@@ -29,7 +29,7 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 | 04 Pagos | Completed | 2026-12-26 | Cobros, reparto, otra moneda, saldo a favor, conciliación, comisiones, comprobantes | 202/202; criterios A02–A14, X10–X12 y propiedad verificados (base y navegador) | [PHASE_04](phases/PHASE_04.md) |
 | 05 Gastos | Completed | 2026-12-26 | Gastos, pagos de gastos, proveedores, categorías, recurrencias | 202/202; X13, devengado/pagado, estados y recurrencias verificados (base y navegador) | [PHASE_05](phases/PHASE_05.md) |
 | 06 Monedas | Completed | 2026-12-26 | Tasa por fecha, consolidación, operaciones sin tasa, diferencias de cambio, pagos de gastos en otra moneda | 244/244 y E2E en staging; A09, A10, X14, X15 | [PHASE_06](phases/PHASE_06.md) |
-| 07 Analytics | Pending | — | — | — | [PHASE_07](phases/PHASE_07.md) |
+| 07 Analytics | Completed | 2026-12-26 | Resumen con datos reales, Analítica por servicio, emisión y caja, antigüedad de saldos, detalle de cada cifra, CSV y PDF | 263/263 y E2E en staging; A05, A13, X16, X17 | [PHASE_07](phases/PHASE_07.md) |
 | 08 Portal | Pending | — | — | — | [PHASE_08](phases/PHASE_08.md) |
 | 09 Hardening | Pending | — | — | — | [PHASE_09](phases/PHASE_09.md) |
 | 10 Migración | Pending | — | — | — | [PHASE_10](phases/PHASE_10.md) |

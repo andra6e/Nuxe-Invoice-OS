@@ -11,6 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     visible.push('invoices')
   if (businesses.some((b) => can(b.permissions, 'payments.read'))) visible.push('payments')
   if (businesses.some((b) => can(b.permissions, 'expenses.read'))) visible.push('expenses')
+  if (businesses.some((b) => can(b.permissions, 'analytics.read'))) visible.push('analytics')
   if (businesses.some((b) => can(b.permissions, 'invoices.read_deliverables'))) visible.push('deliverables')
   if (businesses.some((b) => can(b.permissions, 'clients.read_basic'))) visible.push('clients')
   if (businesses.some((b) => can(b.permissions, 'services.read_basic'))) visible.push('services')

@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type {
+  Analytics,
   ClientBilling,
   ClientDetail,
   ClientPage,
@@ -23,6 +24,7 @@ import type {
   PaymentOptions,
   PaymentPage,
   RecurringExpense,
+  ReportRows,
   ServiceCatalog,
   TaxRate,
   Vendor,
@@ -393,4 +395,68 @@ export async function getFxReport(q: ReportQuery): Promise<FxReport> {
   })
   if (error) throw new Error(`No se pudo cargar el reporte de monedas: ${error.message}`)
   return data as unknown as FxReport
+}
+
+// ───────────────────────── analítica (Fase 7)
+
+export type AnalyticsSection =
+  'metrics' | 'series' | 'categories' | 'businesses' | 'clients' | 'services' | 'open' | 'collection' | 'recent'
+
+export async function getAnalytics(args: Record<string, unknown>, sections: AnalyticsSection[]): Promise<Analytics> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_analytics', { p: { ...args, sections } as never })
+  if (error) throw new Error(`No se pudo cargar el reporte: ${error.message}`)
+  return data as unknown as Analytics
+}
+
+/** Operaciones que componen una cifra. null si no tiene permiso. */
+export async function getReportRows(args: Record<string, unknown>): Promise<ReportRows | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_report_rows', { p: args as never })
+  if (error) {
+    if (hidden(error.code)) return null
+    throw new Error(`No se pudo cargar el detalle: ${error.message}`)
+  }
+  return data as unknown as ReportRows
+}
+
+// ───────────────────────── puesta en marcha (Resumen)
+
+export type SetupStep = { label: string; detail: string; href: string; done: boolean }
+
+export async function getSetupSteps(
+  orgId: string,
+  businesses: { payment_instructions: unknown[] }[],
+): Promise<SetupStep[]> {
+  const supabase = await createClient()
+  const [rates, members] = await Promise.all([
+    supabase.from('exchange_rates').select('id', { count: 'exact', head: true }).eq('organization_id', orgId),
+    supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organization_id', orgId),
+  ])
+  return [
+    {
+      label: 'Crear los negocios',
+      detail: 'Prefijo, moneda y plazo de pago',
+      href: '/businesses',
+      done: businesses.length > 0,
+    },
+    {
+      label: 'Agregar métodos de pago',
+      detail: 'Cuentas que verán tus clientes en la factura',
+      href: '/businesses',
+      done: businesses.some((b) => b.payment_instructions.length > 0),
+    },
+    {
+      label: 'Registrar la tasa USD → HNL',
+      detail: 'Para convertir lo que se cobre en lempiras',
+      href: '/settings/currencies',
+      done: (rates.count ?? 0) > 0,
+    },
+    {
+      label: 'Invitar al equipo',
+      detail: 'Finanzas o Equipo, por negocio',
+      href: '/settings/members',
+      done: (members.count ?? 0) > 1,
+    },
+  ]
 }

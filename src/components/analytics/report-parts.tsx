@@ -1,0 +1,195 @@
+import { ArrowDown, ArrowUp, Download, TriangleAlert, X } from 'lucide-react'
+import Link from 'next/link'
+import { Suspense } from 'react'
+import { Button } from '@/components/ui/button'
+import { BASIS, change, convertedLabel, type Basis, type RowKind } from '@/lib/analytics'
+import { formatDate, formatMoney } from '@/lib/format'
+import { can } from '@/lib/permissions'
+import { cn } from '@/lib/utils'
+import type { ReportParams } from '@/server/report-params'
+import type { Analytics, PeriodMetrics } from '@/server/types'
+import { PrintButton } from './print-button'
+import { ReportFilters } from './report-filters'
+
+export const rangeText = (r: { from: string | null; to: string | null }) =>
+  r.from && r.to ? `${formatDate(r.from)} – ${formatDate(r.to)}` : 'Todo el historial'
+
+/** Encabezado de todo reporte: negocio, fechas, base, conversión y filtros. También sale impreso. */
+export function ReportHeader({
+  params: p,
+  basis,
+  kind,
+  clientName,
+  csv,
+  pathname,
+}: {
+  params: ReportParams
+  /** Con selector de base. */
+  basis?: Basis
+  kind?: RowKind
+  clientName?: string
+  /** Consulta del CSV; sin ella no se ofrece. */
+  csv?: string
+  pathname: string
+}) {
+  const exportable = (p.business ? [p.business] : p.readable).every((b) => can(b.permissions, 'analytics.export'))
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-fg">
+            {p.business ? p.business.name : 'Todos los negocios'} · {rangeText(p.period)}
+            {basis && ` · ${BASIS[basis].by}`}
+          </p>
+          <p className="text-xs text-muted">
+            {basis && `${BASIS[basis].hint} `}
+            {convertedLabel(p.currency)}.
+          </p>
+        </div>
+        <Suspense>
+          <ReportFilters period={p.period} basis={basis} kind={kind} currency={p.currency} currencies={p.currencies} />
+        </Suspense>
+      </div>
+      {(p.clientId || csv) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {p.clientId && (
+            <Link
+              href={`${pathname}?${p.query({ cliente: null, tipo: kind ?? null })}`}
+              className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-[10px] border border-accent/25 bg-accent-soft px-2.5 text-[13px] text-accent"
+            >
+              <span className="truncate">Cliente: {clientName ?? 'elegido'}</span>
+              <X className="no-print size-3.5 shrink-0" aria-label="Quitar filtro de cliente" />
+            </Link>
+          )}
+          {csv && exportable && (
+            <div className="no-print ml-auto flex gap-2">
+              <Button size="sm" asChild>
+                <a href={`/analytics/export?${csv}`} download>
+                  <Download aria-hidden /> CSV
+                </a>
+              </Button>
+              <PrintButton />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Operaciones fuera de los totales por falta de tasa, y facturas sin período de servicio. */
+export function ReportNotices({
+  metrics,
+  basis,
+  currency,
+}: {
+  metrics: PeriodMetrics
+  basis: Basis
+  currency: string
+}) {
+  const { missing } = metrics[basis]
+  return (
+    <>
+      {missing > 0 && (
+        <Notice action={{ href: '/settings/currencies', label: 'Registrar tasa' }}>
+          {missing === 1 ? '1 operación no tiene' : `${missing} operaciones no tienen`} tasa a {currency} en su fecha y
+          {missing === 1 ? ' quedó' : ' quedaron'} fuera de los totales.
+        </Notice>
+      )}
+      {basis === 'servicio' && metrics.no_period > 0 && (
+        <Notice>
+          {metrics.no_period === 1
+            ? '1 factura no tiene período de servicio y cuenta'
+            : `${metrics.no_period} facturas no tienen período de servicio y cuentan`}{' '}
+          por su fecha de emisión.
+        </Notice>
+      )}
+    </>
+  )
+}
+
+export function Notice({ children, action }: { children: React.ReactNode; action?: { href: string; label: string } }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-[12px] border border-expense/30 bg-expense-soft px-4 py-3 text-[13px] text-expense"
+    >
+      <TriangleAlert className="size-4 shrink-0" aria-hidden />
+      <span className="flex-1 basis-60">{children}</span>
+      {action && (
+        <Button size="sm" className="no-print" asChild>
+          <Link href={action.href}>{action.label}</Link>
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Variación frente al período comparado. En gastos, subir es lo que se marca en ámbar. */
+export function Delta({
+  current,
+  previous,
+  currency,
+  inverse,
+}: {
+  current: string
+  previous: string | undefined
+  currency: string
+  inverse?: boolean
+}) {
+  const pct = change(current, previous)
+  if (pct === null)
+    return (
+      <span>
+        {previous !== undefined && Number(previous) < 0
+          ? `Antes: ${formatMoney(previous, currency)}`
+          : 'Sin datos comparables'}
+      </span>
+    )
+  const good = pct === 0 ? null : pct > 0 !== !!inverse
+  const Icon = pct < 0 ? ArrowDown : ArrowUp
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span
+        className={cn(
+          'num inline-flex items-center gap-0.5 font-medium',
+          good === null ? 'text-muted' : good ? 'text-success' : 'text-expense',
+        )}
+      >
+        {pct !== 0 && <Icon className="size-3" aria-label={pct > 0 ? 'Sube' : 'Baja'} />}
+        {Math.abs(pct).toLocaleString('en-US')} %
+      </span>
+      vs. período anterior
+    </span>
+  )
+}
+
+/** Con qué se compara; nada si el tramo anterior no tiene operaciones en esa base. */
+export function ComparedWith({ params: p, a }: { params: ReportParams; a: Analytics }) {
+  const prev = a.compare?.[p.basis]
+  if (!p.compare || !prev || prev.income_count + prev.expense_count === 0) return null
+  return <p className="text-xs text-subtle">Comparado con {rangeText(p.compare)}.</p>
+}
+
+/** Las cuatro cifras de la base elegida, con su comparación. null = sin operaciones (distinto de cero). */
+export function basisFigures(a: Analytics, basis: Basis) {
+  const m = a.metrics[basis]
+  const prev = a.compare?.[basis]
+  const t = BASIS[basis]
+  const any = m.income_count + m.expense_count > 0
+  const had = !!prev && prev.income_count + prev.expense_count > 0
+  return {
+    income: {
+      label: t.income,
+      value: m.income_count ? m.income : null,
+      previous: prev?.income_count ? prev.income : undefined,
+    },
+    expense: {
+      label: t.expense,
+      value: m.expense_count ? m.expense : null,
+      previous: prev?.expense_count ? prev.expense : undefined,
+    },
+    result: { label: t.result, value: any ? m.result : null, previous: had ? prev.result : undefined },
+    margin: { label: basis === 'caja' ? 'Flujo sobre lo cobrado' : 'Margen estimado', value: m.margin },
+  }
+}

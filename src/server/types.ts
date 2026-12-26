@@ -1,4 +1,4 @@
-import type { OpKind } from '@/lib/analytics'
+import type { Basis, OpKind, RowKind } from '@/lib/analytics'
 import type { InvoiceDocument } from '@/lib/invoice-document'
 import type { ClientStatus, ClientType, ServiceCategory, ServiceUnit } from '@/lib/catalog'
 import type { RoleKey } from '@/lib/permissions'
@@ -673,4 +673,120 @@ export type FxReport = {
       difference: string | null
     }[]
   }
+}
+
+// ───────────────────────── Fase 7 · Analítica
+
+export type BasisMetrics = {
+  income: string
+  expense: string
+  result: string
+  /** Porcentajes con un decimal; null si no hay ingresos. */
+  margin: string | null
+  gross_margin: string | null
+  income_count: number
+  expense_count: number
+  missing: number
+}
+export type PeriodMetrics = Record<Basis, BasisMetrics> & { no_period: number; ticket: string | null }
+export type SeriesPoint = {
+  month: string
+  income: string
+  expense: string
+  net: string
+  count: number
+  missing: number
+}
+export type OpenSummary = {
+  amount: string
+  count: number
+  missing: number
+  overdue: string
+  overdue_count: number
+  buckets: { bucket: string; amount: string; count: number }[]
+}
+
+/** Respuesta de get_analytics: solo trae las secciones pedidas. */
+export type Analytics = {
+  currency: string
+  decimals: number
+  from: string | null
+  to: string | null
+  /** Fecha de los saldos. */
+  at: string
+  metrics: PeriodMetrics
+  compare?: PeriodMetrics
+  series: SeriesPoint[]
+  categories: { id: string; name: string; cost_type: CostType; amount: string; share: string | null; count: number }[]
+  businesses: {
+    id: string
+    name: string
+    accent: string
+    income: string
+    expense: string
+    result: string
+    margin: string | null
+  }[]
+  clients: {
+    id: string
+    name: string
+    client_type: ClientType
+    income: string
+    share: string | null
+    direct_expense: string
+    result: string
+    count: number
+    balance: string
+  }[]
+  /** No existe con base caja: un cobro no se reparte entre servicios. */
+  services?: {
+    name: string
+    unit: string | null
+    quantity: string
+    amount: string
+    share: string | null
+    lines: number
+  }[]
+  open: { receivable: OpenSummary; payable: OpenSummary }
+  collection: { count: number; days: string | null; weighted_days: string | null }
+  recent: {
+    kind: 'cash_in' | 'cash_out'
+    source_id: string
+    date: string
+    ref: string | null
+    business_id: string
+    client_name: string | null
+    category_name: string | null
+    currency: string
+    amount: string
+    converted: string | null
+  }[]
+}
+
+export type ReportRows = {
+  kind: RowKind
+  currency: string
+  at: string
+  page: number
+  page_size: number
+  total: number
+  converted: string
+  missing: number
+  by_currency: { currency: string; amount: string; count: number }[]
+  rows: {
+    kind: RowKind
+    source_id: string
+    date: string
+    due_date: string | null
+    business: string
+    client: string | null
+    category: string | null
+    ref: string | null
+    currency: string
+    amount: string
+    converted: string | null
+    rate: string | null
+    rate_date: string | null
+    no_period: boolean
+  }[]
 }

@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import * as React from 'react'
 import { Input, NativeSelect } from '@/components/ui/field'
 import { Segmented } from '@/components/ui/segmented'
-import type { Basis } from '@/lib/analytics'
+import { KIND_LABEL, ROW_KINDS, type Basis, type RowKind } from '@/lib/analytics'
 import { PERIODS, type Period } from '@/lib/period'
 
 const BASIS_OPTIONS: { value: Basis; label: string }[] = [
@@ -18,12 +18,15 @@ const BASIS_OPTIONS: { value: Basis; label: string }[] = [
 export function ReportFilters({
   period,
   basis,
+  kind,
   currency,
   currencies,
 }: {
   period: Period
   /** Sin ella no se muestra el selector de base. */
   basis?: Basis
+  /** En el detalle, qué operaciones se listan. */
+  kind?: RowKind
   currency: string
   currencies: { code: string; name: string }[]
 }) {
@@ -38,13 +41,14 @@ export function ReportFilters({
       if (value) next.set(key, value)
       else next.delete(key)
     }
+    next.delete('pagina')
     const qs = next.toString()
     start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
   }
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2"
+      className="no-print flex flex-wrap items-center gap-2"
       role="group"
       aria-label="Filtros del reporte"
       aria-busy={pending}
@@ -57,6 +61,20 @@ export function ReportFilters({
           options={BASIS_OPTIONS}
           className="[&_button]:h-8"
         />
+      )}
+      {kind && (
+        <NativeSelect
+          aria-label="Operaciones"
+          value={kind}
+          onChange={(e) => update({ tipo: e.target.value, categoria: null })}
+          className="w-auto max-w-full"
+        >
+          {ROW_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </NativeSelect>
       )}
       <NativeSelect
         aria-label="Período"

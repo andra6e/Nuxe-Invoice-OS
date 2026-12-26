@@ -13,6 +13,7 @@ El texto completo y el historial viven en [`../DECISIONS.md`](../DECISIONS.md), 
 | Clientes y servicios | D-005, D-038, D-039 |
 | Operación y calidad | D-012, D-013, D-022, D-024, D-040, D-049 |
 | Interfaz e idioma | D-019, D-020, D-025, D-035, D-036, D-048 |
+| Analítica | D-027, D-058, D-059, D-060 |
 
 ## Pendientes de decidir
 

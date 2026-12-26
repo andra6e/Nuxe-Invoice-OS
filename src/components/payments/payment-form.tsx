@@ -124,7 +124,11 @@ export function PaymentForm({
 
   const fe = fieldErrors
   return (
-    <form onSubmit={submit} noValidate className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid items-start grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]"
+    >
       <div className="space-y-4">
         <Panel>
           <PanelHeader

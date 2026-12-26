@@ -1,11 +1,11 @@
-import { ChartLine, ChartPie, History } from 'lucide-react'
+import { ChartLine, ChartPie } from 'lucide-react'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 
 /** Marco del gráfico de flujo sin datos: ejes y rejilla reales, ninguna serie inventada. */
-export function FlowPanelEmpty({ currency }: { currency: string }) {
+export function FlowPanelEmpty({ description }: { description: string }) {
   return (
     <Panel className="flex min-h-[380px] flex-col">
-      <PanelHeader icon={<ChartLine />} title="Flujo financiero" description={`Cobros y gastos · ${currency}`} />
+      <PanelHeader icon={<ChartLine />} title="Flujo financiero" description={description} />
       <div className="relative mx-5 mb-5 flex-1 overflow-hidden rounded-xl">
         <div className="dot-grid absolute inset-0 opacity-70" aria-hidden />
         <div className="absolute inset-0 flex flex-col justify-between py-2" aria-hidden>
@@ -15,9 +15,9 @@ export function FlowPanelEmpty({ currency }: { currency: string }) {
         </div>
         <div className="relative grid h-full place-items-center px-6 py-10 text-center">
           <div>
-            <p className="text-sm font-medium text-fg">Todavía no hay movimientos</p>
+            <p className="text-sm font-medium text-fg">Sin operaciones en estos meses</p>
             <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted">
-              La línea de cobros (turquesa) y la de gastos (ámbar) aparecen con el primer pago o gasto registrado.
+              La línea de ingresos (turquesa) y la de gastos (ámbar) aparecen con la primera factura, cobro o gasto.
             </p>
           </div>
         </div>
@@ -49,40 +49,6 @@ export function BreakdownPanelEmpty() {
             <p className="text-sm font-medium text-fg">Sin gastos</p>
             <p className="text-xs text-muted">en este período</p>
           </div>
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-export function RecentPanelEmpty() {
-  const cols = ['ID', 'Descripción', 'Fecha', 'Categoría', 'Importe', 'Estado']
-  return (
-    <Panel>
-      <PanelHeader icon={<History />} title="Transacciones recientes" />
-      <div className="px-3 pb-3">
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-border text-xs text-muted">
-                {cols.map((c) => (
-                  <th key={c} scope="col" className="px-4 py-2.5 font-medium">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={cols.length} className="px-4 py-10 text-center">
-                  <p className="text-sm font-medium text-fg">Sin transacciones</p>
-                  <p className="mt-1 text-[13px] text-muted">
-                    Aquí verás cobros, gastos y desembolsos en cuanto se registren.
-                  </p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </Panel>

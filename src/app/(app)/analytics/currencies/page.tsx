@@ -4,62 +4,42 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ReportFilters } from '@/components/analytics/report-filters'
+import { rangeText } from '@/components/analytics/report-parts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Metric } from '@/components/ui/metric'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { convertedLabel, KIND_LABEL, RATE_KIND_LABEL, type OpKind } from '@/lib/analytics'
+import { convertedLabel, KIND_LABEL, RATE_KIND_LABEL, rowHref, type OpKind } from '@/lib/analytics'
 import { formatDate, formatMoney, formatRate } from '@/lib/format'
-import { resolvePeriod } from '@/lib/period'
-import { can } from '@/lib/permissions'
 import { STALE_RATE_DAYS } from '@/lib/rates'
-import { getActiveCurrencies, getFxReport } from '@/server/queries'
-import { requireAppContext } from '@/server/session'
+import { getFxReport } from '@/server/queries'
+import { reportParams, type RawParams } from '@/server/report-params'
 
 export const metadata: Metadata = { title: 'Consolidación por moneda' }
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 const KINDS: OpKind[] = ['service', 'issue', 'cash_in', 'accrued', 'cash_out']
-const opHref = (kind: OpKind, id: string) =>
-  kind === 'cash_in'
-    ? `/payments/${id}`
-    : kind === 'issue' || kind === 'service'
-      ? `/invoices/${id}`
-      : `/expenses/${id}`
 
-export default async function CurrencyReportPage({ searchParams }: { searchParams: SearchParams }) {
-  const { org, businesses, scope } = await requireAppContext()
-  const readable = businesses.filter((b) => can(b.permissions, 'analytics.read'))
-  if (readable.length === 0) notFound()
-  const raw = await searchParams
-  const period = resolvePeriod(
-    { periodo: first(raw.periodo), desde: first(raw.desde), hasta: first(raw.hasta) },
-    org.today,
-    'anio',
-  )
-  const currencies = await getActiveCurrencies()
-  const wanted = first(raw.moneda)
-  const currency = currencies.find((c) => c.code === wanted)?.code ?? org.reporting_currency
-  const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : readable.length === 1 ? readable[0]! : null
+export default async function CurrencyReportPage({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const p = await reportParams(await searchParams, 'anio')
+  if (!p) notFound()
+  const { period, currency, currencies } = p
   const r = await getFxReport({
-    organizationId: org.id,
-    businessId: scoped?.id,
+    organizationId: p.org.id,
+    businessId: p.business?.id,
     from: period.from,
     to: period.to,
     currency,
   })
   const missing = KINDS.filter((k) => k !== 'service').reduce((n, k) => n + (r.consolidated[k]?.missing ?? 0), 0)
   const money = (v: string) => formatMoney(v, currency)
-  const dates = period.from && period.to ? `${formatDate(period.from)} – ${formatDate(period.to)}` : period.label
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[13px] text-fg">
-            {scoped ? scoped.name : 'Todos los negocios'} · {dates}
+            {p.business ? p.business.name : 'Todos los negocios'} · {rangeText(period)}
           </p>
           <p className="text-xs text-muted">{convertedLabel(currency)}</p>
         </div>
@@ -154,7 +134,7 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
         )}
       </Panel>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>
           <PanelHeader
             title="Tasas usadas"
@@ -259,7 +239,7 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
                 className="flex items-center gap-3 px-5 py-2.5 text-[13px]"
               >
                 <span className="num w-24 shrink-0 text-muted">{formatDate(m.date)}</span>
-                <Link href={opHref(m.kind, m.source_id)} className="min-w-0 flex-1 truncate text-fg hover:underline">
+                <Link href={rowHref(m.kind, m.source_id)} className="min-w-0 flex-1 truncate text-fg hover:underline">
                   {m.ref ?? 'Sin referencia'} <span className="text-muted">· {KIND_LABEL[m.kind]}</span>
                 </Link>
                 <span className="num text-fg">

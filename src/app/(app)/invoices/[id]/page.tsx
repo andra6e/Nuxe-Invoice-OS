@@ -93,7 +93,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </Notice>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <InvoiceFrame document={invoice.document} state={invoice.status} payment={documentPayment(invoice)} />
         <div className="space-y-4">
           <Panel>

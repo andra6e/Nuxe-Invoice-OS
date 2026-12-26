@@ -221,7 +221,7 @@ export function InvoiceEditor({
         ]}
         className="xl:hidden"
       />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <form onSubmit={onSubmit} noValidate className={cn('min-w-0 space-y-4', tab !== 'form' && 'hidden xl:block')}>
           <FormError message={formError} />
 
