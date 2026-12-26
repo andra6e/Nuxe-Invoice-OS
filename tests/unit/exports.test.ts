@@ -73,7 +73,7 @@ describe('columnas de las exportaciones', () => {
         kind,
       ).toBe(true)
     }
-    expect(exportValue('status', 'draft')).toBe('Borrador')
+    expect(exportValue('status', 'draft')).toBe('Sin enviar')
     expect(exportValue('client', 'draft')).toBe('draft')
   })
 })

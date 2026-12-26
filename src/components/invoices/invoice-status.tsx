@@ -13,7 +13,7 @@ export function InvoiceStatusBadge({
   paid: string
   balance: string
 }) {
-  if (status === 'draft') return <Badge>Borrador</Badge>
+  if (status === 'draft') return <Badge>Sin enviar</Badge>
   if (status === 'void') return <Badge tone="muted">Anulada</Badge>
   if (Number(balance) === 0) {
     return (

@@ -152,7 +152,7 @@ export const EXPORT_COLUMNS: Record<ExportKind, Col[]> = {
 
 const WORDS: Record<string, Record<string, string>> = {
   status: {
-    draft: 'Borrador',
+    draft: 'Sin enviar',
     issued: 'Emitida',
     void: 'Anulado',
     confirmed: 'Confirmado',

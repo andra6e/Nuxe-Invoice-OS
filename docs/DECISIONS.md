@@ -372,7 +372,7 @@ Se quita «Puesta en marcha» del Resumen y, en pantalla, la explicación de la 
 | Cobrado | Cobros confirmados | Pago |
 | Por cobrar | Emitidas menos lo aplicado | Saldo de hoy |
 
-- Van en tarjetas propias, siempre con ese nombre, y lo que está en borrador se dice aparte. Un borrador nunca es deuda.
+- Van en tarjetas propias, siempre con ese nombre, y lo que está en borrador se dice aparte. ~~Un borrador nunca es deuda~~ (sustituido por D-087).
 - **Beneficio estimado** (Resumen) = Generado con borradores − gastos devengados. En Reportes, el resultado usa solo lo emitido.
 - **Diferencia con Notion revisada:** el total de diciembre de Notion y el del sistema difieren exactamente en las facturas excluidas de la carga (D-073). No era un error de cálculo, así que no se ajustó ningún importe. Notion además suma los borradores como «por pagar».
 
@@ -400,3 +400,9 @@ Cada línea es una fila con servicio, descripción, cantidad × precio e importe
 
 ## D-086 · El historial de la factura se deduce de sus registros · Adoptada (2026-12-26)
 Creación, emisión, cobros, reversiones y anulación salen de los datos existentes, sin una tabla nueva. La emisión usa la fecha de la factura; una importada se muestra como «Registrada en el sistema» el día de la carga.
+
+## D-087 · Lo que falta enviar también está por cobrar · Adoptada (2026-12-26, pedido del Owner)
+Para el Owner un borrador no es trabajo sin hacer: es una factura que todavía no ha enviado. Sustituye la parte de D-079 que lo dejaba fuera de la deuda.
+- «Por cobrar» = saldo de las emitidas + total de los borradores, en la lista, el Resumen, la ficha del cliente, «Quién te debe» y las exportaciones (migración 18, solo lecturas).
+- Sin vencimiento ni antigüedad: un borrador nunca aparece como vencido. «Facturado» sigue siendo solo lo emitido.
+- En pantalla se llama «Sin enviar». Para registrarle un cobro primero hay que emitirla.

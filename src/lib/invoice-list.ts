@@ -15,7 +15,7 @@ export const STATUS_OPTIONS = [
   ['pending', 'Por cobrar'],
   ['overdue', 'Vencidas'],
   ['paid', 'Pagadas'],
-  ['draft', 'Borradores'],
+  ['draft', 'Sin enviar'],
   ['void', 'Anuladas'],
 ] as const
 

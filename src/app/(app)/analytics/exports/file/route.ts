@@ -42,10 +42,10 @@ export async function GET(request: NextRequest) {
     ['Moneda del reporte', p.currency],
     ['Conversión', convertedLabel(p.currency)],
     ['Generado el', `${formatDateTime(new Date().toISOString())} (hora de Honduras)`],
-    ['Generado (indicador)', 'Por período de servicio, con los borradores también aparte'],
+    ['Generado (indicador)', 'Por período de servicio, con lo que falta enviar también aparte'],
     ['Facturado', 'Facturas emitidas, por fecha de emisión'],
     ['Cobrado', 'Cobros confirmados, por fecha de pago'],
-    ['Por cobrar', 'Total emitido menos lo aplicado, al día de hoy'],
+    ['Por cobrar', 'Saldo de las emitidas y total de las que faltan enviar, al día de hoy'],
     ...(capped.length ? [['Aviso', `Archivo cortado en 20 000 filas: ${capped.join(', ')}`]] : []),
   ]
   const name = `${what === 'todo' ? 'libro-contable' : what}-${from && to ? `${from}_${to}` : 'historial'}`
@@ -108,7 +108,7 @@ async function monthly(p: ReportParams, name: string): Promise<Sheet> {
     columns: [
       { label: 'Mes', width: 11 },
       { label: 'Generado', type: money },
-      { label: 'De ello en borrador', type: money, width: 19 },
+      { label: 'De ello sin enviar', type: money, width: 19 },
       { label: 'Facturado', type: money },
       { label: 'Cobrado', type: money },
       { label: 'Gastos devengados', type: money, width: 18 },
@@ -150,7 +150,7 @@ async function clients(p: ReportParams, name: string): Promise<Sheet> {
     columns: [
       { label: 'Cliente', width: 32 },
       { label: 'Generado', type: money },
-      { label: 'De ello en borrador', type: money, width: 19 },
+      { label: 'De ello sin enviar', type: money, width: 19 },
       { label: '% de lo generado', type: 'number', width: 17 },
       { label: 'Facturado', type: money },
       { label: 'Cobrado', type: money },

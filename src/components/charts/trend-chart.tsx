@@ -320,7 +320,7 @@ export function TrendChart({
               ))}
               {Number(point.drafts ?? 0) > 0 && (
                 <p className="num mt-1 border-t border-[var(--glass-edge)] pt-1.5 text-muted">
-                  {money(point.drafts!)} en borrador
+                  {money(point.drafts!)} sin enviar
                 </p>
               )}
               {point.missing > 0 && <p className="mt-0.5 text-expense">{point.missing} sin tasa</p>}

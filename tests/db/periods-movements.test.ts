@@ -102,7 +102,7 @@ describe('facturas por período', () => {
         month: '2025-12',
         count: 2,
         totals: [
-          { currency: 'USD', issued: '150.00', drafts: '25.00', draft_count: 1, paid: '60.00', balance: '90.00' },
+          { currency: 'USD', issued: '150.00', drafts: '25.00', draft_count: 1, paid: '60.00', balance: '115.00' },
         ],
       },
       {
@@ -119,12 +119,12 @@ describe('facturas por período', () => {
         drafts: '25.00',
         draft_count: 1,
         paid: '140.00',
-        balance: '90.00',
+        balance: '115.00',
       },
     ])
     expect(r.items.map((i: { month: string }) => i.month)).toEqual(['2025-12', '2025-12', '2025-11'])
     expect(ids(await list({ month: '2025-11' }))).toEqual([id.dos])
-    expect(r.summary).toEqual([{ currency: 'USD', receivable: '90.00', overdue: expect.any(String) }])
+    expect(r.summary).toEqual([{ currency: 'USD', receivable: '115.00', overdue: '90.00' }])
   })
 
   it('ordena dentro del mes y rechaza criterios desconocidos', async () => {

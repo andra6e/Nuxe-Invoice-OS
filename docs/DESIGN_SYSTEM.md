@@ -83,7 +83,7 @@ Lucide, trazo de 1.5 px, 16 px en tablas y botones y 20 px en el sidebar (D-020)
 
 | Estado | Estilo |
 |---|---|
-| Borrador | Texto `--text-muted`, borde `--border-strong` |
+| Sin enviar (borrador) | Texto `--text-muted`, borde `--border-strong` |
 | Pendiente | Texto `--text`, punto `--text-muted` |
 | Parcial | Texto y punto `--accent` sobre `--accent-soft` |
 | Pagada | Texto y punto `--success` sobre fondo suave |

@@ -91,7 +91,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <div className="space-y-4">
           <Panel>
             <div className="px-5 pt-4 pb-4">
-              <p className="text-xs text-muted">{issued ? 'Por cobrar' : 'Total'}</p>
+              <p className="text-xs text-muted">
+                {invoice.status === 'void' ? 'Total' : issued ? 'Por cobrar' : 'Por cobrar · sin enviar'}
+              </p>
               <p className="num mt-0.5 text-2xl font-semibold tracking-tight text-fg">
                 {money(issued ? invoice.balance : invoice.total)}
               </p>

@@ -8,6 +8,11 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Borradores en «Por cobrar» (2026-12-26)
+Regla del Owner: un borrador es trabajo hecho que falta enviar, así que se debe (D-087). La pantalla lo llama «Sin enviar». Migración 18: redefine dos lecturas; ninguna tabla ni registro cambia. Pruebas: 402/402.
+
+Aplicada en producción el 2026-12-26 con copia previa. Columnas, restricciones, índices, políticas, disparadores y 166 funciones coinciden con el repositorio al comparar sin comentarios ni espacios; el texto literal difiere en funciones antiguas que se aplicaron sin comentarios. Se cargaron cinco facturas del origen con sus líneas, en dos importaciones que se pueden deshacer: el total y el saldo de diciembre coinciden con los del origen.
+
 ## Rediseño integral (2026-12-26)
 | Bloque | Resultado |
 |---|---|
@@ -20,7 +25,7 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 | Movimientos y exportaciones | D-082 y D-083 |
 | Menú, Configuración, logotipo y movimiento | DESIGN_SYSTEM §3 y §5 |
 
-Migración 17: solo lecturas; ninguna tabla ni registro cambia. Aplicada en producción el 2026-12-26 con copia previa restaurada en ensayo: 166 funciones, huella `ed2bbe59…`, igual que la local, y los mismos registros antes y después. Comprobado en Chrome contra una base local con datos inventados: 29 pantallas a 1440 y 390 px, en oscuro y claro, con 0 violaciones de axe, sin errores de consola ni desbordes; PDF de 34 líneas en 3 páginas; los Excel abren con openpyxl. No probado: Safari, Firefox ni Excel de escritorio.
+Migración 17: solo lecturas; ninguna tabla ni registro cambia. Aplicada en producción el 2026-12-26 con copia previa restaurada en ensayo: 166 funciones equivalentes a las del repositorio y los mismos registros antes y después. Comprobado en Chrome contra una base local con datos inventados: 29 pantallas a 1440 y 390 px, en oscuro y claro, con 0 violaciones de axe, sin errores de consola ni desbordes; PDF de 34 líneas en 3 páginas; los Excel abren con openpyxl. No probado: Safari, Firefox ni Excel de escritorio.
 
 ## Mejoras pedidas con la web publicada (2026-12-26)
 | Pedido del Owner | Resultado |

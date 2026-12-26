@@ -110,12 +110,30 @@ describe('generado por cliente', () => {
 describe('quién debe', () => {
   it('agrupa los saldos por cliente y cuadra con el total por cobrar', async () => {
     const list = await call('get_debtors')
-    expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ name: 'Uno', amount: '400.00', missing: 0 })
-    expect(list[0].invoices).toHaveLength(2)
+    expect(list).toHaveLength(2)
+    expect(list[0]).toMatchObject({ name: 'Uno', amount: '500.00', missing: 0 })
+    expect(list[0].invoices).toHaveLength(3)
     const { open } = await call('get_analytics', { sections: ['open'] })
-    expect(open.receivable.amount).toBe('400.00')
-    expect(await call('get_debtors', { client_id: client.Dos })).toEqual([])
+    expect(open.receivable.amount).toBe('600.00')
+  })
+
+  it('lo que falta enviar también se debe, pero nunca está vencido (D-087)', async () => {
+    const [dos] = await call('get_debtors', { client_id: client.Dos })
+    expect(dos).toMatchObject({ amount: '100.00' })
+    expect(dos.invoices).toEqual([
+      expect.objectContaining({ number: null, due_date: null, currency: 'HNL', balance: '2500.00', days: 0 }),
+    ])
+    const { open } = await call('get_analytics', { sections: ['open'], client_id: client.Dos })
+    expect(open.receivable).toMatchObject({ amount: '100.00', count: 1, overdue: '0.00', overdue_count: 0 })
+    expect(open.receivable.buckets.find((b: { bucket: string }) => b.bucket === 'current').amount).toBe('100.00')
+    // Antes de su fecha todavía no se debía.
+    expect(await call('get_debtors', { client_id: client.Dos, to: '2026-03-01' })).toEqual([])
+    // La lista de facturas da el mismo saldo, y el filtro de vencidas no la trae.
+    const lists = (status: string) => call('list_invoices', { client_id: client.Dos, status })
+    expect((await lists('pending')).items).toEqual([
+      expect.objectContaining({ status: 'draft', overdue: false, balance: '2500.00' }),
+    ])
+    expect((await lists('overdue')).total).toBe(0)
   })
 })
 

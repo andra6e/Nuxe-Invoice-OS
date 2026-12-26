@@ -109,7 +109,7 @@ export default async function DetailPage({ searchParams }: { searchParams: Promi
                     </td>
                     <th scope="row" className="max-w-[260px] px-3 py-2.5 font-normal">
                       <Link href={rowHref(kind, o.source_id)} className="block truncate text-fg hover:underline">
-                        {o.ref ?? 'Sin referencia'}
+                        {o.ref ?? (kind === 'receivable' ? 'Factura sin enviar' : 'Sin referencia')}
                       </Link>
                       {o.no_period && <Badge tone="warning">Sin período: por emisión</Badge>}
                     </th>

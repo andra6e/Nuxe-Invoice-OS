@@ -30,7 +30,7 @@ export async function ClientInvoices({ orgId, client }: { orgId: string; client:
               label: 'Facturado',
               amounts: billed.totals.map((t) => ({ value: t.issued, currency: t.currency })),
               hint:
-                drafts.length > 0 && `${drafts.map((t) => formatMoney(t.drafts, t.currency)).join(' · ')} en borrador`,
+                drafts.length > 0 && `${drafts.map((t) => formatMoney(t.drafts, t.currency)).join(' · ')} sin enviar`,
             },
             { label: 'Cobrado', amounts: billed.totals.map((t) => ({ value: t.paid, currency: t.currency })) },
             {

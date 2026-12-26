@@ -895,7 +895,8 @@ export type Debtor = {
   days: number
   invoices: {
     id: string
-    number: string
+    /** Nulo si falta enviarla. */
+    number: string | null
     date: string
     due_date: string | null
     currency: string

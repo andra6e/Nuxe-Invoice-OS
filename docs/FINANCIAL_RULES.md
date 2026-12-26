@@ -52,7 +52,7 @@ Se guarda `draft | issued | void`. Lo que se muestra se deriva así, en este ord
 
 | Estado mostrado | Condición |
 |---|---|
-| Borrador | `status = draft` |
+| Sin enviar | `status = draft` |
 | Anulada | `status = void` |
 | Pagada | `issued` y saldo = 0 |
 | Parcial | `issued`, aplicado > 0 y saldo > 0 |
@@ -101,11 +101,11 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 | Gasto pagado | Σ desembolsos confirmados por `payment_date` |
 | Resultado operativo estimado | Ingresos reconocidos − gasto devengado. Se etiqueta como estimación de gestión |
 | Generado | Ingresos reconocidos + borradores del mismo período de servicio |
-| Por cobrar | Σ (total − aplicado) de facturas `issued`. Los borradores no son deuda |
+| Por cobrar | Σ (total − aplicado) de facturas `issued` + Σ total de borradores: trabajo hecho que falta enviar (D-087). Un borrador nunca está vencido |
 | Beneficio estimado (Resumen) | Generado, con borradores − gasto devengado |
 | Flujo neto | Cobrado − gasto pagado |
 | Margen bruto estimado | (Ingresos reconocidos − gasto devengado de categorías `direct`) / ingresos reconocidos |
-| Cuentas por cobrar a fecha D | Σ saldo a fecha D de facturas `issued` con `issue_date ≤ D`, contando solo las asignaciones de pagos con `payment_date ≤ D` |
+| Cuentas por cobrar a fecha D | Σ saldo a fecha D de facturas `issued` y borradores con `issue_date ≤ D`, contando solo las asignaciones de pagos con `payment_date ≤ D` |
 | Facturas vencidas | Las que tienen la marca «Vencida» a la fecha seleccionada |
 | Días promedio de cobro | Para las facturas que quedaron saldadas en el período: promedio de (fecha del cobro que la saldó − `issue_date`). También se calcula ponderado por importe |
 | Ticket promedio | Facturado / número de facturas emitidas en el período |

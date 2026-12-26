@@ -107,7 +107,9 @@ function Debtors({ rows, currency, at }: { rows: Debtor[]; currency: string; at:
                     href={`/invoices/${i.id}`}
                     className="num inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg"
                   >
-                    {i.number} · {formatMoney(i.balance, i.currency)} · {i.days > 0 ? `${i.days} días` : 'por vencer'}
+                    {i.number && `${i.number} · `}
+                    {formatMoney(i.balance, i.currency)} ·{' '}
+                    {i.number === null ? 'sin enviar' : i.days > 0 ? `${i.days} días` : 'por vencer'}
                   </Link>
                 </li>
               ))}

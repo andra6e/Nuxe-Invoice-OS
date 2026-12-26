@@ -173,7 +173,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           value={g.count ? g.total : null}
           meter={g.count ? ratio(g.total, g.previous) : null}
           caption={g.count ? <Delta current={g.total} previous={g.previous ?? undefined} currency={currency} /> : none}
-          note={Number(g.drafts) > 0 && `${money(g.drafts)} en borrador`}
+          note={Number(g.drafts) > 0 && `${money(g.drafts)} sin enviar`}
           href={kpi.servicio}
           index={0}
         />

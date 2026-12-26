@@ -104,7 +104,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           { label: 'Facturado', amounts: sums('issued') },
           { label: 'Cobrado', amounts: sums('paid') },
           { label: 'Por cobrar', amounts: sums('balance') },
-          { label: 'En borrador', amounts: sums('drafts') },
+          { label: 'Sin enviar', amounts: sums('drafts') },
         ]}
       />
 

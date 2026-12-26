@@ -241,7 +241,7 @@ function MonthRow({
       </th>
       <td className="max-md:hidden" />
       <td className={cn(PAD, 'num max-w-0 truncate py-2 text-xs text-muted max-md:hidden')}>
-        {drafts.length > 0 && `${drafts.map((t) => formatMoney(t.drafts, t.currency)).join(' · ')} en borrador`}
+        {drafts.length > 0 && `${drafts.map((t) => formatMoney(t.drafts, t.currency)).join(' · ')} sin enviar`}
       </td>
       <td className="max-lg:hidden" />
       <td className="max-xl:hidden" />
@@ -267,6 +267,8 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
   const href = `/invoices/${i.id}`
   const status = <InvoiceStatusBadge status={i.status} overdue={i.overdue} paid={i.paid} balance={i.balance} />
   const issued = i.status === 'issued'
+  // Un borrador también se debe: es trabajo hecho que falta enviar (D-087).
+  const owed = i.status !== 'void'
   const cell = cn(PAD, 'py-2 whitespace-nowrap')
   const [, , , issue, service, due, , paid, balance] = COLUMNS
   return (
@@ -332,11 +334,11 @@ function Row({ item: i, index, business }: { item: InvoiceListItem; index: numbe
         className={cn(
           cell,
           'num text-right',
-          issued && Number(i.balance) > 0 ? 'font-medium text-fg' : 'text-subtle',
+          owed && Number(i.balance) > 0 ? 'font-medium text-fg' : 'text-subtle',
           balance!.cls,
         )}
       >
-        {issued ? formatMoney(i.balance, i.currency) : '—'}
+        {owed ? formatMoney(i.balance, i.currency) : '—'}
       </td>
     </tr>
   )
