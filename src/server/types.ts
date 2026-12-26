@@ -544,6 +544,24 @@ export type ExpenseListItem = {
   fee: boolean
 }
 
+/** Un cambio del registro de auditoría. `actor` es null si lo hizo el sistema. */
+export type AuditEntry = {
+  id: number
+  business_id: string | null
+  action: string
+  entity_type: string
+  entity_id: string | null
+  reason: string | null
+  created_at: string
+  actor: string | null
+  label: string | null
+  amount: string | null
+  currency: string | null
+  changes: { field: string; old: string | null; new: string | null }[]
+}
+
+export type AuditPage = { items: AuditEntry[]; total: number; page: number; page_size: number }
+
 export type ExpensePage = {
   items: ExpenseListItem[]
   total: number

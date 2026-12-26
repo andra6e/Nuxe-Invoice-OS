@@ -2,6 +2,8 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { publicEnv } from '@/lib/env'
 import type { Database } from '@/types/database'
+import { contentSecurityPolicy } from '../csp'
+import { sessionCookieOptions } from './cookies'
 
 /** Rutas que se ven sin sesión. Todo lo demás exige iniciar sesión. */
 const PUBLIC_EXACT = ['/login', '/recuperar']
@@ -15,18 +17,31 @@ export function isPublicPath(pathname: string) {
 
 /** Refresca la sesión en cada petición y redirige a /login si hace falta. */
 export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request })
+  const csp = contentSecurityPolicy(btoa(crypto.randomUUID()), {
+    dev: process.env.NODE_ENV === 'development',
+    https: request.nextUrl.protocol === 'https:',
+  })
+  // Next lee el nonce de la cabecera de la petición; el navegador, la política de la respuesta.
+  const proceed = () => {
+    const headers = new Headers(request.headers)
+    headers.set('Content-Security-Policy', csp)
+    const next = NextResponse.next({ request: { headers } })
+    next.headers.set('Content-Security-Policy', csp)
+    return next
+  }
+  let response = proceed()
 
   if (!publicEnv.supabaseUrl || !publicEnv.supabasePublishableKey) return response
 
   const supabase = createServerClient<Database>(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll()
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-        response = NextResponse.next({ request })
+        response = proceed()
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value))
       },

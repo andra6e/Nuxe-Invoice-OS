@@ -82,7 +82,7 @@ function PageLink({ href, label, children }: { href: string | null; label: strin
   const cls = 'grid size-8 place-items-center rounded-lg border border-border'
   if (!href)
     return (
-      <span aria-disabled="true" aria-label={label} className={cn(cls, 'opacity-40')}>
+      <span role="link" aria-disabled="true" aria-label={label} className={cn(cls, 'opacity-40')}>
         {children}
       </span>
     )

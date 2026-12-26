@@ -39,11 +39,9 @@ export function UserMenu({
   const label = name || email
   return (
     <Dropdown>
-      <DropdownTrigger
-        aria-label={`Cuenta de ${label}`}
-        className="grid size-9 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg ring-2 ring-transparent transition hover:ring-accent/30"
-      >
-        {initials(label)}
+      <DropdownTrigger className="grid size-9 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg ring-2 ring-transparent transition hover:ring-accent/30">
+        <span aria-hidden>{initials(label)}</span>
+        <span className="sr-only">Cuenta de {label}</span>
       </DropdownTrigger>
       <DropdownContent side={side} align="end" className="w-60">
         <div className="px-2.5 py-2">

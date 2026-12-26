@@ -31,7 +31,7 @@ export function ScopeSwitcher({ businesses, scopeId }: { businesses: ScopeOption
           'flex h-9 max-w-[220px] items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:bg-surface-2',
           pending && 'opacity-70',
         )}
-        aria-label="Elegir negocio"
+        aria-label={`Elegir negocio: ${current?.name ?? (consolidated ? 'Todos los negocios' : businesses[0]!.name)}`}
       >
         {current ? (
           <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: current.accent }} />

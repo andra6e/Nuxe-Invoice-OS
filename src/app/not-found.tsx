@@ -7,9 +7,9 @@ export default function NotFound() {
       <div className="text-center">
         <p className="num text-5xl font-semibold text-subtle">404</p>
         <h1 className="mt-3 text-lg font-medium text-fg">Esta página no existe o no tienes acceso</h1>
-        <p className="mt-1 text-[13px] text-muted">Revisa el enlace o vuelve al resumen.</p>
+        <p className="mt-1 text-[13px] text-muted">Revisa el enlace o vuelve al inicio.</p>
         <Button variant="secondary" className="mt-5" asChild>
-          <Link href="/overview">Ir al resumen</Link>
+          <Link href="/">Ir al inicio</Link>
         </Button>
       </div>
     </div>

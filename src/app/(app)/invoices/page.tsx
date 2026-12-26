@@ -2,7 +2,7 @@ import { FileText, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { Fragment, Suspense } from 'react'
 import { ListFilters } from '@/components/invoices/invoice-filters'
 import { InvoiceStatusBadge } from '@/components/invoices/invoice-status'
 import { Button } from '@/components/ui/button'
@@ -58,14 +58,14 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Sea
       {page.summary.length > 0 && (
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {page.summary.map((s) => (
-            <div key={s.currency} className="contents">
+            <Fragment key={s.currency}>
               <Metric label={`Por cobrar · ${s.currency}`} value={formatMoney(s.receivable, s.currency)} />
               <Metric
                 label={`Vencido · ${s.currency}`}
                 value={formatMoney(s.overdue, s.currency)}
                 tone={Number(s.overdue) > 0 ? 'danger' : undefined}
               />
-            </div>
+            </Fragment>
           ))}
         </dl>
       )}

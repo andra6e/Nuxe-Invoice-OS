@@ -3,6 +3,7 @@ import { documentPayment } from '@/lib/invoice-document'
 import { createClient } from '@/lib/supabase/server'
 import { documentResponse, invoiceFile } from '@/server/invoice-files'
 import { getInvoice } from '@/server/queries'
+import { allowRequest, tooMany } from '@/server/rate-limit'
 
 // Arrancar Chromium en frío tarda unos segundos.
 export const maxDuration = 60
@@ -16,6 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const supabase = await createClient()
   const { data: claims } = await supabase.auth.getClaims()
+  if (!(await allowRequest('document', claims?.claims?.sub ?? 'anónimo'))) return tooMany()
   const file = await invoiceFile(
     {
       organization_id: invoice.organization_id,

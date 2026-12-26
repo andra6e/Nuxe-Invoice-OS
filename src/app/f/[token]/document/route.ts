@@ -1,5 +1,7 @@
 import { documentResponse, invoiceFile } from '@/server/invoice-files'
+import { clientIp } from '@/server/client-ip'
 import { openPublicInvoice } from '@/server/public-invoice'
+import { allowRequest, tooMany } from '@/server/rate-limit'
 
 export const maxDuration = 60
 
@@ -7,8 +9,9 @@ export const maxDuration = 60
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   const result = await openPublicInvoice(token)
-  if (result.status === 'limited') return new Response('Demasiados intentos. Espera unos minutos.', { status: 429 })
+  if (result.status === 'limited') return tooMany()
   if (result.status !== 'ok') return new Response('No encontrado', { status: 404 })
+  if (!(await allowRequest('document', await clientIp()))) return tooMany()
   const { invoice } = result
   const file = await invoiceFile(
     {

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { cookies } from 'next/headers'
+import { PwaRegister } from '@/components/shell/pwa-register'
 import { THEME_COOKIE } from '@/server/session'
 import './globals.css'
 
@@ -9,7 +10,10 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 
 export const metadata: Metadata = {
   title: { default: 'Sistema Financiero', template: '%s · Sistema Financiero' },
-  description: 'Facturación, cobros y gastos de Nuxe Productions y Estrategia de Contenido',
+  description: 'Facturación, cobros y gastos',
+  applicationName: 'Sistema Financiero',
+  appleWebApp: { capable: true, title: 'Finanzas', statusBarStyle: 'black' },
+  formatDetection: { telephone: false, email: false, address: false },
   robots: { index: false, follow: false },
 }
 
@@ -25,7 +29,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dataTheme = theme === 'light' || theme === 'system' ? theme : 'dark'
   return (
     <html lang="es" data-theme={dataTheme} className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   )
 }

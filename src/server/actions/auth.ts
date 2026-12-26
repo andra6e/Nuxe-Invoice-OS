@@ -6,11 +6,16 @@ import { publicEnv } from '@/lib/env'
 import { loginSchema, newPasswordSchema, recoverSchema, safeNext } from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { fail, ok, zodFieldErrors, type ActionResult } from '../errors'
-import { THEME_COOKIE } from '../session'
+import { clientIp } from '../client-ip'
+import { allowRequest, TOO_MANY } from '../rate-limit'
+import { ORG_COOKIE, SCOPE_COOKIE, THEME_COOKIE } from '../session'
 
 export async function signIn(input: unknown, next?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input)
   if (!parsed.success) return fail('Revisa los datos', zodFieldErrors(parsed.error.issues))
+  const ip = await clientIp()
+  const allowed = await Promise.all([allowRequest('login', `${parsed.data.email}|${ip}`), allowRequest('login_ip', ip)])
+  if (allowed.includes(false)) return fail(TOO_MANY)
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
   if (error) {
@@ -34,6 +39,10 @@ export async function signIn(input: unknown, next?: string): Promise<ActionResul
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
+  // El tema se conserva; la organización y el negocio elegidos, no. El resto lo limpia /login (PrivateDataCleaner).
+  const store = await cookies()
+  store.delete(ORG_COOKIE)
+  store.delete(SCOPE_COOKIE)
   redirect('/login')
 }
 
@@ -41,6 +50,11 @@ export async function signOut() {
 export async function requestPasswordReset(input: unknown): Promise<ActionResult> {
   const parsed = recoverSchema.safeParse(input)
   if (!parsed.success) return fail('Revisa los datos', zodFieldErrors(parsed.error.issues))
+  const allowed = await Promise.all([
+    allowRequest('reset', parsed.data.email),
+    allowRequest('reset_ip', await clientIp()),
+  ])
+  if (allowed.includes(false)) return fail(TOO_MANY)
   const supabase = await createClient()
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${publicEnv.siteUrl}/auth/callback?next=/restablecer`,

@@ -2,7 +2,7 @@ import { HandCoins, Plus, Scale } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { Fragment, Suspense } from 'react'
 import { UrlFilters } from '@/components/forms/url-filters'
 import { PaymentStatusBadge } from '@/components/payments/payment-status'
 import { Button } from '@/components/ui/button'
@@ -63,7 +63,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
       {page.summary.length > 0 && (
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {page.summary.map((s) => (
-            <div key={s.currency} className="contents">
+            <Fragment key={s.currency}>
               <Metric
                 label={`Cobrado · ${s.currency}`}
                 value={formatMoney(s.received, s.currency)}
@@ -74,7 +74,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
                 value={formatMoney(s.unallocated, s.currency)}
                 tone={Number(s.unallocated) > 0 ? 'warning' : undefined}
               />
-            </div>
+            </Fragment>
           ))}
         </dl>
       )}

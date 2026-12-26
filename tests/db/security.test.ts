@@ -83,6 +83,7 @@ describe('superficie de la base', () => {
       'public.get_report_rows',
       'public.invite_client_user',
       'public.issue_invoice',
+      'public.list_audit_logs',
       'public.list_client_access',
       'public.list_clients',
       'public.list_deliverables',

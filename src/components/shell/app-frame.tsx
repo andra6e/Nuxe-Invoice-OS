@@ -49,10 +49,9 @@ export function AppFrame({ visible, user, businesses, scopeId, orgName, children
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 className="flex h-9 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-muted md:w-64"
-                aria-label="Buscar (Ctrl+K)"
               >
                 <Search className="size-4" aria-hidden />
-                <span className="hidden flex-1 text-left md:inline">Buscar</span>
+                <span className="sr-only flex-1 text-left md:not-sr-only">Buscar</span>
                 <kbd className="hidden rounded-md border border-border px-1.5 text-[11px] md:inline">Ctrl K</kbd>
               </button>
               <div className="md:hidden">

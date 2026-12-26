@@ -9,6 +9,8 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   if (can(org.permissions, 'members.manage')) tabs.push({ href: '/settings/members', label: 'Equipo' })
   if (org.role === 'owner' || businesses.some((b) => can(b.permissions, 'fx.read')))
     tabs.push({ href: '/settings/currencies', label: 'Monedas y tasas' })
+  if (org.role === 'owner' || businesses.some((b) => can(b.permissions, 'audit.read')))
+    tabs.push({ href: '/settings/audit', label: 'Auditoría' })
   return (
     <div className="space-y-4">
       <SettingsTabs tabs={tabs} />

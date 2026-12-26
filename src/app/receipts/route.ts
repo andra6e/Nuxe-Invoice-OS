@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { detectReceiptType, RECEIPT_FOLDERS, RECEIPT_MAX_BYTES, receiptPath } from '@/lib/receipts'
 import { createClient } from '@/lib/supabase/server'
+import { allowRequest, TOO_MANY } from '@/server/rate-limit'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: claims } = await supabase.auth.getClaims()
   if (!claims?.claims?.sub) return json({ error: 'Inicia sesión para continuar' }, 401)
+  if (!(await allowRequest('receipt', claims.claims.sub))) return json({ error: TOO_MANY }, 429)
 
   const path = receiptPath(businessId.data, folder.data, crypto.randomUUID(), type.ext)
   const { error } = await supabase.storage

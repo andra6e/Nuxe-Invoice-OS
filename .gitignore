@@ -13,6 +13,7 @@ next-env.d.ts
 # Datos reales (exportaciones de Notion o de la v1): nunca al repositorio
 data/
 imports/
+backups/
 *.dump
 *.sql.gz
 

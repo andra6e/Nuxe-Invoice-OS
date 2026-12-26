@@ -16,7 +16,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
                      Supabase: RPC SECURITY DEFINER · RLS · triggers
 ```
 
-`src/proxy.ts` → `src/lib/supabase/proxy.ts` renueva la sesión y redirige a `/login`. No es la barrera de seguridad: la barrera es SQL.
+`src/proxy.ts` → `src/lib/supabase/proxy.ts` renueva la sesión, pone la política de contenido (`lib/csp.ts`) y redirige a `/login`. No es la barrera de seguridad: la barrera es SQL.
 
 ## 2. Módulos
 
@@ -37,6 +37,9 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Comprobantes | `receipts` (POST), `receipts/[kind]/[id]` (GET) | `forms/receipt-input` | `lib/receipts.ts` | bucket `receipts` (políticas con `private.receipt_allowed`) | 4–5 |
 | Monedas y reportes | `analytics/currencies`, `settings/currencies` | `analytics/report-filters`, `forms/rate-field`, `settings/rates-manager` | `queries.ts`, `actions/currencies.ts`, `lib/{analytics,period,rates}.ts` | `exchange_rates` y, por `private.money_ops`, facturas, cobros y gastos | 6 |
 | Portal | `portal`, `portal/{payments,cuenta}`, `portal/invoices/[id]{,/document}`; panel en `clients/[id]` | `portal/*`, `clients/client-access`, `settings/invite-link`, `invoices/invoice-frame` | `portal.ts`, `actions/members.ts`, `session.ts` (`requirePortal`), `lib/portal.ts` | `client_users`, `invitations`; por `portal_*`: facturas y cobros | 8 |
+| Auditoría | `settings/audit` | `forms/url-filters` | `queries.ts`, `lib/audit.ts` | `audit_logs` | 9 |
+| Protección y PWA | `manifest.ts`, `global-error.tsx`, `public/{sw.js,offline.html}` | `shell/pwa-register`, `auth/private-data-cleaner` | `rate-limit.ts`, `client-ip.ts`, `lib/csp.ts`, `lib/supabase/cookies.ts` | `private.rate_limits` | 9 |
+| Mantenimiento | — | — | `scripts/{backup,restore,clean-receipts,benchmark-db}.mjs` | todas (`export_data`) | 9 |
 | Compartido | — | `ui/*` (incluye `ui/metric`), `forms/*` (incluye `use-run`, `url-filters`) | `server/errors.ts`, `server/types.ts`, `lib/*` | — | 1–5 |
 
 ## 3. Puente aplicación → base de datos
@@ -113,6 +116,10 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `getPortalInvoices` | `src/server/portal.ts` | `public.portal_list_invoices` | `portal.read_own` (acceso activo en `client_users`) | — |
 | `getPortalPayments` | `src/server/portal.ts` | `public.portal_list_payments` | `portal.read_own` | — |
 | `getPortalInvoice` | `src/server/portal.ts` | `public.portal_invoice` | `portal.read_own` | — |
+| `listAuditLogs` | `src/server/queries.ts` | `public.list_audit_logs` | Owner, o `audit.read` por negocio | — |
+| `allowRequest` | `src/server/rate-limit.ts` | `public.allow_request` | solo `service_role` | `private.rate_limits` |
+
+`public.export_data` la llaman solo los scripts de copia (`service_role`).
 
 `public.get_invoice_balance` existe (Fase 4) pero la app no la llama: el saldo llega dentro de `get_invoice` y `list_invoices`.
 
@@ -171,6 +178,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | H-1 | `normalize()` idéntico en `services-manager.tsx` y `command-palette.tsx` | Baja | Moverlo a `src/lib/utils.ts` en la próxima fase que toque esos archivos. |
 | H-2 | `overview/page.tsx` consultaba Supabase directamente | — | Resuelto en la Fase 7: `getSetupSteps` está en `queries.ts`. |
 | H-3 | D-026 y `ARCHITECTURE.md` §4 describen `src/modules/<dominio>`, que no existe; el código usa `src/server` y `src/components/<dominio>` | Media | Sigue abierto: adoptar la estructura real (actualizar D-026) o crear `src/modules`. La Fase 3 siguió la estructura real. |
+| H-6 | `docs/ARCHITECTURE.md` §9 preveía guardar estáticos en el service worker | — | Resuelto en la Fase 9: solo la página sin conexión (D-063). |
 | H-4 | `agency-links.tsx`, `services-manager.tsx` y `members-manager.tsx` son los componentes con más dependencias | Baja | Vigilar; dividir si crecen. |
 | H-5 | `public.save_service` se define en las migraciones 4 y 5 | Ninguna | Intencional: la 5 reemplaza la 4. La vigente es la 5. |
 

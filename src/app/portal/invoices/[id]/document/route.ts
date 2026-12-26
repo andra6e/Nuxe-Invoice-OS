@@ -1,6 +1,8 @@
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin'
 import { documentResponse, invoiceFile } from '@/server/invoice-files'
 import { getPortalInvoice } from '@/server/portal'
+import { allowRequest, tooMany } from '@/server/rate-limit'
+import { getMe } from '@/server/session'
 
 export const maxDuration = 60
 
@@ -9,6 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params
   const invoice = await getPortalInvoice(id)
   if (!invoice) return new Response('No encontrado', { status: 404 })
+  if (!(await allowRequest('document', (await getMe())?.user_id ?? 'anónimo'))) return tooMany()
 
   // Los identificadores internos solo ubican el archivo ya guardado: se leen aquí y no salen en la respuesta.
   const { data: ids } = hasAdminKey()

@@ -2,7 +2,7 @@
 
 Facturación, cobros, gastos y reportes de Nuxe Productions y Estrategia de Contenido. Next.js 16 + Supabase + Vercel, en planes gratuitos.
 
-**Estado:** Fases 1 y 2 entregadas, con verificaciones pendientes. Ver `docs/development/DEVELOPMENT_LOG.md`.
+**Estado por fase:** `docs/development/DEVELOPMENT_LOG.md`.
 
 ## Puesta en marcha local
 
@@ -36,6 +36,10 @@ npm run dev                  # http://localhost:3000
 | `npm test`             | Vitest: seguridad, aislamiento, invitaciones y auditoría sobre PGlite, más pruebas unitarias |
 | `npm run build`        | Compilación de producción                                                                    |
 | `npm run check:bundle` | Falla si una clave secreta llega al bundle del navegador (después de `build`)                |
+| `npm run db:hashes`    | Huella de las funciones, para comparar con la base remota                                    |
+| `npm run db:bench`     | Tiempos de las consultas con volumen sintético                                               |
+| `npm run db:backup`    | Copia completa en `backups/`                                                                 |
+| `npm run db:restore`   | Ensaya una copia y prepara la recuperación                                                   |
 
 ## Estructura
 
@@ -62,6 +66,7 @@ docs/              diagnóstico, arquitectura, reglas financieras, permisos, dis
 | `docs/QA_PLAN.md`             | Pruebas y escenarios de aceptación                                         |
 | `docs/IMPLEMENTATION_PLAN.md` | Fases y criterios                                                          |
 | `docs/DECISIONS.md`           | Decisiones (ADR) y preguntas abiertas                                      |
+| `docs/DEPLOYMENT.md`          | Despliegue, copias, recuperación y riesgos residuales                      |
 | `docs/PROGRESS.md`            | Completado, pendiente y bloqueos                                           |
 | `docs/development/`           | Bitácora, fichas por fase, mapa real de la arquitectura y guía de Graphify |
 

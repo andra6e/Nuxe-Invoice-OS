@@ -20,7 +20,8 @@ export function UrlFilters({
   selects = [],
   dates,
 }: {
-  placeholder: string
+  /** Sin él no hay cuadro de búsqueda. */
+  placeholder?: string
   label: string
   selects?: UrlSelect[]
   /** Etiqueta del período (por ejemplo «Fecha del cobro»). Sin ella no se muestran fechas. */
@@ -56,39 +57,41 @@ export function UrlFilters({
   const to = params.get('hasta') ?? ''
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-5 pb-3" role="search">
-      <div className="relative min-w-[200px] flex-1">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={placeholder}
-          aria-label={label}
-          className="pr-9 pl-9"
-          maxLength={100}
-        />
-        {pending ? (
-          <LoaderCircle
-            className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-subtle"
+    <div className="flex flex-wrap items-center gap-2 px-5 pb-3" role="search" aria-label={label}>
+      {placeholder && (
+        <div className="relative min-w-[200px] flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
             aria-hidden
           />
-        ) : (
-          q && (
-            <button
-              type="button"
-              onClick={() => setQ('')}
-              aria-label="Borrar búsqueda"
-              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-subtle hover:text-fg"
-            >
-              <X className="size-3.5" />
-            </button>
-          )
-        )}
-      </div>
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={placeholder}
+            aria-label={label}
+            className="pr-9 pl-9"
+            maxLength={100}
+          />
+          {pending ? (
+            <LoaderCircle
+              className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-subtle"
+              aria-hidden
+            />
+          ) : (
+            q && (
+              <button
+                type="button"
+                onClick={() => setQ('')}
+                aria-label="Borrar búsqueda"
+                className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-subtle hover:text-fg"
+              >
+                <X className="size-3.5" />
+              </button>
+            )
+          )}
+        </div>
+      )}
       {selects.map((s) => (
         <NativeSelect
           key={s.param}

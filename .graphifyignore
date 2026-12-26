@@ -14,9 +14,9 @@ next-env.d.ts
 # Datos reales
 data/
 imports/
+backups/
 
 # Fichas de fases que aún no empiezan: son plan, no sistema.
 # Al iniciar una fase, borra su línea.
-docs/development/phases/PHASE_09.md
 docs/development/phases/PHASE_10.md
 docs/development/phases/PHASE_11.md

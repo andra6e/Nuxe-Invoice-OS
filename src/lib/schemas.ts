@@ -9,6 +9,9 @@ import { CLIENT_STATUSES, CLIENT_TYPES, SERVICE_CATEGORIES, SERVICE_UNITS } from
  * entrega al servidor los valores ya transformados por el resolver.
  */
 
+// Sin esto Zod prueba `eval` en el navegador, que la política de contenido bloquea y registra (D-062).
+z.config({ jitless: true })
+
 const text = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`)
 const optionalText = (max: number) =>
   text(max)
@@ -224,10 +227,20 @@ export type InviteInput = z.input<typeof inviteSchema>
 export type ClientInviteInput = z.input<typeof clientInviteSchema>
 export type ExchangeRateInput = z.input<typeof exchangeRateSchema>
 
-/** Ruta interna segura para redirigir después de iniciar sesión (evita redirecciones abiertas). */
+/**
+ * Ruta interna segura para redirigir después de iniciar sesión (evita redirecciones abiertas).
+ * Los navegadores quitan tabuladores y saltos de línea y tratan «\» como «/»: `/⇥/otro.com` saldría del sitio.
+ * Por eso se rechazan esos caracteres y se comprueba además a dónde resuelve la URL.
+ */
 export function safeNext(next: string | null | undefined, fallback = '/overview') {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback
-  return next
+  if (!next || next.length > 2000 || !next.startsWith('/') || /[\u0000-\u0020\u007f\\]/.test(next)) return fallback
+  try {
+    const base = 'http://interno.invalid'
+    const url = new URL(next, base)
+    return url.origin === base && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : fallback
+  } catch {
+    return fallback
+  }
 }
 
 // ───────────────────────── facturas
@@ -517,6 +530,20 @@ export const recurringExpenseSchema = z
   })
 
 export type RecurringExpenseInput = z.input<typeof recurringExpenseSchema>
+
+export const auditListParamsSchema = z.object({
+  negocio: z.uuid().optional().catch(undefined),
+  sobre: z
+    .string()
+    .regex(/^[a-z_]{3,40}$/)
+    .optional()
+    .catch(undefined),
+  accion: z.enum(['insert', 'update', 'delete', 'void', 'reverse', 'accept', 'revoke']).optional().catch(undefined),
+  desde: urlDay,
+  hasta: urlDay,
+  pagina: listPage,
+  por: listSize,
+})
 
 export const expenseListParamsSchema = z.object({
   q: z.string().trim().max(100).catch(''),

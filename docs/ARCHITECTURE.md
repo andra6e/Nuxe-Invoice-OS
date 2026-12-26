@@ -124,7 +124,7 @@ Toda tarea es idempotente y deja registro. Ninguna envía correos ni crea movimi
 
 ## 9. PWA y móvil
 
-Manifest, iconos y service worker con caché solo de estáticos (D-024). La arquitectura deja preparado Capacitor (Fase 11): sin APIs exclusivas del navegador en el núcleo, sesión por cookies `httpOnly` y enlaces profundos con rutas estables.
+Manifest, iconos y un service worker que solo guarda la página «Sin conexión» (D-063). La arquitectura deja preparado Capacitor (Fase 11): sin APIs exclusivas del navegador en el núcleo, sesión por cookies `httpOnly` y enlaces profundos con rutas estables.
 
 ## 10. Seguridad (resumen; detalle en `PERMISSIONS.md`)
 

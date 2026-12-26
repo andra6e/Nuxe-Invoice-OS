@@ -15,6 +15,7 @@ Migraciones en `supabase/migrations/`, aplicadas en staging (`jlqctjraeqcwgmxfrt
 - Las invitaciones guardan `business_ids uuid[]` y un solo rol para todos esos negocios. El acceso por negocio se ajusta después con `update_member_access`.
 - Migración `20261226000010_currency.sql` (Fase 6): `private.rate_on` (tasa a una fecha), `private.explicit_rate`, `private.money_ops` (núcleo de los reportes: una fila por hecho con su conversión), `get_fx_report`, `preview_rate_impact`; índice único `exchange_rates_one_override`.
 - Migración `20261226000011_analytics.sql` (Fase 7): solo funciones, sin tablas. `private.open_items` (saldos a una fecha y su antigüedad), `private.line_ops` (líneas con su parte del total), `private.period_metrics`, `private.pct`, `get_analytics` y `get_report_rows`.
+- Migraciones `20261226000013_hardening.sql` y `20261226000014_backup.sql` (Fase 9): solo funciones, sin tablas. `allow_request` (límites, solo `service_role`), `list_audit_logs` (registro filtrable; sin repetir datos bancarios), `export_data` (copia completa, solo `service_role`).
 - `exchange_rates.source` es `manual` o `provider:<nombre>`. Corregir una tasa crea una fila nueva con `overrides_id` que apunta a la anterior.
 - `audit_logs.id` es `bigint identity`. Las acciones posibles son `insert`, `update`, `delete`, `void`, `reverse`, `accept` y `revoke`.
 

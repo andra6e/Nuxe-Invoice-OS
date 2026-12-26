@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type {
+  AuditPage,
   Analytics,
   ClientAccess,
   ClientBilling,
@@ -468,4 +469,33 @@ export async function getSetupSteps(
       done: (members.count ?? 0) > 1,
     },
   ]
+}
+
+// ───────────────────────── auditoría (Fase 9)
+
+export async function listAuditLogs(query: {
+  organizationId: string
+  businessId?: string
+  entityType?: string
+  action?: string
+  from?: string
+  to?: string
+  page: number
+  pageSize: number
+}): Promise<AuditPage> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('list_audit_logs', {
+    p: {
+      organization_id: query.organizationId,
+      business_id: query.businessId ?? null,
+      entity_type: query.entityType ?? null,
+      action: query.action ?? null,
+      from: query.from ?? null,
+      to: query.to ?? null,
+      page: query.page,
+      page_size: query.pageSize,
+    },
+  })
+  if (error) throw new Error(`No se pudo cargar la auditoría: ${error.message}`)
+  return data as unknown as AuditPage
 }

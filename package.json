@@ -16,7 +16,11 @@
     "test:watch": "vitest",
     "check:bundle": "node scripts/check-bundle.mjs",
     "format": "prettier --write .",
-    "db:hashes": "node scripts/function-hashes.mjs"
+    "db:hashes": "node scripts/function-hashes.mjs",
+    "db:bench": "node scripts/benchmark-db.mjs",
+    "db:backup": "node scripts/backup.mjs",
+    "db:restore": "node scripts/restore.mjs",
+    "receipts:clean": "node scripts/clean-receipts.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.29",

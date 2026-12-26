@@ -62,6 +62,23 @@ describe('safeNext (sin redirecciones abiertas)', () => {
     expect(safeNext('/\\evil.test')).toBe('/overview')
     expect(safeNext(undefined)).toBe('/overview')
   })
+  it('rechaza lo que el navegador convertiría en otro sitio', () => {
+    for (const evil of [
+      '/\t/evil.test',
+      '/\n/evil.test',
+      '/\r/evil.test',
+      '/x\\..\\evil',
+      '/.//evil.test',
+      '/a/..//evil.test',
+      ' //evil.test',
+      '/ /evil.test',
+    ]) {
+      expect(safeNext(evil), JSON.stringify(evil)).toBe('/overview')
+    }
+  })
+  it('conserva los filtros de la ruta', () => {
+    expect(safeNext('/invoices?estado=draft&q=caf%C3%A9')).toBe('/invoices?estado=draft&q=caf%C3%A9')
+  })
 })
 
 describe('businessSchema', () => {

@@ -2045,10 +2045,15 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: Json }
       allocate_payment: { Args: { p: Json }; Returns: Json }
+      allow_request: {
+        Args: { p_kind: string; p_subject: string }
+        Returns: boolean
+      }
       confirm_expense: { Args: { p: Json }; Returns: Json }
       create_invitation: { Args: { p: Json }; Returns: Json }
       create_public_link: { Args: { p: Json }; Returns: Json }
       delete_invoice_draft: { Args: { p_id: string }; Returns: Json }
+      export_data: { Args: Record<PropertyKey, never>; Returns: Json }
       generate_recurring_expenses: { Args: { p: Json }; Returns: Json }
       get_analytics: { Args: { p: Json }; Returns: Json }
       get_client: { Args: { p_id: string }; Returns: Json }
@@ -2065,6 +2070,7 @@ export type Database = {
       invitation_preview: { Args: { p_token: string }; Returns: Json }
       invite_client_user: { Args: { p: Json }; Returns: Json }
       issue_invoice: { Args: { p: Json }; Returns: Json }
+      list_audit_logs: { Args: { p: Json }; Returns: Json }
       list_client_access: { Args: { p_client: string }; Returns: Json }
       list_clients: { Args: { p: Json }; Returns: Json }
       list_deliverables: { Args: { p: Json }; Returns: Json }

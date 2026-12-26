@@ -215,7 +215,7 @@ Para el Owner aparece además una lista de puesta en marcha calculada con datos 
 ## D-045 · Comprobantes por ruta del servidor · Adoptada (Fase 4)
 - Las Server Actions aceptan 1 MB por defecto; un comprobante puede pesar más. La app sube por `POST /receipts` (límite 4 MB, por debajo de los 4,5 MB de Vercel; el bucket admite 5 MB). Rechaza peticiones de otro sitio y comprueba el tipo por los primeros bytes (PDF, PNG, JPG, WebP), no por el nombre.
 - La subida usa la sesión del usuario: la política de Storage decide (`private.receipt_allowed`). La lectura pasa por `GET /receipts/[kind]/[id]`, que lee la ruta con RLS y redirige a una URL firmada de 60 s, sin caché y sin `Referer`.
-- Un archivo subido de un formulario que luego se abandona queda huérfano en el bucket. Se acepta en el MVP; la limpieza periódica queda para la Fase 9.
+- Un archivo subido de un formulario que luego se abandona queda huérfano en el bucket. Se acepta en el MVP; la limpieza es `npm run receipts:clean` (Fase 9).
 - Editar un gasto nunca borra su comprobante: se conserva o se sustituye por otro.
 
 ## D-046 · Estados y correcciones de los gastos · Adoptada (Fase 5)
@@ -287,3 +287,19 @@ Quien entra al portal no tiene membresía ni negocios: solo filas en `client_use
 - **Una persona del equipo no puede ser invitada** al portal de su organización.
 - La invitación reutiliza `invitations` con `client_id`; una restricción impide mezclar los dos tipos. No hay estado `invited` en `client_users`: lo pendiente vive en la invitación.
 - El PDF pasa por la aplicación, no por una URL firmada: el permiso se comprueba en cada descarga y no queda ningún enlace que reenviar.
+
+## D-062 · Política de contenido con nonce · Adoptada (Fase 9)
+El proxy genera un nonce por petición y solo se ejecuta el JavaScript que lo lleva. Los estilos en línea se permiten: los usan las animaciones y la vista previa de la factura, y no ejecutan código. El navegador no habla con Supabase (`connect-src 'self'`). Zod funciona sin compilar (`jitless`) para no pedir `eval`.
+- Efecto: ninguna página puede ser estática. Ya eran todas dinámicas.
+
+## D-063 · Nada financiero en el dispositivo · Adoptada (Fase 9, concreta D-024)
+El service worker guarda **solo** la página «Sin conexión». No guarda pantallas, respuestas ni estáticos (de eso se ocupa la caché normal del navegador). La cookie de sesión es `httpOnly`. Al llegar a `/login` se vacían cachés y almacenamiento, y se recarga la página para que «Atrás» no enseñe pantallas que el enrutador tuviera en memoria (X19).
+
+## D-064 · Límites de peticiones en la base · Adoptada (Fase 9)
+`allow_request` cuenta por operación con el sujeto cifrado (hash): entrar (10 por correo e IP y 60 por IP cada 15 min), recuperar contraseña (3 por correo y 15 por IP cada hora), generar documentos y subir comprobantes (60 cada 10 min). El límite por correo incluye la IP para que nadie bloquee la cuenta de otro. Si el contador falla, se deja pasar. No se añade Redis ni otro servicio.
+
+## D-065 · Copias con una función propia · Adoptada (Fase 9, sustituye el `pg_dump` de D-024)
+`export_data()` (solo servidor) devuelve todas las tablas de una misma instantánea. No necesita la contraseña de la base ni `pg_dump` instalado, incluye los archivos privados y permite ensayar la restauración en memoria con las migraciones del repositorio. Limitación: con cientos de MB habría que volver a `pg_dump`.
+
+## D-066 · Sin índices nuevos · Adoptada (Fase 9)
+Con 5,000 facturas, 25,000 líneas y 10,000 gastos (muy por encima de lo previsto), los listados tardan 0.01–0.5 s y el reporte anual completo 0.9 s en PGlite, que es más lento que el servidor. El asesor de Supabase señala 86 claves foráneas sin índice: casi todas son `created_by` y similares, que solo se recorren al borrar un usuario. Un índice por cada una encarece cada escritura sin acelerar ninguna pantalla.

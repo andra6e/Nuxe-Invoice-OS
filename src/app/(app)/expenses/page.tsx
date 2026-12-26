@@ -2,7 +2,7 @@ import { Plus, Receipt, Repeat, Store } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { Fragment, Suspense } from 'react'
 import { COST_TYPE_LABEL, ExpenseStateBadge } from '@/components/expenses/expense-status'
 import { GenerateRecurringButton } from '@/components/expenses/generate-button'
 import { UrlFilters } from '@/components/forms/url-filters'
@@ -85,7 +85,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
             const s = page.summary.find((x) => x.currency === cur)
             const c = page.cash.find((x) => x.currency === cur)
             return (
-              <div key={cur} className="contents">
+              <Fragment key={cur}>
                 <Metric
                   label={`Devengado · ${cur}`}
                   value={formatMoney(s?.accrued ?? '0', cur)}
@@ -102,7 +102,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                   value={formatMoney(c?.paid ?? '0', cur)}
                   hint={`Caja: por fecha de pago · ${c?.count ?? 0} ${c?.count === 1 ? 'pago' : 'pagos'}`}
                 />
-              </div>
+              </Fragment>
             )
           })}
         </dl>
