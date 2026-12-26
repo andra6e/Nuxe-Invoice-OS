@@ -28,12 +28,26 @@ export const LOCAL_BROWSERS = [
   '/usr/bin/google-chrome',
 ]
 
+// Compartido por todo el proceso, aunque la ruta y las acciones carguen su propia copia de este módulo.
+const shared = globalThis as { __chromiumPath?: Promise<string> }
+
+/**
+ * Chromium se descomprime en el primer uso. Una segunda petición a la vez vería el archivo a medio escribir y fallaría
+ * con ETXTBSY: por eso todas esperan la misma descompresión. Si falla, la siguiente vuelve a intentarlo.
+ */
+function chromiumPath() {
+  return (shared.__chromiumPath ??= chromium.executablePath().catch((error: unknown) => {
+    shared.__chromiumPath = undefined
+    throw error
+  }))
+}
+
 async function launchBrowser() {
   const local = process.env.CHROME_PATH || LOCAL_BROWSERS.find((p) => existsSync(p))
   if (local) return puppeteer.launch({ executablePath: local, headless: true })
   chromium.setGraphicsMode = false
   return puppeteer.launch({
-    executablePath: await chromium.executablePath(),
+    executablePath: await chromiumPath(),
     args: await puppeteer.defaultArgs({ args: chromium.args, headless: 'shell' }),
     headless: 'shell',
   })
