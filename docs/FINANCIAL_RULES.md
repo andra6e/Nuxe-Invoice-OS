@@ -70,7 +70,8 @@ Gastos: Pendiente (desembolsado = 0), Parcialmente pagado (0 < desembolsado < im
 5. `Σ asignado del pago ≤ importe del pago` y `Σ aplicado a la factura ≤ total de la factura`. Si no se cumple, se rechaza toda la operación con un mensaje claro y no se aplica nada.
 6. Lo no asignado es crédito a favor del cliente y aparece en Conciliación.
 7. Para corregir se revierte la asignación o se anula el pago, con motivo. El registro original no se edita.
-8. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
+8. Un cobro importado sin fecha salda su factura, pero no cuenta en el flujo de caja de ningún período; el reporte lo avisa (D-068).
+9. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
 
 ## 5. Reconocimiento de ingresos y bases de reporte (P3 · decidido por el Owner, 2026-12-25)
 

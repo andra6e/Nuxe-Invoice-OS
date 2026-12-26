@@ -16,6 +16,7 @@ Migraciones en `supabase/migrations/`, aplicadas en staging (`jlqctjraeqcwgmxfrt
 - Migración `20261226000010_currency.sql` (Fase 6): `private.rate_on` (tasa a una fecha), `private.explicit_rate`, `private.money_ops` (núcleo de los reportes: una fila por hecho con su conversión), `get_fx_report`, `preview_rate_impact`; índice único `exchange_rates_one_override`.
 - Migración `20261226000011_analytics.sql` (Fase 7): solo funciones, sin tablas. `private.open_items` (saldos a una fecha y su antigüedad), `private.line_ops` (líneas con su parte del total), `private.period_metrics`, `private.pct`, `get_analytics` y `get_report_rows`.
 - Migraciones `20261226000013_hardening.sql` y `20261226000014_backup.sql` (Fase 9): solo funciones, sin tablas. `allow_request` (límites, solo `service_role`), `list_audit_logs` (registro filtrable; sin repetir datos bancarios), `export_data` (copia completa, solo `service_role`).
+- Migración `20261226000015_import.sql` (Fase 10): `import_batches`, `import_rows`, columnas de importación en facturas, cobros y gastos, y 16 funciones anteriores que ahora admiten fechas ausentes y ocultan lo deshecho.
 - `exchange_rates.source` es `manual` o `provider:<nombre>`. Corregir una tasa crea una fila nueva con `overrides_id` que apunta a la anterior.
 - `audit_logs.id` es `bigint identity`. Las acciones posibles son `insert`, `update`, `delete`, `void`, `reverse`, `accept` y `revoke`.
 
@@ -89,10 +90,11 @@ Ayudantes en el esquema `private` (no expuesto, `SECURITY DEFINER`, `stable`):
 |---|---|
 | organization_id, business_id | FK. `unique (business_id, id)` para las FK compuestas |
 | client_id | Cliente facturado (la agencia, si aplica). Debe estar en `business_clients` |
-| invoice_number | `text`, nulo mientras sea borrador. `unique (business_id, invoice_number)` (D-006) |
+| invoice_number | `text`, nulo mientras sea borrador. Único por negocio, salvo copias de una importación deshecha (D-006, D-069) |
+| import_batch_id, import_reverted_at | Lote que la trajo y cuándo se deshizo. También en `payments` y `expenses` |
 | status | `draft` \| `issued` \| `void` (D-010) |
 | currency | FK a currencies |
-| issue_date, due_date | `date`. `due_date >= issue_date`. Obligatorias al emitir |
+| issue_date, due_date | `date`. `due_date >= issue_date`. Obligatorias al emitir; una factura importada puede no tener vencimiento |
 | service_period_start, service_period_end | `date`. `end >= start` |
 | invoice_discount | Importe de descuento sobre la factura, `>= 0` |
 | subtotal, discount_total, tax_total, total | Los calculan **solo** las funciones. Un trigger rechaza cualquier escritura que no venga de ellas |
@@ -133,11 +135,10 @@ Las líneas solo se pueden modificar mientras la factura es `draft`. Un trigger 
 |---|---|
 | organization_id, business_id, client_id | El cliente que paga |
 | amount, currency | Importe recibido, en su moneda original. `amount > 0` |
-| payment_date | Fecha real de recepción. `<= hoy` |
+| payment_date | Fecha real de recepción. `<= hoy`. Nula solo en un cobro importado sin fecha (D-068) |
 | method_id | Del mismo negocio |
 | reference, notes, receipt_path | `receipt_path` apunta al bucket privado `receipts` |
 | status | `confirmed` \| `void`. Anularlo exige motivo y revierte sus asignaciones |
-| date_unknown | `boolean`: solo para importaciones históricas sin fecha (fuera del flujo fechado) |
 | idempotency_key | `unique (business_id, idempotency_key)` |
 | voided_at, voided_by, void_reason | — |
 
@@ -185,7 +186,7 @@ Ruta `<business_id>/<payments|expenses>/<uuid>.<pdf|png|jpg|webp>`, límite de 5
 | `notifications` | user_id, type, payload jsonb, read_at | Fase 11 |
 | `private.idempotency_keys` | user_id, key uuid, operation, request_sha256, result jsonb, created_at | PK `(user_id, key)`. Se limpia a los 30 días |
 | `private.rate_limits` | bucket, window_start, count | Enlace público, exportaciones e invitaciones |
-| `import_batches` / `import_rows` | origen, archivo, estado, fila original, resultado, error | Fase 10 |
+| `import_batches` / `import_rows` | Lote (origen, estado, conteos, comparación con el origen) y cada fila: `original` tal como venía, `data` asignada, resultado, motivo y entidad creada | Migración 15. Lectura con `import.run`; sin borrado |
 
 ### Índices iniciales
 `organization_id` y `business_id` en todas las tablas multi-tenant · `invoices (business_id, status, issue_date desc)` · `invoices (business_id, due_date) where status = 'issued'` · `invoices (client_id)` · `invoice_items (invoice_id, sort_order)` · `invoice_items (end_client_id)` · `payments (business_id, payment_date desc)` · `payment_allocations (invoice_id) where status = 'active'` · `payment_allocations (payment_id) where status = 'active'` · `expenses (business_id, expense_date desc)` · `expense_disbursements (expense_id)` y `(business_id, payment_date desc)` · `exchange_rates (base, quote, effective_date desc)`. Se revisarán con `EXPLAIN ANALYZE` en la Fase 9.
@@ -225,6 +226,7 @@ Todas validan el permiso, bloquean lo que modifican, escriben la auditoría y de
 | `get_cashflow_series(p)`, `get_expense_breakdown(p)`, `get_aging(p)` | Agregados para los gráficos |
 | `portal_list_invoices(p)`, `portal_list_payments(p)`, `portal_invoice(id)` | Solo lo de los clientes de `client_users` del usuario, con una lista cerrada de campos (D-061) |
 | `list_client_access(client)`, `invite_client_user(p)`, `set_client_access(p)` | Administrar quién entra al portal de un cliente. Exigen `members.manage` |
+| `run_import(p)` †, `list_imports(org)`, `get_import(id)`, `revert_import(p)` † | Importar con vista previa, consultar y deshacer (D-067 a D-069). Exigen `import.run` |
 | `set_exchange_rate(p)` | Inserta una tasa manual o sobrescrita (nunca modifica una existente) |
 
 ## 9. Políticas RLS (patrón)

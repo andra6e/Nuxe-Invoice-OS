@@ -125,7 +125,7 @@ function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
   return (
     <>
       <ReportHeader params={p} basis={basis} pathname="/overview" />
-      <ReportNotices metrics={a.metrics} basis={basis} currency={currency} />
+      <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

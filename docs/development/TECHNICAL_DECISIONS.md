@@ -15,6 +15,7 @@ El texto completo y el historial viven en [`../DECISIONS.md`](../DECISIONS.md), 
 | Interfaz e idioma | D-019, D-020, D-025, D-035, D-036, D-048 |
 | Analítica | D-027, D-058, D-059, D-060 |
 | Portal | D-061 |
+| Importación | D-067, D-068, D-069 |
 
 ## Pendientes de decidir
 

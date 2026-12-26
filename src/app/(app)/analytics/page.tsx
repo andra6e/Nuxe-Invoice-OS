@@ -36,7 +36,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         clientName={a.clients.find((c) => c.id === p.clientId)?.name}
         csv={p.query({ informe: 'resumen' })}
       />
-      <ReportNotices metrics={a.metrics} basis={basis} currency={currency} />
+      <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
 
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(

@@ -303,3 +303,20 @@ El service worker guarda **solo** la página «Sin conexión». No guarda pantal
 
 ## D-066 · Sin índices nuevos · Adoptada (Fase 9)
 Con 5,000 facturas, 25,000 líneas y 10,000 gastos (muy por encima de lo previsto), los listados tardan 0.01–0.5 s y el reporte anual completo 0.9 s en PGlite, que es más lento que el servidor. El asesor de Supabase señala 86 claves foráneas sin índice: casi todas son `created_by` y similares, que solo se recorren al borrar un usuario. Un índice por cada una encarece cada escritura sin acelerar ninguna pantalla.
+
+## D-067 · La vista previa es la importación, ejecutada y revertida · Adoptada (Fase 10)
+`run_import` hace siempre el trabajo completo dentro de una transacción; en vista previa la revierte y devuelve el informe. Así lo que se enseña no puede diferir de lo que después entra.
+- **Nada existente se cambia.** Un cliente con el mismo nombre se reutiliza sin tocar su ficha; un número ya usado hace fallar la fila.
+- **Repetir es seguro:** cada fila recuerda su identificador de origen, así que solo entra lo nuevo. Una fila que falló puede corregirse y volver a enviarse.
+- **El total del origen manda:** si las líneas no lo suman, la factura no entra y se explica. No se ajusta ningún importe.
+- La numeración continúa tras el número más alto del origen, contando los borradores (D-006). Un borrador importado no conserva su número: queda en las notas internas.
+- Máximo 1000 filas por envío. Supabase corta a los 8 s y en el plan gratuito cada fila tarda unos 5 ms.
+
+## D-068 · Cobros sin fecha y facturas sin vencimiento · Adoptada (Fase 10, sustituye `date_unknown`)
+El origen tiene cobros sin fecha y facturas sin vencimiento. No se inventan: `payment_date` y `due_date` quedan nulos, y dos restricciones solo lo admiten en filas importadas. Un valor nulo dice lo mismo que la columna `date_unknown` prevista y no puede contradecirla.
+- El cobro **salda su factura** a cualquier fecha consultada, pero **no es caja de ningún período** ni cuenta en los días de cobro. Los reportes de caja avisan de cuántos hay y por cuánto.
+- Una factura sin vencimiento nunca aparece como vencida.
+
+## D-069 · Deshacer una importación anula, no borra · Adoptada (Fase 10)
+`revert_import` deshace el lote entero o nada, con motivo y auditoría. Facturas, cobros y gastos quedan anulados y fuera de listas y reportes; los borradores se eliminan y los clientes que nadie más usa se archivan. Se niega si después se trabajó sobre lo importado (un cobro nuevo, un borrador ya emitido, un pago de gasto).
+- El número de una factura deshecha queda libre para volver a importarla: los índices únicos excluyen `import_reverted_at`. Es la única excepción a «un número anulado no se reutiliza», porque esa factura nunca se emitió aquí.

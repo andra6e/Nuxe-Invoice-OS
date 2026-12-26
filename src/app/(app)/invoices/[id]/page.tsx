@@ -37,7 +37,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         ] as [string, string][])
       : []),
     ['Emisión', formatDate(invoice.issue_date)],
-    ['Vencimiento', formatDate(invoice.due_date)],
+    ['Vencimiento', formatDate(invoice.due_date, invoice.status === 'draft' ? '—' : 'Sin vencimiento')],
     ['Período de servicio', period ?? 'Sin período'],
     ...(invoice.contract_number ? ([['Contrato', invoice.contract_number]] as [string, string][]) : []),
     ['Creada', formatDateTime(invoice.created_at, org.timezone)],
@@ -122,7 +122,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     <li key={a.id} className="border-b border-border px-5 py-3 text-[13px] last:border-0">
                       <div className="flex items-center justify-between gap-3">
                         <Link href={`/payments/${a.payment_id}`} className="num text-fg hover:underline">
-                          {formatDate(a.payment_date)}
+                          {formatDate(a.payment_date, 'Sin fecha')}
                         </Link>
                         <span className={`num ${a.status === 'reversed' ? 'text-subtle line-through' : 'text-fg'}`}>
                           {money(a.amount_applied)}

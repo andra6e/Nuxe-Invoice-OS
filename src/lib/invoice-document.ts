@@ -151,7 +151,7 @@ export function renderInvoiceHtml(doc: InvoiceDocument, { state, payment, fontSr
   const info: [string, string][] = [
     ['Factura n.º', doc.number ?? 'Borrador'],
     ['Fecha', doc.issue_date ? formatDate(doc.issue_date) : 'Al emitir'],
-    ['Vence', doc.due_date ? formatDate(doc.due_date) : 'Al emitir'],
+    ['Vence', formatDate(doc.due_date, doc.issue_date && doc.number ? 'Sin vencimiento' : 'Al emitir')],
   ]
   if (doc.contract_number) info.push(['Contrato n.º', doc.contract_number])
   if (period) info.push(['Período de servicio', period])

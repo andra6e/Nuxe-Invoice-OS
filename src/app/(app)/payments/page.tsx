@@ -170,13 +170,13 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
                           </span>
                           <span className="mt-0.5 block max-w-[280px] truncate text-muted">
                             {[p.method_name, p.reference].filter(Boolean).join(' · ') || 'Sin método'}
-                            <span className="num md:hidden"> · {formatDate(p.payment_date)}</span>
+                            <span className="num md:hidden"> · {formatDate(p.payment_date, 'Sin fecha')}</span>
                           </span>
                         </Link>
                         <span className="mt-1 inline-block sm:hidden">{status}</span>
                       </td>
                       <td className="num hidden px-3 py-3 whitespace-nowrap text-muted md:table-cell">
-                        {formatDate(p.payment_date)}
+                        {formatDate(p.payment_date, 'Sin fecha')}
                       </td>
                       <td className="num hidden max-w-[220px] truncate px-3 py-3 text-muted lg:table-cell">
                         {p.invoices.length > 0 ? p.invoices.join(', ') : '—'}

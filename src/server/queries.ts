@@ -16,6 +16,8 @@ import type {
   ExpenseOptions,
   ExpensePage,
   FxReport,
+  ImportListItem,
+  ImportReport,
   InvoiceDetail,
   InvoiceOptions,
   InvoicePage,
@@ -498,4 +500,19 @@ export async function listAuditLogs(query: {
   })
   if (error) throw new Error(`No se pudo cargar la auditoría: ${error.message}`)
   return data as unknown as AuditPage
+}
+
+// ───────────────────────── importación (Fase 10)
+
+export async function listImports(orgId: string): Promise<ImportListItem[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('list_imports', { p_org: orgId })
+  if (error) throw new Error(`No se pudieron cargar las importaciones: ${error.message}`)
+  return data as unknown as ImportListItem[]
+}
+
+export async function getImport(id: string): Promise<ImportReport | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_import', { p_id: id })
+  return error ? null : (data as unknown as ImportReport)
 }

@@ -1,3 +1,4 @@
+import type { ImportKind, ImportSource } from '@/lib/import'
 import type { Basis, OpKind, RowKind } from '@/lib/analytics'
 import type { InvoiceDocument } from '@/lib/invoice-document'
 import type { ClientStatus, ClientType, ServiceCategory, ServiceUnit } from '@/lib/catalog'
@@ -396,7 +397,8 @@ export type OpenInvoice = {
   number: string
   currency: string
   issue_date: string
-  due_date: string
+  /** null: factura importada sin vencimiento en el origen. */
+  due_date: string | null
   total: string
   paid: string
   balance: string
@@ -411,7 +413,8 @@ export type PaymentListItem = {
   business_id: string
   client_id: string
   client_name: string
-  payment_date: string
+  /** null: cobro importado sin fecha en el origen (D-068). */
+  payment_date: string | null
   method_name: string | null
   reference: string | null
   currency: string
@@ -458,7 +461,7 @@ export type PaymentDetail = {
   decimals: number
   allocated: string
   unallocated: string
-  payment_date: string
+  payment_date: string | null
   method_id: string | null
   method_name: string | null
   reference: string | null
@@ -477,7 +480,7 @@ export type PaymentDetail = {
 export type InvoiceAllocation = {
   id: string
   payment_id: string
-  payment_date: string
+  payment_date: string | null
   method_name: string | null
   reference: string | null
   payment_currency: string
@@ -736,6 +739,8 @@ export type Analytics = {
   to: string | null
   /** Fecha de los saldos. */
   at: string
+  /** Cobros importados sin fecha: saldan su factura, pero no son caja de ningún período. */
+  undated: { currency: string; count: number; amount: string }[]
   metrics: PeriodMetrics
   compare?: PeriodMetrics
   series: SeriesPoint[]
@@ -878,5 +883,72 @@ export type PortalInvoice = {
   paid: string
   balance: string
   document: InvoiceDocument
-  payments: { date: string; amount: string }[]
+  payments: { date: string | null; amount: string }[]
+}
+
+// ───────────────────────── importación (Fase 10)
+
+export type ImportCounts = Partial<Record<ImportKind, Partial<Record<'imported' | 'skipped' | 'failed', number>>>>
+
+/** Lo que dice el origen (sin prefijo) frente a lo que quedó guardado (system_*). */
+export type ReconciliationRow = {
+  currency: string
+  invoices: number
+  system_invoices: number
+  total: string
+  system_total: string
+  balance: string
+  system_balance: string
+}
+
+export type ImportReport = {
+  /** null: vista previa, no se guardó nada. */
+  id: string | null
+  organization_id: string
+  business_id: string
+  source: ImportSource
+  label: string
+  status: 'applied' | 'reverted'
+  created_at: string
+  created_by: string | null
+  reverted_at: string | null
+  revert_reason: string | null
+  counts: ImportCounts
+  next_number: number | null
+  reconciliation: {
+    clients: (ReconciliationRow & { client: string; paid: string; system_paid: string })[]
+    months: (ReconciliationRow & { month: string })[]
+    totals: (ReconciliationRow & { status: 'issued' | 'draft'; paid: string; system_paid: string })[]
+    expenses: { currency: string; count: number; system_count: number; total: string; system_total: string }[]
+    differences: {
+      number: string | null
+      client: string
+      currency: string
+      total: string
+      system_total: string
+      balance: string
+      system_balance: string
+    }[]
+  }
+  issues_total: number
+  /** Las primeras 500, primero las que fallaron. */
+  issues: {
+    kind: ImportKind
+    row: number
+    ref: string | null
+    outcome: 'imported' | 'skipped' | 'failed' | 'reverted'
+    message: string | null
+    entity_id: string | null
+  }[]
+}
+
+export type ImportListItem = {
+  id: string
+  business_id: string
+  source: ImportSource
+  label: string
+  status: 'applied' | 'reverted'
+  created_at: string
+  counts: ImportCounts
+  differences: number
 }

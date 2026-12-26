@@ -39,7 +39,7 @@ export function PaymentActions({
             </a>
           </Button>
         )}
-        {payment.can.record_fee && (
+        {payment.can.record_fee && payment.payment_date && (
           <Button onClick={() => setOpen('fee')}>
             <Receipt /> Registrar comisión
           </Button>
@@ -67,7 +67,7 @@ export function PaymentActions({
 function AllocateDialog({
   payment,
   options,
-  invoices,
+  invoices: open,
   onClose,
 }: {
   payment: PaymentDetail
@@ -77,6 +77,8 @@ function AllocateDialog({
 }) {
   const [key] = useIdempotencyKey()
   const { run, pending, error } = useRun()
+  // Sin fecha no hay tasa que elegir: solo facturas en la misma moneda.
+  const invoices = payment.payment_date ? open : open.filter((i) => i.currency === payment.currency)
   const [drafts, setDrafts] = React.useState<AllocationDraft[]>(() => invoices.map((i) => emptyDraft(i.id)))
   const dp = payment.decimals
   const used = sumAmounts(
@@ -101,7 +103,7 @@ function AllocateDialog({
             drafts={drafts}
             onChange={setDrafts}
             currency={payment.currency}
-            date={payment.payment_date}
+            date={payment.payment_date ?? ''}
             available={payment.unallocated}
             currencies={options.currencies}
             rates={options.rates}
@@ -201,7 +203,7 @@ function FeeDialog({ payment, onClose }: { payment: PaymentDetail; onClose: () =
                   {
                     id: payment.id,
                     businessId: payment.business_id,
-                    date: payment.payment_date,
+                    date: payment.payment_date ?? '',
                     methodId: payment.method_id,
                   },
                   key,

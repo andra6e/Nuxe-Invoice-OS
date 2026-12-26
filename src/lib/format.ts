@@ -53,8 +53,8 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
  * Fecha de negocio (YYYY-MM-DD) sin conversión de zona: «2026-12-08» → «08 dic 2026».
  * Las fechas de negocio son días civiles y no deben desplazarse por la zona del navegador.
  */
-export function formatDate(isoDate: string | null | undefined) {
-  if (!isoDate) return '—'
+export function formatDate(isoDate: string | null | undefined, empty = '—') {
+  if (!isoDate) return empty
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate)
   if (!m) return '—'
   return `${m[3]} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`

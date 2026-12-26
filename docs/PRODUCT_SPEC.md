@@ -60,7 +60,7 @@ Sustituir Notion (y, tras el corte, la v1 `nuxe-facturas`) por una plataforma pa
 | `/settings/members` | Miembros | Invitar, roles por negocio, suspender | `members.manage` |
 | `/settings/currencies` | Monedas y tasas | Monedas activas, tasas por fecha, origen, sobrescrituras | `fx.read` / `fx.override` |
 | `/settings/audit` | Auditoría | Registro filtrable | `audit.read` |
-| `/settings/import` | Importación | Fase 10 | `import.run` |
+| `/settings/import` | Importación | Archivos CSV con asignación de columnas y plantillas, vista previa, comparación con el origen, historial y deshacer | `import.run` |
 
 ### Portal de clientes
 | Ruta | Pantalla |

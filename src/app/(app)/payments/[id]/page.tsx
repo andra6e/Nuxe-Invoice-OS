@@ -43,7 +43,7 @@ export default async function PaymentPage({
     ['Importe', money(payment.amount)],
     ['Aplicado', money(payment.allocated)],
     ['Sin asignar', money(payment.unallocated)],
-    ['Fecha del cobro', formatDate(payment.payment_date)],
+    ['Fecha del cobro', formatDate(payment.payment_date, 'Sin fecha en el origen')],
     ['Método', payment.method_name ?? 'Sin indicar'],
     ['Referencia', payment.reference ?? '—'],
     ['Registrado', formatDateTime(payment.created_at, org.timezone)],
@@ -70,7 +70,7 @@ export default async function PaymentPage({
             <Link href={`/clients/${payment.client_id}`} className="hover:text-fg hover:underline">
               {payment.client_name}
             </Link>
-            · <span className="num">{formatDate(payment.payment_date)}</span>
+            · <span className="num">{formatDate(payment.payment_date, 'Sin fecha')}</span>
           </p>
         </div>
         <PaymentActions payment={payment} options={options} invoices={invoices} openAllocate={asignar === '1'} />

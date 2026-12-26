@@ -77,7 +77,7 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
             <ul className="border-t border-border px-5 py-3 text-[13px]" aria-label="Pagos aplicados">
               {invoice.payments.map((p, n) => (
                 <li key={n} className="flex justify-between gap-3 py-1">
-                  <span className="num text-muted">{formatDate(p.date)}</span>
+                  <span className="num text-muted">{formatDate(p.date, 'Sin fecha')}</span>
                   <span className="num text-fg">{formatMoney(p.amount, doc.currency)}</span>
                 </li>
               ))}

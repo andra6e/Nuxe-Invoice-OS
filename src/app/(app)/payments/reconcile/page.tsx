@@ -93,7 +93,8 @@ export default async function ReconcilePage({ searchParams }: { searchParams: Se
                       <span className="sr-only">{business?.name}</span>
                     </p>
                     <p className="num mt-0.5 text-xs text-muted">
-                      Cobro del {formatDate(p.payment_date)} por {formatMoney(p.amount, p.currency)}
+                      Cobro {p.payment_date ? `del ${formatDate(p.payment_date)}` : 'sin fecha'} por{' '}
+                      {formatMoney(p.amount, p.currency)}
                       {p.reference ? ` · ${p.reference}` : ''}
                     </p>
                   </div>

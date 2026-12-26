@@ -64,3 +64,14 @@ npm run db:restore -- backups/<fecha>   # ensayo: la restaura en memoria y compa
 | Contraseñas filtradas: la comprobación de Supabase es de pago | Una cuenta | Mínimo de longitud y límites de intentos |
 | Sin segundo factor | Cuentas de propietario | Pendiente de decidir |
 | `style-src 'unsafe-inline'` | Un atacante que ya inyecte HTML podría cambiar estilos, no ejecutar código | D-062 |
+
+## 7. Corte: pasar de la v1 al sistema nuevo
+La v1 sigue en uso, así que los archivos se generan el mismo día del corte.
+
+1. Confirmar qué clientes son **agencias** y a qué cliente pertenecen las facturas que no lo tienen.
+2. Dejar de registrar en la v1 y en Notion. Hacer una copia (§3).
+3. Ejecutar las cinco consultas de `scripts/v1-export.sql` en el proyecto de la v1 (solo leen) y guardar cada resultado como CSV en `imports/`, que Git ignora.
+4. Opcional, para tener el detalle y los enlaces de Drive: exportar la base de facturas de Notion como «Markdown & CSV» **con subpáginas**, descomprimirla en `imports/` y ejecutar `node scripts/notion-lines.mjs imports/<carpeta> imports/facturas.csv imports`. Escribe `lineas-notion.csv` completo (Notion donde las líneas suman el total; la v1 en las demás): se importa **en lugar de** `lineas.csv`.
+5. En **Ajustes › Importar**, elegir el negocio y los archivos, y revisar «Origen frente a sistema». Importar solo cuando las diferencias estén explicadas.
+6. Si algo está mal, **Deshacer**, corregir el archivo y repetir.
+7. Registrar una tasa de cambio para las fechas de los gastos en HNL y EUR; sin ella quedan fuera de los totales en USD.

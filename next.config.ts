@@ -20,6 +20,8 @@ const chromium = ['./node_modules/@sparticuz/chromium/bin/**', './public/fonts/i
 export default {
   poweredByHeader: false,
   turbopack: { root: import.meta.dirname },
+  // Las importaciones se envían como filas ya leídas; Vercel corta en 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   outputFileTracingIncludes: {
     '/invoices/*/document': chromium,
     '/f/*/document': chromium,

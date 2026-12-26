@@ -39,6 +39,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Portal | `portal`, `portal/{payments,cuenta}`, `portal/invoices/[id]{,/document}`; panel en `clients/[id]` | `portal/*`, `clients/client-access`, `settings/invite-link`, `invoices/invoice-frame` | `portal.ts`, `actions/members.ts`, `session.ts` (`requirePortal`), `lib/portal.ts` | `client_users`, `invitations`; por `portal_*`: facturas y cobros | 8 |
 | Auditoría | `settings/audit` | `forms/url-filters` | `queries.ts`, `lib/audit.ts` | `audit_logs` | 9 |
 | Protección y PWA | `manifest.ts`, `global-error.tsx`, `public/{sw.js,offline.html}` | `shell/pwa-register`, `auth/private-data-cleaner` | `rate-limit.ts`, `client-ip.ts`, `lib/csp.ts`, `lib/supabase/cookies.ts` | `private.rate_limits` | 9 |
+| Importación | `settings/import`, `settings/import/[id]` | `import/{import-wizard,import-report,import-actions}` | `actions/imports.ts`, `queries.ts`, `lib/import.ts`; `scripts/{v1-export.sql,notion-lines.mjs}` | `import_batches`, `import_rows`; escribe en clientes, facturas, cobros y gastos | 10 |
 | Mantenimiento | — | — | `scripts/{backup,restore,clean-receipts,benchmark-db}.mjs` | todas (`export_data`) | 9 |
 | Compartido | — | `ui/*` (incluye `ui/metric`), `forms/*` (incluye `use-run`, `url-filters`) | `server/errors.ts`, `server/types.ts`, `lib/*` | — | 1–5 |
 
@@ -117,6 +118,10 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `getPortalPayments` | `src/server/portal.ts` | `public.portal_list_payments` | `portal.read_own` | — |
 | `getPortalInvoice` | `src/server/portal.ts` | `public.portal_invoice` | `portal.read_own` | — |
 | `listAuditLogs` | `src/server/queries.ts` | `public.list_audit_logs` | Owner, o `audit.read` por negocio | — |
+| `runImport` | `src/server/actions/imports.ts` | `public.run_import` | `import.run` | `import_batches`, `import_rows`, `clients`, `invoices`, `invoice_items`, `payments`, `payment_allocations`, `expenses`, `expense_disbursements`, `invoice_sequences` |
+| `revertImport` | `src/server/actions/imports.ts` | `public.revert_import` | `import.run` | las mismas |
+| `listImports` | `src/server/queries.ts` | `public.list_imports` | `import.run` | — |
+| `getImport` | `src/server/queries.ts` | `public.get_import` | `import.run` | — |
 | `allowRequest` | `src/server/rate-limit.ts` | `public.allow_request` | solo `service_role` | `private.rate_limits` |
 
 `public.export_data` la llaman solo los scripts de copia (`service_role`).
@@ -146,7 +151,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 
 - **Permisos:** `private.has_permission`, `has_org_permission`, `require_permission`, `require_org_permission`, `business_ids`, `org_ids`, `org_ids_with`, `owner_org_ids` (migración 2). Toda RPC y toda política RLS dependen de ellos: es el punto más sensible del sistema.
 - **Triggers:** `audit` → `audit_logs`, `touch` (`updated_at`), `on_auth_user_created` → `profiles`, `check_link` y `check_type` (agencias), `seed_services`, `seed_payment_methods` y `seed_expense_categories` (**alta de negocio → escribe en `services`, `payment_methods` y `expense_categories`**). `guard` en cobros, asignaciones, gastos y desembolsos impide borrar o editar fuera de las funciones; `check_totals` (diferidos) vuelven a comprobar que lo asignado o pagado no supere el total. `guard_expenses` impide desvincular de un negocio a un cliente con gastos.
-- **RLS:** activa en las 32 tablas de `public`, solo lectura. `invitations` no tiene política a propósito (D-033).
+- **RLS:** activa en las 35 tablas de `public`, solo lectura. `invitations` no tiene política a propósito (D-033).
 
 ## 5. Lógica financiera existente
 
@@ -156,6 +161,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 - **Cobros (migración 7):** `record_payment` / `allocate_payment` bloquean el cobro y las facturas en orden fijo, convierten con la tasa elegida (o crean la manual) y rechazan todo si algo excede. `void_payment` revierte y anula. Vista previa: `src/lib/payment-calc.ts` (enteros, sin coma flotante).
 - **Gastos (migración 8):** devengado por `expense_date`, caja por `payment_date` del desembolso; `private.expense_state` deriva el estado mostrado; `generate_recurring_expenses` crea `pending_review` sin desembolsos.
 - **Reportes (migración 10):** `private.money_ops` devuelve una fila por hecho (servicio, emisión, cobro, gasto, pago de gasto) con importe original, conversión y tasa usada. Toda cifra de reporte sale de ahí.
+- **Importación (migración 15):** `private.import_apply` procesa fila a fila; cada una entra entera o falla con su motivo. `private.import_reconcile` compara origen y sistema por cliente, mes y total.
 - **Paginación del documento:** `src/lib/paginate-document.ts`, la misma función en la vista previa y en Chromium.
 - Monedas y tasas (`set_exchange_rate`), precio sugerido de servicios y formato de importes en `src/lib/format.ts`.
 

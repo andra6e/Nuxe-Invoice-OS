@@ -24,6 +24,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   memberships: 'Miembro',
   business_members: 'Permisos de miembro',
   invitations: 'Invitación',
+  import_batches: 'Importación',
 }
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
@@ -110,6 +111,8 @@ const VALUE_LABEL: Record<string, string> = {
   company: 'Empresa',
   person: 'Persona',
   agency: 'Agencia',
+  applied: 'Aplicada',
+  reverted: 'Deshecha',
 }
 
 export type AuditChange = { field: string; old: string | null; new: string | null }

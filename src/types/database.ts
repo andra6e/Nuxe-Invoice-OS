@@ -734,6 +734,8 @@ export type Database = {
           expense_date: string
           id: string
           idempotency_key: string | null
+          import_batch_id: string | null
+          import_reverted_at: string | null
           notes: string | null
           organization_id: string
           receipt_path: string | null
@@ -763,6 +765,8 @@ export type Database = {
           expense_date: string
           id?: string
           idempotency_key?: string | null
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           notes?: string | null
           organization_id: string
           receipt_path?: string | null
@@ -791,6 +795,8 @@ export type Database = {
           expense_date?: string
           id?: string
           idempotency_key?: string | null
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           notes?: string | null
           organization_id?: string
           receipt_path?: string | null
@@ -842,6 +848,13 @@ export type Database = {
             referencedColumns: ['code']
           },
           {
+            foreignKeyName: 'expenses_import_fk'
+            columns: ['business_id', 'import_batch_id']
+            isOneToOne: false
+            referencedRelation: 'import_batches'
+            referencedColumns: ['business_id', 'id']
+          },
+          {
             foreignKeyName: 'expenses_organization_id_business_id_fkey'
             columns: ['organization_id', 'business_id']
             isOneToOne: false
@@ -854,6 +867,123 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'clients'
             referencedColumns: ['organization_id', 'id']
+          },
+        ]
+      }
+      import_batches: {
+        Row: {
+          business_id: string
+          counts: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string
+          organization_id: string
+          previous_next_number: number | null
+          reconciliation: NonNullable<Json>
+          revert_reason: string | null
+          reverted_at: string | null
+          reverted_by: string | null
+          source: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          counts?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label: string
+          organization_id: string
+          previous_next_number?: number | null
+          reconciliation?: NonNullable<Json>
+          revert_reason?: string | null
+          reverted_at?: string | null
+          reverted_by?: string | null
+          source: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          counts?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string
+          organization_id?: string
+          previous_next_number?: number | null
+          reconciliation?: NonNullable<Json>
+          revert_reason?: string | null
+          reverted_at?: string | null
+          reverted_by?: string | null
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'import_batches_organization_id_business_id_fkey'
+            columns: ['organization_id', 'business_id']
+            isOneToOne: false
+            referencedRelation: 'businesses'
+            referencedColumns: ['organization_id', 'id']
+          },
+        ]
+      }
+      import_rows: {
+        Row: {
+          batch_id: string
+          business_id: string
+          data: NonNullable<Json>
+          entity_id: string | null
+          external_id: string | null
+          id: string
+          kind: string
+          message: string | null
+          organization_id: string
+          original: NonNullable<Json>
+          outcome: string
+          row_number: number
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          business_id: string
+          data: NonNullable<Json>
+          entity_id?: string | null
+          external_id?: string | null
+          id?: string
+          kind: string
+          message?: string | null
+          organization_id: string
+          original: NonNullable<Json>
+          outcome: string
+          row_number: number
+          source: string
+        }
+        Update: {
+          batch_id?: string
+          business_id?: string
+          data?: NonNullable<Json>
+          entity_id?: string | null
+          external_id?: string | null
+          id?: string
+          kind?: string
+          message?: string | null
+          organization_id?: string
+          original?: NonNullable<Json>
+          outcome?: string
+          row_number?: number
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'import_rows_business_id_batch_id_fkey'
+            columns: ['business_id', 'batch_id']
+            isOneToOne: false
+            referencedRelation: 'import_batches'
+            referencedColumns: ['business_id', 'id']
           },
         ]
       }
@@ -1166,6 +1296,8 @@ export type Database = {
           discount_total: number
           due_date: string | null
           id: string
+          import_batch_id: string | null
+          import_reverted_at: string | null
           internal_notes: string | null
           invoice_discount: number
           invoice_number: string | null
@@ -1200,6 +1332,8 @@ export type Database = {
           discount_total?: number
           due_date?: string | null
           id?: string
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           internal_notes?: string | null
           invoice_discount?: number
           invoice_number?: string | null
@@ -1233,6 +1367,8 @@ export type Database = {
           discount_total?: number
           due_date?: string | null
           id?: string
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           internal_notes?: string | null
           invoice_discount?: number
           invoice_number?: string | null
@@ -1262,6 +1398,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'currencies'
             referencedColumns: ['code']
+          },
+          {
+            foreignKeyName: 'invoices_import_fk'
+            columns: ['business_id', 'import_batch_id']
+            isOneToOne: false
+            referencedRelation: 'import_batches'
+            referencedColumns: ['business_id', 'id']
           },
           {
             foreignKeyName: 'invoices_organization_id_business_id_fkey'
@@ -1516,10 +1659,12 @@ export type Database = {
           currency: string
           id: string
           idempotency_key: string | null
+          import_batch_id: string | null
+          import_reverted_at: string | null
           method_id: string | null
           notes: string | null
           organization_id: string
-          payment_date: string
+          payment_date: string | null
           receipt_path: string | null
           reference: string | null
           status: string
@@ -1538,10 +1683,12 @@ export type Database = {
           currency: string
           id?: string
           idempotency_key?: string | null
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           method_id?: string | null
           notes?: string | null
           organization_id: string
-          payment_date: string
+          payment_date?: string | null
           receipt_path?: string | null
           reference?: string | null
           status?: string
@@ -1559,10 +1706,12 @@ export type Database = {
           currency?: string
           id?: string
           idempotency_key?: string | null
+          import_batch_id?: string | null
+          import_reverted_at?: string | null
           method_id?: string | null
           notes?: string | null
           organization_id?: string
-          payment_date?: string
+          payment_date?: string | null
           receipt_path?: string | null
           reference?: string | null
           status?: string
@@ -1585,6 +1734,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'currencies'
             referencedColumns: ['code']
+          },
+          {
+            foreignKeyName: 'payments_import_fk'
+            columns: ['business_id', 'import_batch_id']
+            isOneToOne: false
+            referencedRelation: 'import_batches'
+            referencedColumns: ['business_id', 'id']
           },
           {
             foreignKeyName: 'payments_organization_id_business_id_fkey'
@@ -2061,6 +2217,7 @@ export type Database = {
       get_expense: { Args: { p_id: string }; Returns: Json }
       get_expense_options: { Args: { p_business: string }; Returns: Json }
       get_fx_report: { Args: { p: Json }; Returns: Json }
+      get_import: { Args: { p_id: string }; Returns: Json }
       get_invoice: { Args: { p_id: string }; Returns: Json }
       get_invoice_balance: { Args: { p_id: string }; Returns: Json }
       get_invoice_options: { Args: { p_business: string }; Returns: Json }
@@ -2075,6 +2232,7 @@ export type Database = {
       list_clients: { Args: { p: Json }; Returns: Json }
       list_deliverables: { Args: { p: Json }; Returns: Json }
       list_expenses: { Args: { p: Json }; Returns: Json }
+      list_imports: { Args: { p_org: string }; Returns: Json }
       list_invoices: { Args: { p: Json }; Returns: Json }
       list_members: { Args: { p_org: string }; Returns: Json }
       list_open_invoices: { Args: { p: Json }; Returns: Json }
@@ -2094,8 +2252,10 @@ export type Database = {
       record_expense_disbursement: { Args: { p: Json }; Returns: Json }
       record_payment: { Args: { p: Json }; Returns: Json }
       reverse_allocation: { Args: { p: Json }; Returns: Json }
+      revert_import: { Args: { p: Json }; Returns: Json }
       revoke_invitation: { Args: { p_id: string }; Returns: Json }
       revoke_public_link: { Args: { p_id: string }; Returns: Json }
+      run_import: { Args: { p: Json }; Returns: Json }
       save_business: { Args: { p: Json }; Returns: Json }
       save_client: { Args: { p: Json }; Returns: Json }
       save_client_billing: { Args: { p: Json }; Returns: Json }

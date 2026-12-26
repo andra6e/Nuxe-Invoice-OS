@@ -39,7 +39,7 @@ export default async function PortalPaymentsPage({ searchParams }: { searchParam
                   className="flex items-center gap-4 px-5 py-3.5 text-[13px] hover:bg-surface-2/50"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="num block font-medium text-fg">{formatDate(p.date)}</span>
+                    <span className="num block font-medium text-fg">{formatDate(p.date, 'Sin fecha')}</span>
                     <span className="mt-0.5 block truncate text-xs text-subtle">
                       Factura <span className="num">{p.invoice_number}</span> · {p.business}
                     </span>

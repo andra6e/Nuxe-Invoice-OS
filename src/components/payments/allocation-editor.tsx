@@ -168,8 +168,8 @@ export function AllocationEditor({
                       {cross && <Badge tone="violet">{inv.currency}</Badge>}
                     </span>
                     <span className="num block text-xs text-muted">
-                      Vence {formatDate(inv.due_date)} · Saldo {formatMoney(inv.balance, inv.currency)} de{' '}
-                      {formatMoney(inv.total, inv.currency)}
+                      {inv.due_date ? `Vence ${formatDate(inv.due_date)}` : 'Sin vencimiento'} · Saldo{' '}
+                      {formatMoney(inv.balance, inv.currency)} de {formatMoney(inv.total, inv.currency)}
                     </span>
                   </span>
                 </label>

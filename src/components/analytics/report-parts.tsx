@@ -77,13 +77,15 @@ export function ReportHeader({
   )
 }
 
-/** Operaciones fuera de los totales por falta de tasa, y facturas sin período de servicio. */
+/** Operaciones fuera de los totales por falta de tasa o de fecha, y facturas sin período de servicio. */
 export function ReportNotices({
   metrics,
+  undated,
   basis,
   currency,
 }: {
   metrics: PeriodMetrics
+  undated: Analytics['undated']
   basis: Basis
   currency: string
 }) {
@@ -94,6 +96,13 @@ export function ReportNotices({
         <Notice action={{ href: '/settings/currencies', label: 'Registrar tasa' }}>
           {missing === 1 ? '1 operación no tiene' : `${missing} operaciones no tienen`} tasa a {currency} en su fecha y
           {missing === 1 ? ' quedó' : ' quedaron'} fuera de los totales.
+        </Notice>
+      )}
+      {basis === 'caja' && undated.length > 0 && (
+        <Notice action={{ href: '/payments', label: 'Ver cobros' }}>
+          Hay cobros importados sin fecha (
+          {undated.map((u) => `${u.count} por ${formatMoney(u.amount, u.currency)}`).join(', ')}
+          ): saldan sus facturas, pero no se sabe en qué período entró el dinero y no cuentan en la caja.
         </Notice>
       )}
       {basis === 'servicio' && metrics.no_period > 0 && (
