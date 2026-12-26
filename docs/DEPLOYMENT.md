@@ -15,6 +15,7 @@ Para quien pone el sistema en producción. **Publicado el 2026-12-26** en `https
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Todos | Públicas |
 | `SUPABASE_SECRET_KEY` | Production (y Preview solo si usa otra base) | Marcar como *Sensitive*. Nunca con `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Production | `https://<dominio>`, sin barra final |
+| `CRON_SECRET` | Production | *Sensitive*, al azar. Vercel lo envía en la tarea diaria de tasas (`vercel.json`). Sin ella la ruta responde 401 |
 | `IOS_APP_ID` | Production | Solo con la app iOS ([`IOS.md`](IOS.md) §4) |
 
 Publicar una versión nueva: `npx vercel deploy --prod` desde la raíz, con sesión iniciada (`npx vercel login`) y el proyecto enlazado en `.vercel/`. No hay repositorio conectado: un `git push` no publica nada. `.vercelignore` es una lista cerrada; comprobar qué se sube con `npx vercel deploy --prod --dry`. **No usar `vercel link` ni `vercel env pull` sin copia:** pueden sobrescribir `.env.local`.

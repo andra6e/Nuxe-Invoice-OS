@@ -9,6 +9,7 @@ import type {
   ClientDetail,
   ClientPage,
   Currency,
+  Debtor,
   DeliverablePage,
   ExchangeRate,
   ExpenseCategoryRow,
@@ -16,6 +17,7 @@ import type {
   ExpenseOptions,
   ExpensePage,
   FxReport,
+  Generated,
   ImportListItem,
   ImportReport,
   InvoiceDetail,
@@ -421,6 +423,22 @@ export async function getAnalytics(args: Record<string, unknown>, sections: Anal
   return data as unknown as Analytics
 }
 
+/** Emitido y borradores del período de servicio, por cliente. Usa los mismos argumentos que getAnalytics. */
+export async function getGenerated(args: Record<string, unknown>): Promise<Generated> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_generated', { p: args as never })
+  if (error) throw new Error(`No se pudo cargar lo generado: ${error.message}`)
+  return data as unknown as Generated
+}
+
+/** Quién debe, de más a menos, con sus facturas pendientes. */
+export async function getDebtors(args: Record<string, unknown>): Promise<Debtor[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_debtors', { p: args as never })
+  if (error) throw new Error(`No se pudieron cargar los saldos: ${error.message}`)
+  return data as unknown as Debtor[]
+}
+
 /** Operaciones que componen una cifra. null si no tiene permiso. */
 export async function getReportRows(args: Record<string, unknown>): Promise<ReportRows | null> {
   const supabase = await createClient()
@@ -430,47 +448,6 @@ export async function getReportRows(args: Record<string, unknown>): Promise<Repo
     throw new Error(`No se pudo cargar el detalle: ${error.message}`)
   }
   return data as unknown as ReportRows
-}
-
-// ───────────────────────── puesta en marcha (Resumen)
-
-export type SetupStep = { label: string; detail: string; href: string; done: boolean }
-
-export async function getSetupSteps(
-  orgId: string,
-  businesses: { payment_instructions: unknown[] }[],
-): Promise<SetupStep[]> {
-  const supabase = await createClient()
-  const [rates, members] = await Promise.all([
-    supabase.from('exchange_rates').select('id', { count: 'exact', head: true }).eq('organization_id', orgId),
-    supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organization_id', orgId),
-  ])
-  return [
-    {
-      label: 'Crear los negocios',
-      detail: 'Prefijo, moneda y plazo de pago',
-      href: '/businesses',
-      done: businesses.length > 0,
-    },
-    {
-      label: 'Agregar métodos de pago',
-      detail: 'Cuentas que verán tus clientes en la factura',
-      href: '/businesses',
-      done: businesses.some((b) => b.payment_instructions.length > 0),
-    },
-    {
-      label: 'Registrar la tasa USD → HNL',
-      detail: 'Para convertir lo que se cobre en lempiras',
-      href: '/settings/currencies',
-      done: (rates.count ?? 0) > 0,
-    },
-    {
-      label: 'Invitar al equipo',
-      detail: 'Finanzas o Equipo, por negocio',
-      href: '/settings/members',
-      done: (members.count ?? 0) > 1,
-    },
-  ]
 }
 
 // ───────────────────────── auditoría (Fase 9)

@@ -65,7 +65,11 @@ await db.exec(sql)
 const diff = await db.query(
   `with c as (select key, (select jsonb_agg(x order by x::text collate "C") from jsonb_array_elements(value) x) as v
               from jsonb_each($1::jsonb->'tables')),
-        r as (select key, (select jsonb_agg(x order by x::text collate "C") from jsonb_array_elements(value) x) as v
+        -- Sin las columnas que añadió una migración posterior a la copia.
+        r as (select key, (select jsonb_agg(y order by y::text collate "C")
+                           from (select x - array(select k from jsonb_object_keys(x) k
+                                                  where not coalesce($1::jsonb->'tables'->key->0 ? k, true)) as y
+                                 from jsonb_array_elements(value) x) z) as v
               from jsonb_each(public.export_data()->'tables'))
    select coalesce(c.key, r.key) as t, jsonb_array_length(c.v) as copia, jsonb_array_length(r.v) as restaurada
    from c full join r on c.key = r.key where c.v is distinct from r.v or c.key is null or r.key is null`,

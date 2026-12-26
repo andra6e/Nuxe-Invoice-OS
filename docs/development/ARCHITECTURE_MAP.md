@@ -110,6 +110,10 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `saveClientBilling` | `src/server/actions/clients.ts` | `public.save_client_billing` | `clients.write` | `business_clients` |
 | `getFxReport` | `src/server/queries.ts` | `public.get_fx_report` | `analytics.read` | — |
 | `getAnalytics` | `src/server/queries.ts` | `public.get_analytics` | `analytics.read` | — |
+| `getGenerated` | `src/server/queries.ts` | `public.get_generated` | `analytics.read` | — |
+| `getDebtors` | `src/server/queries.ts` | `public.get_debtors` | `analytics.read` | — |
+| `GET` | `src/app/api/cron/rates/route.ts` | `public.rate_sync_plan` | solo `service_role` | — |
+| `GET` | `src/app/api/cron/rates/route.ts` | `public.sync_exchange_rates` | solo `service_role` | `exchange_rates` |
 | `getReportRows` | `src/server/queries.ts` | `public.get_report_rows` | `analytics.read` (+ `analytics.export` al exportar) | — |
 | `previewRateImpact` | `src/server/actions/currencies.ts` | `public.preview_rate_impact` | `fx.override` | — |
 | `getClientAccess` | `src/server/queries.ts` | `public.list_client_access` | `members.manage` | — |
@@ -138,7 +142,6 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `src/server/queries.ts` · `getBillingSettings` | `tax_rates`, `invoice_sequences` |
 | `src/app/portal/invoices/[id]/document/route.ts` · `GET` (clave secreta, después de `portal_invoice`) | `invoices` (ids para ubicar el archivo) |
 | `src/server/invoice-files.ts` · `invoiceFile` (clave secreta) | `document_versions`, Storage `documents` |
-| `src/server/queries.ts` · `getSetupSteps` | `exchange_rates`, `memberships` |
 | `src/server/queries.ts` · `getPaymentMethods` | `payment_methods` |
 | `src/server/queries.ts` · `listVendors` | `vendors` |
 | `src/server/queries.ts` · `getExpenseCategories` | `expense_categories` |
@@ -183,7 +186,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | # | Hallazgo | Gravedad | Acción propuesta |
 |---|---|---|---|
 | H-1 | `normalize()` idéntico en `services-manager.tsx` y `command-palette.tsx` | Baja | Moverlo a `src/lib/utils.ts` en la próxima fase que toque esos archivos. |
-| H-2 | `overview/page.tsx` consultaba Supabase directamente | — | Resuelto en la Fase 7: `getSetupSteps` está en `queries.ts`. |
+| H-2 | `overview/page.tsx` consultaba Supabase directamente | — | Resuelto en la Fase 7; `getSetupSteps` se eliminó después (D-078). |
 | H-3 | D-026 y `ARCHITECTURE.md` §4 describen `src/modules/<dominio>`, que no existe; el código usa `src/server` y `src/components/<dominio>` | Media | Sigue abierto: adoptar la estructura real (actualizar D-026) o crear `src/modules`. La Fase 3 siguió la estructura real. |
 | H-6 | `docs/ARCHITECTURE.md` §9 preveía guardar estáticos en el service worker | — | Resuelto en la Fase 9: solo la página sin conexión (D-063). |
 | H-4 | `agency-links.tsx`, `services-manager.tsx` y `members-manager.tsx` son los componentes con más dependencias | Baja | Vigilar; dividir si crecen. |

@@ -2039,6 +2039,7 @@ export type Database = {
           default_price: number | null
           description: string | null
           id: string
+          is_default: boolean
           name: string
           organization_id: string
           sort_order: number
@@ -2056,6 +2057,7 @@ export type Database = {
           default_price?: number | null
           description?: string | null
           id?: string
+          is_default?: boolean
           name: string
           organization_id: string
           sort_order?: number
@@ -2072,6 +2074,7 @@ export type Database = {
           default_price?: number | null
           description?: string | null
           id?: string
+          is_default?: boolean
           name?: string
           organization_id?: string
           sort_order?: number
@@ -2216,7 +2219,9 @@ export type Database = {
       get_client_billing: { Args: { p_client: string }; Returns: Json }
       get_expense: { Args: { p_id: string }; Returns: Json }
       get_expense_options: { Args: { p_business: string }; Returns: Json }
+      get_debtors: { Args: { p: Json }; Returns: Json }
       get_fx_report: { Args: { p: Json }; Returns: Json }
+      get_generated: { Args: { p: Json }; Returns: Json }
       get_import: { Args: { p_id: string }; Returns: Json }
       get_invoice: { Args: { p_id: string }; Returns: Json }
       get_invoice_balance: { Args: { p_id: string }; Returns: Json }
@@ -2268,7 +2273,9 @@ export type Database = {
       save_vendor: { Args: { p: Json }; Returns: Json }
       set_agency_link: { Args: { p: Json }; Returns: Json }
       set_client_access: { Args: { p: Json }; Returns: Json }
+      rate_sync_plan: { Args: never; Returns: Json }
       set_exchange_rate: { Args: { p: Json }; Returns: Json }
+      sync_exchange_rates: { Args: { p: Json }; Returns: Json }
       set_invoice_sequence: { Args: { p: Json }; Returns: Json }
       update_expense: { Args: { p: Json }; Returns: Json }
       update_member_access: { Args: { p: Json }; Returns: Json }

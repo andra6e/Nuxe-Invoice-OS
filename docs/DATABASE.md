@@ -17,6 +17,7 @@ Migraciones en `supabase/migrations/`, aplicadas en staging (`jlqctjraeqcwgmxfrt
 - Migración `20261226000011_analytics.sql` (Fase 7): solo funciones, sin tablas. `private.open_items` (saldos a una fecha y su antigüedad), `private.line_ops` (líneas con su parte del total), `private.period_metrics`, `private.pct`, `get_analytics` y `get_report_rows`.
 - Migraciones `20261226000013_hardening.sql` y `20261226000014_backup.sql` (Fase 9): solo funciones, sin tablas. `allow_request` (límites, solo `service_role`), `list_audit_logs` (registro filtrable; sin repetir datos bancarios), `export_data` (copia completa, solo `service_role`).
 - Migración `20261226000015_import.sql` (Fase 10): `import_batches`, `import_rows`, columnas de importación en facturas, cobros y gastos, y 16 funciones anteriores que ahora admiten fechas ausentes y ocultan lo deshecho.
+- Migración `20261226000016_generated_rates.sql` (D-074 a D-076): columna `services.is_default` (uno por negocio); `get_generated`, `get_debtors`; `rate_sync_plan` y `sync_exchange_rates`, solo `service_role`; `private.line_ops` atribuye al servicio principal las líneas sin servicio.
 - `exchange_rates.source` es `manual` o `provider:<nombre>`. Corregir una tasa crea una fila nueva con `overrides_id` que apunta a la anterior.
 - `audit_logs.id` es `bigint identity`. Las acciones posibles son `insert`, `update`, `delete`, `void`, `reverse`, `accept` y `revoke`.
 

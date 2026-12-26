@@ -37,11 +37,11 @@ export function ReportHeader({
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] text-fg">
+          <p className="text-[13px] text-muted">
             {p.business ? p.business.name : 'Todos los negocios'} · {rangeText(p.period)}
-            {basis && ` · ${BASIS[basis].by}`}
           </p>
-          <p className="text-xs text-muted">
+          {/* En papel no hay filtros a la vista: ahí la base y la conversión van escritas. */}
+          <p className="hidden text-xs text-muted print:block">
             {basis && `${BASIS[basis].hint} `}
             {convertedLabel(p.currency)}.
           </p>
@@ -177,7 +177,7 @@ export function Delta({
 export function ComparedWith({ params: p, a }: { params: ReportParams; a: Analytics }) {
   const prev = a.compare?.[p.basis]
   if (!p.compare || !prev || prev.income_count + prev.expense_count === 0) return null
-  return <p className="text-xs text-subtle">Comparado con {rangeText(p.compare)}.</p>
+  return <p className="hidden text-xs text-subtle print:block">Comparado con {rangeText(p.compare)}.</p>
 }
 
 /** Las cuatro cifras de la base elegida, con su comparación. null = sin operaciones (distinto de cero). */

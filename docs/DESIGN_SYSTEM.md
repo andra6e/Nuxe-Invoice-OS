@@ -53,6 +53,10 @@ El tema «Sistema» sigue `prefers-color-scheme` solo con CSS, sin parpadeo. La 
 ### 2.3 Paleta de categorías (donut de gastos)
 Orden fijo: `--expense`, `--violet`, `--blue`, `#D4709B` (rosa apagado), `#8FA35A` (oliva), `#6C7A89` («Otros»). Como máximo 6 segmentos y el resto se agrupa en «Otros». El color de una categoría se mantiene estable entre períodos.
 
+**Clientes (`--cat-1` … `--cat-7`):** un color por cliente en orden fijo, validado entre vecinos (visión normal y daltonismo) sobre las dos superficies. Más de siete clientes: seis y «Otros» en neutro. El nombre siempre va escrito junto a su parte; el color nunca es la única pista.
+
+**Cristal (`.glass`, `--glass*`):** solo para menús desplegados. Translúcido con desenfoque, brillo arriba y borde de luz; opaco con «reducir transparencia» o «más contraste» (D-077).
+
 ### 2.4 Tipografía
 - **Geist Sans** para la interfaz y **Geist Mono** para identificadores (números de factura y referencias). Se cargan con `next/font`, con subconjunto latino y `display: swap`.
 - Cifras con `font-variant-numeric: tabular-nums`.

@@ -159,6 +159,11 @@ export function ServicesManager({
                 <tr key={s.id} className="border-b border-border last:border-0">
                   <td className="px-5 py-3">
                     <span className={cn('font-medium', s.active ? 'text-fg' : 'text-muted')}>{s.name}</span>
+                    {s.is_default && (
+                      <Badge tone="accent" className="ml-2">
+                        Principal
+                      </Badge>
+                    )}
                     {!s.active && <Badge className="ml-2">Inactivo</Badge>}
                     {s.description && <p className="mt-0.5 line-clamp-2 text-xs text-subtle">{s.description}</p>}
                     <p className="mt-0.5 text-xs text-subtle sm:hidden">
@@ -249,6 +254,7 @@ function ServiceDialog({
         currency: service.currency ?? baseCurrency,
         description: service.description ?? '',
         active: service.active,
+        is_default: service.is_default,
       }
     : {
         name: '',
@@ -258,6 +264,7 @@ function ServiceDialog({
         currency: baseCurrency,
         description: '',
         active: true,
+        is_default: false,
       }
   const form = useForm<ServiceInput>({ resolver: zodResolver(serviceSchema) as never, defaultValues: defaults })
   const { onSubmit, pending, formError } = useActionForm(
@@ -336,6 +343,10 @@ function ServiceDialog({
           <label className="flex cursor-pointer items-center gap-2 text-[13px] text-fg">
             <input type="checkbox" {...form.register('active')} className="size-4 accent-[var(--accent)]" />
             Activo (se ofrece al crear facturas)
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-fg">
+            <input type="checkbox" {...form.register('is_default')} className="size-4 accent-[var(--accent)]" />
+            Principal (cuenta las líneas sin servicio)
           </label>
           <DialogFooter>
             <Button type="submit" variant="primary" loading={pending}>

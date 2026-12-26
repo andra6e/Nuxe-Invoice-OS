@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { BASIS } from '@/lib/analytics'
+import { SERVICE_UNIT_LABEL } from '@/lib/catalog'
 import { monthLabel } from '@/lib/chart'
 import { formatMoney } from '@/lib/format'
 import { getAnalytics } from '@/server/queries'
@@ -112,11 +113,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       )}
 
       <Panel>
-        <PanelHeader
-          icon={<Contact />}
-          title="Clientes y agencias"
-          description={`Resultado estimado: ${t.income.toLowerCase()} menos los gastos asignados al cliente. Los gastos generales no se reparten.`}
-        />
+        <PanelHeader icon={<Contact />} title="Clientes y agencias" description="Los gastos generales no se reparten" />
         <Table
           empty="Sin clientes con operaciones en este período"
           head={[
@@ -176,13 +173,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Panel>
 
         <Panel>
-          <PanelHeader
-            icon={<Package />}
-            title="Servicios"
-            description={
-              basis === 'caja' ? 'Un cobro no se reparte entre servicios' : `Cantidad e importe facturado · ${t.by}`
-            }
-          />
+          <PanelHeader icon={<Package />} title="Servicios" />
           {basis === 'caja' ? (
             <p className="border-t border-border px-5 py-6 text-center text-[13px] text-muted">
               Cambia la base a Servicio o Emisión para ver los servicios vendidos.
@@ -197,7 +188,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                 share: s.share,
                 cells: [
                   s.name,
-                  `${Number(s.quantity).toLocaleString('en-US')}${s.unit ? ` ${s.unit}` : ''}`,
+                  `${Number(s.quantity).toLocaleString('en-US')}${s.unit ? ` ${SERVICE_UNIT_LABEL[s.unit].toLowerCase()}` : ''}`,
                   money(s.amount),
                   s.share === null ? '—' : `${s.share} %`,
                 ],

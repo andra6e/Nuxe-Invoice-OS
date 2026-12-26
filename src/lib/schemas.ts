@@ -213,6 +213,7 @@ export const serviceSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/, 'Elige una moneda'),
   description: optionalText(2000),
   active: z.boolean(),
+  is_default: z.boolean(),
 })
 
 export type ClientInput = z.input<typeof clientSchema>

@@ -35,6 +35,7 @@ const service = {
   currency: 'USD',
   description: '',
   active: true,
+  is_default: false,
 }
 
 const business = {

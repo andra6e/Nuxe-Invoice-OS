@@ -16,7 +16,7 @@ export function DropdownContent({ className, align = 'end', ...props }: React.Co
         align={align}
         sideOffset={6}
         className={cn(
-          'z-50 min-w-48 rounded-xl border border-border bg-surface-3 p-1 text-[13px] text-fg shadow-pop data-[state=open]:animate-[pop-in_140ms_var(--ease-out)]',
+          'glass z-50 min-w-48 rounded-[14px] p-1.5 text-[13px] text-fg data-[state=open]:animate-[pop-in_140ms_var(--ease-out)]',
           className,
         )}
         {...props}
@@ -29,7 +29,7 @@ export function DropdownItem({ className, ...props }: React.ComponentProps<typeo
   return (
     <M.Item
       className={cn(
-        'flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 [&_svg]:size-4 [&_svg]:text-muted',
+        'flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-[var(--glass-hover)] [&_svg]:size-4 [&_svg]:text-muted',
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ export function DropdownRadioItem({ className, children, ...props }: React.Compo
   return (
     <M.RadioItem
       className={cn(
-        'flex cursor-default select-none items-center gap-2 rounded-lg py-1.5 pr-2.5 pl-8 outline-none data-[highlighted]:bg-surface-2 relative',
+        'flex cursor-default select-none items-center gap-2 rounded-lg py-1.5 pr-2.5 pl-8 outline-none data-[highlighted]:bg-[var(--glass-hover)] relative',
         className,
       )}
       {...props}
@@ -66,5 +66,5 @@ export function DropdownLabel({ className, ...props }: React.ComponentProps<type
 }
 
 export function DropdownSeparator() {
-  return <M.Separator className="my-1 h-px bg-border" />
+  return <M.Separator className="my-1 h-px bg-[var(--glass-edge)] opacity-60" />
 }

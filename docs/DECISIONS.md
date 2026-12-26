@@ -342,3 +342,24 @@ El plan gratuito de Supabase admite dos proyectos y el otro es la v1, que sigue 
 El Owner pidió ignorar las 8 facturas que no coinciden entre la v1 y Notion y las 5 sin cliente. Se excluyen con sus cobros, en vez de cargarlas con un valor dudoso: añadirlas después es una importación más; corregirlas ya emitidas obligaría a anularlas.
 - **Efecto:** hasta añadirlas, los totales quedan por debajo de los del origen en ese importe.
 - La numeración se fijó en 177. La importación proponía 176, un número ya usado por una de las excluidas.
+
+## D-074 · «Generado»: emitido más borradores, por cliente · Adoptada (2026-12-26, pedido del Owner)
+El Owner quiere ver en el Resumen cuánto ha generado en el mes y con qué clientes, como en su Notion, donde cuentan también las facturas en borrador. Los borradores no son ingresos (FINANCIAL_RULES §5), así que se añade una cifra con nombre propio en vez de cambiar «Ingresos».
+- `get_generated` = lo mismo que «Ingresos» por período de servicio + los borradores de ese período. La tarjeta siempre dice cuánto está en borrador. Usa el período de servicio aunque el reporte esté en Emisión o Caja.
+- Un borrador se convierte con la tasa de su fecha de emisión prevista, o la de hoy si es futura.
+
+## D-075 · Tasas automáticas diarias · Adoptada (2026-12-26, pedido del Owner; sustituye la parte «solo manuales» de D-054)
+Una tarea diaria de Vercel (`/api/cron/rates`, 12:00 UTC) pide las tasas de mercado a currency-api (datos públicos, sin clave, con lempira e historial por fecha) y guarda la de hoy y las de las fechas con operaciones que no tengan ninguna en los siete días anteriores.
+- **No se inventa nada:** cada tasa lleva su fecha, su origen (`provider:currency-api`) y cuándo se pidió. Si el proveedor no responde o devuelve otra fecha, no se guarda.
+- **Una tasa manual de ese día manda** y nunca se sustituye. Una automática que se aleje más de un 25 % de otra cercana se descarta y queda en los registros del servidor.
+- Al proveedor solo se le envía una fecha. Son tasas de mercado, no las de un banco: la diferencia con la tasa de venta de un banco local suele ser pequeña, pero existe.
+- Las funciones solo las ejecuta `service_role` y la ruta exige `CRON_SECRET`.
+
+## D-076 · Servicio principal del negocio · Adoptada (2026-12-26, pedido del Owner)
+Las líneas importadas no traían servicio y la Analítica las mostraba como «Sin servicio del catálogo». Un servicio por negocio se puede marcar como **principal**: los reportes cuentan en él las líneas sin servicio. Las facturas emitidas no se modifican; desmarcarlo lo deshace.
+
+## D-077 · Menús de cristal con el `<select>` del navegador · Adoptada (2026-12-26, pedido del Owner)
+La lista desplegada salía en blanco con texto claro en Windows. Se personaliza con CSS (`appearance: base-select` y `::picker(select)`) en vez de sustituir el control por uno propio: se conservan valor, formularios, teclado, lectores de pantalla y uso dentro de diálogos. Un navegador sin esa función muestra su lista normal con los colores del tema. Con «reducir transparencia» o «más contraste», el menú es opaco.
+
+## D-078 · Menos texto en los reportes · Adoptada (2026-12-26, pedido del Owner)
+Se quita «Puesta en marcha» del Resumen y, en pantalla, la explicación de la base y la nota de conversión: el selector Servicio · Emisión · Caja y el de moneda ya lo dicen. **Siguen en papel y PDF**, donde no hay selectores. Los avisos de operaciones sin tasa no se tocan.

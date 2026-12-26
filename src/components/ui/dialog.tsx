@@ -16,6 +16,7 @@ export function DialogContent({
   children,
   ...props
 }: React.ComponentProps<typeof D.Content> & { title: React.ReactNode; description?: React.ReactNode }) {
+  useEscapeClosesListFirst()
   return (
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-50 bg-black/55 data-[state=open]:animate-[dlg-fade_160ms_ease-out] data-[state=closed]:animate-[dlg-fade_120ms_ease-in_reverse]" />
@@ -49,6 +50,21 @@ export function DialogContent({
       </D.Content>
     </D.Portal>
   )
+}
+
+/**
+ * Con una lista desplegada, Escape cierra la lista y no el diálogo. Radix escucha en `document` y anularía la tecla:
+ * aquí no le llega, y el navegador cierra la lista como siempre.
+ */
+function useEscapeClosesListFirst() {
+  React.useEffect(() => {
+    if (!CSS.supports('selector(select:open)')) return
+    const stop = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && document.querySelector('select:open')) e.stopPropagation()
+    }
+    window.addEventListener('keydown', stop, true)
+    return () => window.removeEventListener('keydown', stop, true)
+  }, [])
 }
 
 export function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {

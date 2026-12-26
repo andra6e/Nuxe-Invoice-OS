@@ -18,6 +18,9 @@ import { exchangeRateSchema, type ExchangeRateInput } from '@/lib/schemas'
 import { previewRateImpact, setExchangeRate } from '@/server/actions/currencies'
 import type { Currency, ExchangeRate } from '@/server/types'
 
+/** Filas del historial antes de «Ver más»: con tres tasas al día, la lista completa es larga. */
+const HISTORY = 12
+
 type DialogState = { mode: 'new' } | { mode: 'override'; rate: ExchangeRate }
 
 export function RatesManager({
@@ -38,6 +41,7 @@ export function RatesManager({
   canOverride: boolean
 }) {
   const [dialog, setDialog] = React.useState<DialogState | null>(null)
+  const [all, setAll] = React.useState(false)
   const overridden = React.useMemo(() => new Set(rates.map((r) => r.overrides_id).filter(Boolean)), [rates])
 
   // Tasa vigente por par: la de fecha más reciente que nadie sobrescribió.
@@ -75,7 +79,7 @@ export function RatesManager({
         <Panel>
           <PanelHeader
             title="Tasas vigentes"
-            description="La más reciente de cada par. Cada operación usa la que estaba vigente en su fecha."
+            description="Se actualizan solas cada día"
             actions={
               <>
                 {canReport && (
@@ -94,7 +98,7 @@ export function RatesManager({
           {current.length === 0 ? (
             <EmptyState
               title="Sin tasas registradas"
-              description="Registra la tasa USD → HNL para que lo cobrado en lempiras se convierta en los reportes. No se inventa ninguna tasa."
+              description="Llegan solas en la próxima actualización diaria. También puedes registrar una a mano."
               className="border-t border-border"
             />
           ) : (
@@ -113,8 +117,7 @@ export function RatesManager({
                     </p>
                   )}
                   <p className="mt-0.5 text-xs text-subtle">
-                    Desde {formatDate(r.effective_date)} ·{' '}
-                    {r.source === 'manual' ? 'manual' : r.source.replace('provider:', '')}
+                    Desde {formatDate(r.effective_date)} · {r.source === 'manual' ? 'manual' : 'automática'}
                   </p>
                 </li>
               ))}
@@ -127,7 +130,7 @@ export function RatesManager({
         <PanelHeader
           icon={<History />}
           title="Historial"
-          description="Las tasas nunca se editan: corregir una crea otra que la sustituye"
+          description="Mercado por fecha. Una tasa manual siempre manda sobre la automática de ese día"
         />
         {rates.length === 0 ? (
           <p className="border-t border-border px-5 py-8 text-center text-[13px] text-muted">Aún no hay historial.</p>
@@ -157,7 +160,7 @@ export function RatesManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {rates.map((r) => {
+                {(all ? rates : rates.slice(0, HISTORY)).map((r) => {
                   const replaced = overridden.has(r.id)
                   return (
                     <tr key={r.id} className={replaced ? 'text-subtle' : 'text-fg'}>
@@ -175,7 +178,7 @@ export function RatesManager({
                         ) : r.overrides_id ? (
                           <Badge tone="warning">Corrección</Badge>
                         ) : (
-                          <Badge>Registrada</Badge>
+                          <Badge>{r.source === 'manual' ? 'Manual' : 'Automática'}</Badge>
                         )}
                       </td>
                       <td className="px-5 py-2.5 text-right">
@@ -190,6 +193,13 @@ export function RatesManager({
                 })}
               </tbody>
             </table>
+            {!all && rates.length > HISTORY && (
+              <div className="border-t border-border px-5 py-3 text-center">
+                <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+                  Ver más
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Panel>

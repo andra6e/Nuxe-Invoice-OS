@@ -35,6 +35,21 @@
   /* Series de gráficos: mismos tonos que --accent y --expense, en el paso que valida contra la superficie. */
   --chart-in: #1fa89a;
   --chart-out: #b9791f;
+  /* Un color por cliente, en orden fijo: validados entre vecinos con visión normal y daltonismo. */
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  /* Cristal de los menús desplegados: translúcido, con desenfoque, brillo arriba y borde de luz. */
+  --glass: rgb(44 44 52 / 0.42);
+  --glass-solid: #2a2a2f;
+  --glass-light: 0.8;
+  --glass-hover: rgb(255 255 255 / 0.1);
+  --glass-edge: rgb(255 255 255 / 0.2);
+  --glass-shine: rgb(255 255 255 / 0.13);
   --meter-off: #36363b;
   --dot: rgb(255 255 255 / 0.11);
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
@@ -73,6 +88,19 @@
 
   --chart-in: #009484;
   --chart-out: #a8620a;
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --glass: rgb(255 255 255 / 0.55);
+  --glass-solid: #ffffff;
+  --glass-light: 1.08;
+  --glass-hover: rgb(20 20 30 / 0.07);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-shine: rgb(255 255 255 / 0.75);
   --meter-off: #dcdce0;
   --dot: rgb(0 0 0 / 0.09);
   --shadow-pop: 0 12px 32px rgb(20 20 30 / 0.14);
@@ -109,6 +137,19 @@
     --danger-soft: rgb(196 48 59 / 0.09);
     --chart-in: #009484;
     --chart-out: #a8620a;
+    --cat-1: #257de0;
+    --cat-2: #f47230;
+    --cat-3: #00b894;
+    --cat-4: #f2a600;
+    --cat-5: #ee7fac;
+    --cat-6: #008a17;
+    --cat-7: #6a4ce2;
+    --glass: rgb(255 255 255 / 0.55);
+    --glass-solid: #ffffff;
+    --glass-light: 1.08;
+    --glass-hover: rgb(20 20 30 / 0.07);
+    --glass-edge: rgb(255 255 255 / 0.9);
+    --glass-shine: rgb(255 255 255 / 0.75);
     --meter-off: #dcdce0;
     --dot: rgb(0 0 0 / 0.09);
     --shadow-pop: 0 12px 32px rgb(20 20 30 / 0.14);
@@ -244,6 +285,128 @@
   }
 }
 
+/* ─────────────── Menús desplegados: cristal líquido */
+.glass,
+select::picker(select) {
+  background:
+    linear-gradient(180deg, var(--glass-shine), transparent 42%),
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 60%),
+    var(--glass);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(18px) saturate(190%) brightness(var(--glass-light));
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(var(--glass-light));
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 0 18px rgb(255 255 255 / 0.04),
+    var(--shadow-pop);
+}
+/* Quien pide menos transparencia o más contraste recibe el mismo menú, opaco. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .glass,
+  select::picker(select) {
+    background: var(--glass-solid);
+    border-color: var(--border-strong);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Lista del sistema (navegadores sin menú personalizable): al menos con los colores del tema, nunca en blanco. */
+select option,
+select optgroup {
+  background-color: var(--glass-solid);
+  color: var(--text);
+}
+
+/* El <select> sigue siendo el real (valor, teclado, formularios); solo se viste su lista. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  select {
+    align-items: center;
+    text-align: left;
+  }
+  select::picker(select) {
+    margin-block: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 13px;
+    max-height: min(340px, 60dvh);
+    min-width: anchor-size(width);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--glass-edge) transparent;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 150ms var(--ease-out),
+      transform 180ms var(--ease-out),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    background: transparent;
+    outline: none;
+    white-space: nowrap;
+    cursor: default;
+  }
+  select optgroup {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  select optgroup option {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--glass-hover);
+  }
+  select option:checked {
+    font-weight: 500;
+  }
+  select option:disabled {
+    color: var(--text-subtle);
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    padding-left: 12px;
+    content: '✓';
+    color: var(--accent);
+  }
+  @media (pointer: coarse) {
+    select option {
+      min-height: 44px;
+      font-size: 15px;
+    }
+  }
+}
+
 /* iOS amplía la página al tocar un campo de menos de 16 px. */
 @media (pointer: coarse) {
   :is(input, select, textarea) {
@@ -362,6 +525,19 @@
     --danger-soft: rgb(196 48 59 / 0.09);
     --chart-in: #009484;
     --chart-out: #a8620a;
+    --cat-1: #257de0;
+    --cat-2: #f47230;
+    --cat-3: #00b894;
+    --cat-4: #f2a600;
+    --cat-5: #ee7fac;
+    --cat-6: #008a17;
+    --cat-7: #6a4ce2;
+    --glass: rgb(255 255 255 / 0.55);
+    --glass-solid: #ffffff;
+    --glass-light: 1.08;
+    --glass-hover: rgb(20 20 30 / 0.07);
+    --glass-edge: rgb(255 255 255 / 0.9);
+    --glass-shine: rgb(255 255 255 / 0.75);
     --meter-off: #dcdce0;
     --dot: rgb(0 0 0 / 0.09);
     --shadow-pop: 0 12px 32px rgb(20 20 30 / 0.14);

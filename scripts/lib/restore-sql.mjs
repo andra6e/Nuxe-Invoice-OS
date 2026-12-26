@@ -24,8 +24,11 @@ begin
   end if;
   execute (select 'truncate ' || string_agg(format('public.%I', k), ', ') from copia, jsonb_object_keys(j->'tables') k);
   for t in select jsonb_object_keys(j->'tables') from copia loop
-    execute format('insert into public.%1$I overriding system value
-                    select r.* from copia, jsonb_populate_recordset(null::public.%1$I, j->''tables''->%1$L) r', t);
+    -- Solo las columnas de la copia: las que añadió una migración posterior toman su valor por defecto.
+    select string_agg(quote_ident(k), ', ') into cols from copia, jsonb_object_keys(j->'tables'->t->0) k;
+    continue when cols is null;
+    execute format('insert into public.%1$I (%2$s) overriding system value
+                    select %2$s from copia, jsonb_populate_recordset(null::public.%1$I, j->''tables''->%1$L) r', t, cols);
   end loop;
 end $$;
 select setval(pg_get_serial_sequence('public.audit_logs', 'id'), (select coalesce(max(id), 0) + 1 from public.audit_logs), false);

@@ -10,5 +10,6 @@ describe('.env.example', () => {
   })
   it('la variable secreta está vacía', () => {
     expect(text).toMatch(/^SUPABASE_SECRET_KEY=\s*$/m)
+    expect(text).toMatch(/^CRON_SECRET=\s*$/m)
   })
 })

@@ -16,6 +16,7 @@ export function KpiCard({
   meter,
   caption,
   href,
+  className,
 }: {
   title: string
   icon: LucideIcon
@@ -25,10 +26,14 @@ export function KpiCard({
   caption: React.ReactNode
   /** Detalle de la cifra. */
   href?: string
+  className?: string
 }) {
   return (
     <section
-      className="panel-tint relative flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 pt-4 pb-4"
+      className={cn(
+        'panel-tint relative flex flex-col gap-3 rounded-[16px] border border-border bg-surface px-5 pt-4 pb-4',
+        className,
+      )}
       style={{ ['--tint' as string]: tint }}
     >
       <div className="flex items-start justify-between gap-3">

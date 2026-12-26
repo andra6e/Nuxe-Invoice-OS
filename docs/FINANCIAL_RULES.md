@@ -86,6 +86,7 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 - La base principal de la organización es `service_period` (`organizations.revenue_recognition`, valor por defecto). Define qué base usan el resultado operativo y el margen. Las otras dos siguen disponibles siempre.
 - En reportes y dashboard (Fase 7), toda cifra y todo gráfico lleva su base en la etiqueta: «por período de servicio», «por emisión» o «por cobro». Donde se pueda elegir habrá un selector Servicio · Emisión · Caja.
 - Un período que cruza meses (por ejemplo del 15 de diciembre al 14 de enero) cuenta entero en el mes en que termina. El prorrateo no está en el MVP.
+- «Generado» (D-074) es aparte: ingresos por período de servicio más los borradores de ese período, siempre con la parte en borrador a la vista. No entra en resultado ni margen.
 - Se excluyen los borradores y las anuladas. Cambiar la base principal recalcula los reportes, pero no altera ningún documento.
 - Para que la vista de servicio sea fiable, el formulario de factura (Fase 3) pedirá el período de servicio por defecto. Dejarlo vacío será posible, pero quedará señalado.
 
@@ -118,8 +119,8 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 3. Una tasa significa `1 base = rate quote` y tiene una fecha efectiva. Para convertir una operación se usa la última tasa con `effective_date ≤ fecha de la operación`. Vale la más reciente de los dos sentidos del par (a igual fecha, la directa); la inversa es `1 / rate` y se marca como derivada. Si no hay ninguna, se cruza a través del USD y se marca como cruzada, con la fecha de su tasa más antigua. Fecha de cada operación: emisión, fecha del gasto o fecha del pago (D-055).
 4. **Si no hay tasa para una operación, no se convierte ni se inventa.** La operación queda fuera del total convertido y el reporte muestra cuántas quedaron fuera y de qué importe.
 5. Las tasas son de solo inserción. Sobrescribir crea una tasa nueva `manual`, con el usuario y un enlace a la que reemplaza. Lo que ya usó una tasa (asignaciones) la conserva.
-6. Una tasa de más de 7 días respecto a la operación se muestra con su fecha: «Tasa del 02 mar 2027 (no actualizada)». Hoy se registran a mano (D-054).
-7. Nunca se suman monedas distintas sin convertir. Toda cifra convertida lleva la etiqueta «Convertido a <moneda> con tasas de la fecha de cada operación».
+6. Una tasa de más de 7 días respecto a la operación se muestra con su fecha: «Tasa del 02 mar 2027 (no actualizada)». Se completan solas cada día; una manual de esa fecha manda sobre la automática (D-075).
+7. Nunca se suman monedas distintas sin convertir. La moneda del reporte está en su selector; en papel se añade «Convertido a <moneda> con tasas de la fecha de cada operación» (D-078).
 8. Redondeo a los decimales de la moneda de destino al final de cada conversión individual. Después se suma.
 9. Diferencia de cambio realizada: valor a la tasa del pago − valor a la tasa del documento (en gastos, al revés). Se informa aparte (D-056).
 

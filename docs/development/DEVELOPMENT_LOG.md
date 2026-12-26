@@ -8,6 +8,18 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Mejoras pedidas con la web publicada (2026-12-26)
+| Pedido del Owner | Resultado |
+|---|---|
+| Dona y tarjeta con lo generado en el mes, por cliente | `get_generated`, `IncomeDonut` y tarjeta «Generado» (D-074) |
+| Menús que salían en blanco, en cristal líquido | D-077 |
+| Tasas puestas solas | Tarea diaria con historial por fecha (D-075) |
+| «Sin servicio del catálogo» es edición de video | Servicio principal (D-076) |
+| Qué clientes deben | Panel «Quién te debe» en Cuentas por cobrar y pagar |
+| Quitar «Puesta en marcha» y reducir texto | D-078 |
+
+En producción: migración 16 aplicada (159 funciones con la misma huella que el repositorio), 269 tasas desde 2025-12-15 y servicio principal creado. Pruebas: 375/375, más un recorrido en Chrome contra una base local con datos inventados (ratón, teclado, diálogos, 390 px, oscuro y claro) y axe en 7 pantallas con la lista abierta y cerrada. No probado: Safari ni Firefox.
+
 ## Auditoría de partida (2026-12-26)
 202/202 pruebas, tipos y lint limpios, 8 migraciones iguales en staging. No había ningún commit: se creó el de base. Diferencias con lo pedido:
 

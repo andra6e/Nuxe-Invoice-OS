@@ -116,7 +116,7 @@ Al emitir, `issue_invoice()` guarda en `invoice_snapshots` un JSON inmutable con
 
 ## 8. Tareas programadas
 
-**No hay ninguna.** Previstas sin fecha, con Vercel Cron y rutas protegidas por `CRON_SECRET`: tasas del día (falta elegir proveedor), recordatorios de vencimiento y borradores recurrentes.
+Una, con Vercel Cron y ruta protegida por `CRON_SECRET`: `/api/cron/rates`, que completa cada día las tasas que faltan (D-075). Previstas sin fecha: recordatorios de vencimiento y borradores recurrentes.
 
 Toda tarea es idempotente y deja registro. Ninguna envía correos ni crea movimientos reales sin configuración y consentimiento.
 

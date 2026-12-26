@@ -169,6 +169,8 @@ export type Service = {
   unit: ServiceUnit
   description: string | null
   active: boolean
+  /** Recoge en los reportes las líneas sin servicio del catálogo. Uno por negocio. */
+  is_default: boolean
   sort_order: number
   updated_at: string
   default_price?: number | null
@@ -768,7 +770,7 @@ export type Analytics = {
   /** No existe con base caja: un cobro no se reparte entre servicios. */
   services?: {
     name: string
-    unit: string | null
+    unit: ServiceUnit | null
     quantity: string
     amount: string
     share: string | null
@@ -787,6 +789,37 @@ export type Analytics = {
     currency: string
     amount: string
     converted: string | null
+  }[]
+}
+
+/** Lo trabajado en un período de servicio, por cliente: emitido (= «Ingresos») más borradores. */
+export type Generated = {
+  currency: string
+  total: string
+  issued: string
+  drafts: string
+  count: number
+  draft_count: number
+  missing: number
+  previous: string | null
+  clients: { id: string; name: string; amount: string; drafts: string; count: number; share: string | null }[]
+}
+
+/** Un cliente con saldo pendiente. `amount` va en la moneda del reporte; cada factura, en la suya. */
+export type Debtor = {
+  id: string
+  name: string
+  amount: string
+  missing: number
+  days: number
+  invoices: {
+    id: string
+    number: string
+    date: string
+    due_date: string | null
+    currency: string
+    balance: string
+    days: number
   }[]
 }
 

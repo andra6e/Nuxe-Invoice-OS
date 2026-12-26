@@ -1,9 +1,8 @@
 import {
-  ArrowRight,
   Building2,
   ChartLine,
   ChartPie,
-  Check,
+  CircleDollarSign,
   History,
   Landmark,
   Percent,
@@ -14,6 +13,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { basisFigures, ComparedWith, Delta, ReportHeader, ReportNotices } from '@/components/analytics/report-parts'
 import { ExpenseDonut, type Slice } from '@/components/charts/expense-donut'
+import { IncomeDonut, type IncomeSlice } from '@/components/charts/income-donut'
 import { TrendChart } from '@/components/charts/trend-chart'
 import { BreakdownPanelEmpty, FlowPanelEmpty } from '@/components/dashboard/empty-charts'
 import { KpiCard } from '@/components/dashboard/kpi-card'
@@ -25,10 +25,10 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { BASIS, rowHref } from '@/lib/analytics'
 import { formatDate, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { getAnalytics, getSetupSteps, type SetupStep } from '@/server/queries'
+import { getAnalytics, getGenerated } from '@/server/queries'
 import { reportParams, type RawParams, type ReportParams } from '@/server/report-params'
 import { requireAppContext } from '@/server/session'
-import type { Analytics } from '@/server/types'
+import type { Analytics, Generated } from '@/server/types'
 
 export const metadata: Metadata = { title: 'Resumen' }
 
@@ -81,27 +81,28 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const [setup, a] = await Promise.all([
-    isOwner ? getSetupSteps(org.id, businesses) : null,
+  const [a, g] = await Promise.all([
     getAnalytics(params.args, ['metrics', 'series', 'categories', 'open', 'recent']),
+    getGenerated(params.args),
   ])
 
   return (
     <div className="space-y-4">
-      {setup && setup.some((s) => !s.done) && <SetupPanel steps={setup} />}
-      <Dashboard params={params} a={a} />
+      <Dashboard params={params} a={a} g={g} />
     </div>
   )
 }
 
-function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
+function Dashboard({ params: p, a, g }: { params: ReportParams; a: Analytics; g: Generated }) {
   const { basis, currency } = p
   const t = BASIS[basis]
   const f = basisFigures(a, basis)
   const money = (v: string | null) => formatMoney(v, currency)
   const detail = (tipo: string, extra: Record<string, string | null> = {}) =>
     `/analytics/detail?${p.query({ tipo, ...extra })}`
-  const none = 'Sin operaciones en este período'
+  const none = 'Sin operaciones'
+  const generatedTitle = p.period.key === 'mes' ? 'Generado este mes' : 'Generado'
+  const drafts = Number(g.drafts) > 0
   // El medidor compara la cifra con el período anterior: lleno = igual o mayor.
   const ratio = (value: string | null, previous?: string) =>
     value !== null && Number(previous) > 0 ? Number(value) / Number(previous) : null
@@ -127,7 +128,23 @@ function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
       <ReportHeader params={p} basis={basis} pathname="/overview" />
       <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {/* Emitido y borradores siempre se distinguen: un borrador todavía no es una factura. */}
+        <KpiCard
+          className="sm:col-span-2 xl:col-span-1"
+          title={generatedTitle}
+          icon={CircleDollarSign}
+          tint="var(--success)"
+          value={g.count ? money(g.total) : null}
+          meter={g.count ? ratio(g.total, g.previous ?? undefined) : null}
+          caption={
+            !g.count
+              ? none
+              : drafts
+                ? `${money(g.drafts)} en borrador`
+                : `${g.count} ${g.count === 1 ? 'factura' : 'facturas'}`
+          }
+        />
         <KpiCard
           title={f.income.label}
           icon={Wallet}
@@ -187,6 +204,33 @@ function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
       </div>
       <ComparedWith params={p} a={a} />
 
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(380px,460px)_minmax(0,1fr)]">
+        <Panel className="flex flex-col">
+          <PanelHeader icon={<ChartPie />} title={`${generatedTitle} por cliente`} />
+          {Number(g.total) > 0 ? (
+            <IncomeDonut slices={toIncome(g.clients)} total={g.total} currency={currency} />
+          ) : (
+            <EmptyState title="Todavía no hay facturas en este período" className="flex-1 border-t border-border" />
+          )}
+        </Panel>
+        {a.series.some((s) => s.count > 0) ? (
+          <Panel>
+            <PanelHeader
+              icon={<ChartLine />}
+              title="Evolución mensual"
+              actions={
+                <Button size="sm" asChild>
+                  <Link href={`/analytics?${p.query()}`}>Ver analítica</Link>
+                </Button>
+              }
+            />
+            <TrendChart points={a.series} currency={currency} labels={t} height={300} />
+          </Panel>
+        ) : (
+          <FlowPanelEmpty description={`${t.income} y ${t.expense.toLowerCase()} · ${currency}`} />
+        )}
+      </div>
+
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {strip.map((m) => (
           <Metric key={m.label} label={m.label} value={m.value} />
@@ -203,27 +247,11 @@ function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
         />
       </dl>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-        {a.series.some((s) => s.count > 0) ? (
-          <Panel>
-            <PanelHeader
-              icon={<ChartLine />}
-              title="Evolución mensual"
-              description={`${t.income} y ${t.expense.toLowerCase()} ${t.by} · ${currency}`}
-              actions={
-                <Button size="sm" asChild>
-                  <Link href={`/analytics?${p.query()}`}>Ver analítica</Link>
-                </Button>
-              }
-            />
-            <TrendChart points={a.series} currency={currency} labels={t} height={372} />
-          </Panel>
-        ) : (
-          <FlowPanelEmpty description={`${t.income} y ${t.expense.toLowerCase()} · ${currency}`} />
-        )}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
+        <Recent rows={a.recent} businesses={p.readable} />
         {a.categories.some((c) => Number(c.amount) > 0) ? (
           <Panel className="flex flex-col">
-            <PanelHeader icon={<ChartPie />} title="Desglose de gastos" description={`${t.expense} por categoría`} />
+            <PanelHeader icon={<ReceiptText />} title="Desglose de gastos" />
             <ExpenseDonut
               slices={toSlices(a.categories, (id) => detail(t.expenseKind, { categoria: id }))}
               total={a.metrics[basis].expense}
@@ -234,10 +262,22 @@ function Dashboard({ params: p, a }: { params: ReportParams; a: Analytics }) {
           <BreakdownPanelEmpty />
         )}
       </div>
-
-      <Recent rows={a.recent} businesses={p.readable} />
     </>
   )
+}
+
+/** Los siete clientes mayores, cada uno con su color; el resto se junta en «Otros». */
+function toIncome(clients: Generated['clients']): IncomeSlice[] {
+  const used = clients.filter((c) => Number(c.amount) > 0)
+  const cut = used.length > 7 ? 6 : 7 // «Otros» nunca es un solo cliente
+  const top = used
+    .slice(0, cut)
+    .map((c) => ({ key: c.id, label: c.name, amount: c.amount, share: c.share, href: `/clients/${c.id}` }))
+  const rest = used.slice(cut)
+  if (rest.length === 0) return top
+  const sum = (key: 'amount' | 'share', digits: number) =>
+    rest.reduce((n, c) => n + Number(c[key] ?? 0), 0).toFixed(digits)
+  return [...top, { key: 'otros', label: `Otros (${rest.length})`, amount: sum('amount', 2), share: sum('share', 1) }]
 }
 
 /** Las cinco categorías mayores; el resto se junta en «Otras». La proporción ya viene calculada de la base. */
@@ -263,11 +303,7 @@ function toSlices(categories: Analytics['categories'], href: (id: string) => str
 function Recent({ rows, businesses }: { rows: Analytics['recent']; businesses: ReportParams['readable'] }) {
   return (
     <Panel>
-      <PanelHeader
-        icon={<History />}
-        title="Movimientos de caja recientes"
-        description="Los últimos cobros y pagos de gastos, en su moneda original"
-      />
+      <PanelHeader icon={<History />} title="Movimientos recientes" />
       {rows.length === 0 ? (
         <EmptyState
           title="Sin movimientos"
@@ -305,56 +341,6 @@ function Recent({ rows, businesses }: { rows: Analytics['recent']; businesses: R
           })}
         </ul>
       )}
-    </Panel>
-  )
-}
-
-function SetupPanel({ steps }: { steps: SetupStep[] }) {
-  const done = steps.filter((s) => s.done).length
-  return (
-    <Panel>
-      <PanelHeader icon={<Check />} title="Puesta en marcha" description={`${done} de ${steps.length} pasos listos`} />
-      <ol className="grid gap-2 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-4">
-        {steps.map((s, i) => (
-          <li key={s.label}>
-            <Link
-              href={s.href}
-              className={cn(
-                'group flex h-full items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors',
-                s.done ? 'border-border bg-transparent' : 'border-border bg-surface-2/50 hover:border-border-strong',
-              )}
-            >
-              <span
-                className={cn(
-                  'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border text-[11px] font-semibold',
-                  s.done ? 'border-success/40 bg-success-soft text-success' : 'border-border-strong text-muted',
-                )}
-                aria-hidden
-              >
-                {s.done ? <Check className="size-3" /> : i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span
-                  className={cn(
-                    'block text-[13px] font-medium',
-                    s.done ? 'text-muted line-through decoration-subtle' : 'text-fg',
-                  )}
-                >
-                  {s.label}
-                  <span className="sr-only">{s.done ? ' (hecho)' : ' (pendiente)'}</span>
-                </span>
-                <span className="block text-xs text-subtle">{s.detail}</span>
-              </span>
-              {!s.done && (
-                <ArrowRight
-                  className="mt-0.5 size-4 text-subtle transition-transform group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              )}
-            </Link>
-          </li>
-        ))}
-      </ol>
     </Panel>
   )
 }

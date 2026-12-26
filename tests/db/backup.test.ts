@@ -83,6 +83,16 @@ describe('copia y restauración', () => {
     await expect(target.exec(restoreSql(raw))).rejects.toThrow('ya tiene datos')
   }, 90_000)
 
+  it('una copia anterior a una columna nueva se restaura con su valor por defecto', async () => {
+    const old = JSON.parse(raw)
+    for (const x of old.tables.services) delete x.is_default
+    const target = await createTestDb()
+    for (const u of old.users) await target.query('insert into auth.users (id, email) values ($1, $2)', [u.id, u.email])
+    await target.exec(restoreSql(JSON.stringify(old)))
+    const r = await target.query('select count(*)::int as n, bool_or(is_default) as d from public.services')
+    expect(r.rows[0]).toEqual({ n: old.tables.services.length, d: false })
+  }, 90_000)
+
   it('solo la exporta el servidor y no incluye contraseñas', async () => {
     await expect(rpc(db, ANON, 'export_data')).rejects.toThrow(/permission denied/)
     await expect(rpc(db, s.owner, 'export_data')).rejects.toThrow(/permission denied/)
