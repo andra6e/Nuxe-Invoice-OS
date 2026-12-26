@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { documentPayment } from '@/lib/invoice-document'
 import { createClient } from '@/lib/supabase/server'
 import { documentResponse, invoiceFile } from '@/server/invoice-files'
 import { getInvoice } from '@/server/queries'
@@ -23,6 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       snapshot_id: invoice.snapshot_id,
       state: invoice.status,
       document: invoice.document,
+      payment: documentPayment(invoice),
       created_by: claims?.claims?.sub ?? null,
     },
     kind,

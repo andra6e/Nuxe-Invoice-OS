@@ -160,6 +160,13 @@ describe('gastos y desembolsos', () => {
     expect((await getExpense(e.id)).cost_type).toBe('general')
     const directs = await list({ cost_type: 'direct' })
     expect(directs.items.some((x: { id: string }) => x.id === e.id)).toBe(false)
+
+    // Filtro por proveedor: lista, devengado y caja hablan solo de él.
+    await disburse(finance, e.id, { amount: '50' })
+    const byVendor = await list({ vendor_id: vendor.id })
+    expect(byVendor.items.map((x: { id: string }) => x.id)).toEqual([e.id])
+    expect(byVendor.summary).toMatchObject([{ currency: 'USD', accrued: '150.00', paid: '50.00', pending: '100.00' }])
+    expect(byVendor.cash).toMatchObject([{ currency: 'USD', paid: '50.00', count: 1 }])
   })
 })
 

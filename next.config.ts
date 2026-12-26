@@ -13,7 +13,7 @@ const secretUrlHeaders = [
 ]
 
 // El binario de Chromium no se detecta al empaquetar: hay que incluirlo en las rutas que generan archivos.
-const chromium = ['./node_modules/@sparticuz/chromium/bin/**']
+const chromium = ['./node_modules/@sparticuz/chromium/bin/**', './public/fonts/inter-latin.woff2']
 
 export default {
   poweredByHeader: false,

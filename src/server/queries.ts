@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type {
+  ClientBilling,
   ClientDetail,
   ClientPage,
   Currency,
@@ -94,6 +95,14 @@ export async function getClient(id: string): Promise<ClientDetail | null> {
     throw new Error(`No se pudo cargar el cliente: ${error.message}`)
   }
   return data as unknown as ClientDetail
+}
+
+/** Condiciones de pago y contrato de un cliente en cada negocio donde el usuario ve su ficha completa. */
+export async function getClientBilling(clientId: string): Promise<ClientBilling[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_client_billing', { p_client: clientId })
+  if (error) throw new Error(`No se pudieron cargar las condiciones del cliente: ${error.message}`)
+  return data as unknown as ClientBilling[]
 }
 
 export async function listServices(businessId: string): Promise<ServiceCatalog> {

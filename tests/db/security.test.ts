@@ -70,6 +70,7 @@ describe('superficie de la base', () => {
       'public.delete_invoice_draft',
       'public.generate_recurring_expenses',
       'public.get_client',
+      'public.get_client_billing',
       'public.get_expense',
       'public.get_expense_options',
       'public.get_invoice',
@@ -96,6 +97,7 @@ describe('superficie de la base', () => {
       'public.revoke_public_link',
       'public.save_business',
       'public.save_client',
+      'public.save_client_billing',
       'public.save_expense_category',
       'public.save_invoice_draft',
       'public.save_payment_method',
@@ -148,7 +150,6 @@ describe('X03: una cuenta sin membresía no ve nada', () => {
       'business_members',
       'exchange_rates',
       'audit_logs',
-      'business_clients',
       'agency_clients',
       'tax_rates',
       'invoices',
@@ -171,6 +172,7 @@ describe('X03: una cuenta sin membresía no ve nada', () => {
     for (const t of ['clients', 'services']) {
       expect(await select(db, stranger, `select id from public.${t}`), t).toEqual([])
     }
+    expect(await select(db, stranger, 'select client_id from public.business_clients')).toEqual([])
   })
 
   it('me() devuelve listas vacías', async () => {

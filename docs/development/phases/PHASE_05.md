@@ -1,6 +1,6 @@
 # Fase 05 · Gastos
 
-**Estado:** In Progress · **Fecha:** 2026-12-26
+**Estado:** Completed · **Fecha:** 2026-12-26
 
 > Código, base de datos en staging y pruebas listos: todos los criterios técnicos verificados (base de datos y navegador). Queda **In Progress** solo por la revisión y aprobación del Owner.
 
@@ -92,3 +92,6 @@ Actualizado junto con la Fase 4 (ver `DEVELOPMENT_LOG.md`).
 | La recurrencia nunca crea desembolsos | ✅ Base y navegador |
 
 Los códigos (A.., X..) están definidos en [`../../QA_PLAN.md`](../../QA_PLAN.md) §2 y §3.
+
+## Revisión del 2026-12-26
+La lista no tenía filtro por proveedor en pantalla, aunque la base ya lo admitía: añadido, con prueba de lista, devengado y caja, y comprobado en el navegador.

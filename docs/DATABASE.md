@@ -121,6 +121,8 @@ Las líneas solo se pueden modificar mientras la factura es `draft`. Un trigger 
 | `document_versions` | invoice_id, snapshot_id, kind (`pdf` \| `png`), storage_path, sha256, size_bytes, created_by | Solo inserción |
 | `public_invoice_links` | organization_id, business_id, invoice_id, token_hash bytea, expires_at, revoked_at, revoked_by, last_accessed_at, access_count, created_by | `unique (token_hash)` (D-018) |
 
+> Migración 9: `invoices.contract_number`; `invoice_items.service_period_start/end` (período propio de la línea); `business_clients.payment_terms` y `contract_number` (solo por `get_client_billing`); `document_versions.render_key` (un archivo por plantilla e importe cobrado).
+
 ## 5. Pagos y gastos
 
 ### `payments`

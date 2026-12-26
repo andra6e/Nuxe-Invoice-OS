@@ -251,28 +251,39 @@ const optionalDay = z
       .nullable(),
   )
 
-export const invoiceItemSchema = z.object({
-  end_client_id: optionalId,
-  service_id: optionalId,
-  item_type: z.enum(['service', 'expense_reimbursement', 'other']),
-  description: text(500).min(1, 'Describe la línea'),
-  quantity: decimalText.refine((v) => Number(v) > 0, 'Cantidad mayor que cero'),
-  unit_price: decimalText.min(1, 'Falta el precio'),
-  line_discount: optionalDecimal,
-  drive_url: z
-    .string()
-    .trim()
-    .max(2000, 'Enlace demasiado largo')
-    .nullish()
-    .transform((v) => (v ? v : null))
-    .pipe(
-      z
-        .string()
-        .regex(/^https:\/\/[^\s<>"]+$/, 'Debe empezar por https://')
-        .nullable(),
-    ),
-  notes: optionalText(1000),
-})
+export const invoiceItemSchema = z
+  .object({
+    end_client_id: optionalId,
+    service_id: optionalId,
+    item_type: z.enum(['service', 'expense_reimbursement', 'other']),
+    description: text(500).min(1, 'Describe la línea'),
+    quantity: decimalText.refine((v) => Number(v) > 0, 'Cantidad mayor que cero'),
+    unit_price: decimalText.min(1, 'Falta el precio'),
+    line_discount: optionalDecimal,
+    drive_url: z
+      .string()
+      .trim()
+      .max(2000, 'Enlace demasiado largo')
+      .nullish()
+      .transform((v) => (v ? v : null))
+      .pipe(
+        z
+          .string()
+          .regex(/^https:\/\/[^\s<>"]+$/, 'Debe empezar por https://')
+          .nullable(),
+      ),
+    notes: optionalText(1000),
+    service_period_start: optionalDay,
+    service_period_end: optionalDay,
+  })
+  .refine((v) => !v.service_period_start === !v.service_period_end, {
+    path: ['service_period_end'],
+    message: 'Completa las dos fechas',
+  })
+  .refine((v) => !v.service_period_start || !v.service_period_end || v.service_period_end >= v.service_period_start, {
+    path: ['service_period_end'],
+    message: 'Termina antes de empezar',
+  })
 
 export const invoiceDraftSchema = z
   .object({
@@ -282,6 +293,7 @@ export const invoiceDraftSchema = z
     due_date: optionalDay,
     service_period_start: optionalDay,
     service_period_end: optionalDay,
+    contract_number: optionalText(60),
     invoice_discount: optionalDecimal,
     notes: optionalText(4000),
     terms: optionalText(4000),
@@ -301,6 +313,13 @@ export const invoiceDraftSchema = z
     path: ['service_period_end'],
     message: 'El período termina antes de empezar',
   })
+
+/** Condiciones y contrato pactados con un cliente en un negocio: el editor los propone al elegirlo. */
+export const clientBillingSchema = z.object({
+  payment_terms: optionalText(4000),
+  contract_number: optionalText(60),
+})
+export type ClientBillingInput = z.input<typeof clientBillingSchema>
 
 export type InvoiceDraftInput = z.input<typeof invoiceDraftSchema>
 
@@ -489,6 +508,7 @@ export const expenseListParamsSchema = z.object({
   q: z.string().trim().max(100).catch(''),
   estado: z.enum(['all', 'pending', 'partial', 'paid', 'unpaid', 'review', 'void']).catch('all'),
   categoria: z.uuid().optional().catch(undefined),
+  proveedor: z.uuid().optional().catch(undefined),
   tipo: z.enum(COST_TYPES).optional().catch(undefined),
   desde: urlDay,
   hasta: urlDay,

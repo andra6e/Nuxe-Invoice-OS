@@ -111,21 +111,27 @@ export type Database = {
         Row: {
           business_id: string
           client_id: string
+          contract_number: string | null
           created_at: string
           organization_id: string
+          payment_terms: string | null
         }
         ComputedFields: never
         Insert: {
           business_id: string
           client_id: string
+          contract_number?: string | null
           created_at?: string
           organization_id: string
+          payment_terms?: string | null
         }
         Update: {
           business_id?: string
           client_id?: string
+          contract_number?: string | null
           created_at?: string
           organization_id?: string
+          payment_terms?: string | null
         }
         Relationships: [
           {
@@ -387,6 +393,7 @@ export type Database = {
           invoice_id: string
           kind: string
           organization_id: string
+          render_key: string
           sha256: string
           size_bytes: number
           snapshot_id: string
@@ -401,6 +408,7 @@ export type Database = {
           invoice_id: string
           kind: string
           organization_id: string
+          render_key?: string
           sha256: string
           size_bytes: number
           snapshot_id: string
@@ -414,6 +422,7 @@ export type Database = {
           invoice_id?: string
           kind?: string
           organization_id?: string
+          render_key?: string
           sha256?: string
           size_bytes?: number
           snapshot_id?: string
@@ -870,6 +879,8 @@ export type Database = {
           quantity: number
           service_id: string | null
           service_name: string | null
+          service_period_end: string | null
+          service_period_start: string | null
           sort_order: number
           unit: string | null
           unit_price: number
@@ -890,6 +901,8 @@ export type Database = {
           quantity: number
           service_id?: string | null
           service_name?: string | null
+          service_period_end?: string | null
+          service_period_start?: string | null
           sort_order: number
           unit?: string | null
           unit_price: number
@@ -909,6 +922,8 @@ export type Database = {
           quantity?: number
           service_id?: string | null
           service_name?: string | null
+          service_period_end?: string | null
+          service_period_start?: string | null
           sort_order?: number
           unit?: string | null
           unit_price?: number
@@ -1075,6 +1090,7 @@ export type Database = {
         Row: {
           business_id: string
           client_id: string
+          contract_number: string | null
           created_at: string
           created_by: string | null
           currency: string
@@ -1108,6 +1124,7 @@ export type Database = {
         Insert: {
           business_id: string
           client_id: string
+          contract_number?: string | null
           created_at?: string
           created_by?: string | null
           currency: string
@@ -1140,6 +1157,7 @@ export type Database = {
         Update: {
           business_id?: string
           client_id?: string
+          contract_number?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -1965,6 +1983,7 @@ export type Database = {
       delete_invoice_draft: { Args: { p_id: string }; Returns: Json }
       generate_recurring_expenses: { Args: { p: Json }; Returns: Json }
       get_client: { Args: { p_id: string }; Returns: Json }
+      get_client_billing: { Args: { p_client: string }; Returns: Json }
       get_expense: { Args: { p_id: string }; Returns: Json }
       get_expense_options: { Args: { p_business: string }; Returns: Json }
       get_invoice: { Args: { p_id: string }; Returns: Json }
@@ -1996,6 +2015,7 @@ export type Database = {
       revoke_public_link: { Args: { p_id: string }; Returns: Json }
       save_business: { Args: { p: Json }; Returns: Json }
       save_client: { Args: { p: Json }; Returns: Json }
+      save_client_billing: { Args: { p: Json }; Returns: Json }
       save_expense_category: { Args: { p: Json }; Returns: Json }
       save_invoice_draft: { Args: { p: Json }; Returns: Json }
       save_payment_method: { Args: { p: Json }; Returns: Json }

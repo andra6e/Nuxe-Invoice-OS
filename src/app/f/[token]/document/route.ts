@@ -18,6 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       snapshot_id: invoice.snapshot_id,
       state: 'issued',
       document: invoice.document,
+      payment: { paid: invoice.paid, balance: invoice.balance },
     },
     'pdf',
   )

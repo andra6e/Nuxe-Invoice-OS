@@ -223,6 +223,8 @@ export type InvoiceDraftItem = {
   line_discount: string
   drive_url: string | null
   notes: string | null
+  service_period_start: string | null
+  service_period_end: string | null
 }
 
 export type InvoiceDetail = {
@@ -244,6 +246,7 @@ export type InvoiceDetail = {
   paid: string
   balance: string
   overdue: boolean
+  contract_number: string | null
   notes: string | null
   terms: string | null
   internal_notes: string | null
@@ -281,7 +284,20 @@ export type InvoiceClientOption = {
   address: string | null
   tax_id: string | null
   country: string | null
+  /** Pactados con este cliente en este negocio. */
+  payment_terms: string | null
+  contract_number: string | null
   end_clients: { id: string; name: string }[]
+}
+
+export type ClientBilling = {
+  business_id: string
+  business_name: string
+  accent: string
+  payment_terms: string | null
+  contract_number: string | null
+  default_terms: string | null
+  can_edit: boolean
 }
 
 export type InvoiceServiceOption = {

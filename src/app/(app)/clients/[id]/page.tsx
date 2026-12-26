@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { z } from 'zod'
 import { AgencyLinks } from '@/components/clients/agency-links'
+import { ClientBillingPanel } from '@/components/clients/client-billing'
 import { ClientFormDialog } from '@/components/clients/client-form-dialog'
 import { ClientInvoices } from '@/components/clients/client-invoices'
 import { ClientTypeBadge } from '@/components/clients/client-type-badge'
@@ -14,7 +15,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { countryName } from '@/lib/catalog'
 import { formatDateTime } from '@/lib/format'
 import { can } from '@/lib/permissions'
-import { getClient } from '@/server/queries'
+import { getClient, getClientBilling } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Cliente' }
@@ -23,7 +24,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params
   // Un id mal formado, inexistente o sin acceso responde igual: no se revela qué clientes hay.
   if (!z.uuid().safeParse(id).success) notFound()
-  const [{ org, businesses }, client] = await Promise.all([requireAppContext(), getClient(id)])
+  const [{ org, businesses }, client, billing] = await Promise.all([
+    requireAppContext(),
+    getClient(id),
+    getClientBilling(id),
+  ])
   if (!client || client.organization_id !== org.id) notFound()
 
   const writable = businesses
@@ -153,6 +158,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               </ul>
             </Panel>
           )}
+          {billing.length > 0 && <ClientBillingPanel clientId={client.id} rows={billing} />}
           {invoiceBusinesses.length > 0 && <ClientInvoices orgId={org.id} client={client} />}
         </div>
       </div>

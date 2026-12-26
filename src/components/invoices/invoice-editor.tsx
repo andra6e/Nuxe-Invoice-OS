@@ -32,6 +32,8 @@ const emptyLine = (): Line => ({
   line_discount: '',
   drive_url: '',
   notes: '',
+  service_period_start: '',
+  service_period_end: '',
 })
 
 const ITEM_TYPE_LABEL = {
@@ -65,6 +67,7 @@ function toFormValues(options: InvoiceOptions, invoice: InvoiceDetail | null): I
       due_date: '',
       service_period_start: '',
       service_period_end: '',
+      contract_number: '',
       invoice_discount: '',
       notes: '',
       terms: options.business.default_terms ?? '',
@@ -80,6 +83,7 @@ function toFormValues(options: InvoiceOptions, invoice: InvoiceDetail | null): I
     due_date: invoice.due_date ?? '',
     service_period_start: invoice.service_period_start ?? '',
     service_period_end: invoice.service_period_end ?? '',
+    contract_number: invoice.contract_number ?? '',
     invoice_discount: Number(invoice.invoice_discount) ? invoice.invoice_discount : '',
     notes: invoice.notes ?? '',
     terms: invoice.terms ?? '',
@@ -95,7 +99,18 @@ function toFormValues(options: InvoiceOptions, invoice: InvoiceDetail | null): I
       line_discount: Number(i.line_discount) ? i.line_discount : '',
       drive_url: i.drive_url ?? '',
       notes: i.notes ?? '',
+      service_period_start: i.service_period_start ?? '',
+      service_period_end: i.service_period_end ?? '',
     })),
+  }
+}
+
+/** Condiciones y contrato del cliente; sin condiciones propias valen las del negocio. */
+function clientDefaults(options: InvoiceOptions, clientId: string) {
+  const client = options.clients.find((c) => c.id === clientId)
+  return {
+    terms: client?.payment_terms ?? options.business.default_terms ?? '',
+    contract_number: client?.contract_number ?? '',
   }
 }
 
@@ -116,6 +131,7 @@ export function InvoiceEditor({
     const values = toFormValues(options, invoice)
     if (!invoice && initialClientId && options.clients.some((c) => c.id === initialClientId)) {
       values.client_id = initialClientId
+      Object.assign(values, clientDefaults(options, initialClientId))
     }
     return values
   }, [options, invoice, initialClientId])
@@ -147,7 +163,9 @@ export function InvoiceEditor({
   const taxRates = options.tax_rates.filter((t) => t.active || values.tax_rate_ids.includes(t.id))
   const chosenTaxes = options.tax_rates.filter((t) => values.tax_rate_ids.includes(t.id))
   const calc = calculateInvoice(values.items as never, values.invoice_discount, chosenTaxes, decimals)
-  const missingPeriod = !values.service_period_start && !values.service_period_end
+  const linePeriods = values.items.filter((l) => l.service_period_start && l.service_period_end).length
+  const allLinesDated = linePeriods > 0 && linePeriods === values.items.length
+  const missingPeriod = !values.service_period_start && !values.service_period_end && !allLinesDated
 
   // `values` es un objeto nuevo en cada render: la vista previa se rehace solo cuando cambia su contenido.
   const snapshot = useDebounced(JSON.stringify(values), 350)
@@ -157,6 +175,12 @@ export function InvoiceEditor({
   )
 
   function pickClient(id: string) {
+    // Se cambian solo si siguen siendo los propuestos para el cliente anterior: lo escrito a mano no se pisa.
+    const before = clientDefaults(options, form.getValues('client_id'))
+    const after = clientDefaults(options, id)
+    for (const key of ['terms', 'contract_number'] as const) {
+      if ((form.getValues(key) ?? '') === before[key]) form.setValue(key, after[key], { shouldDirty: true })
+    }
     form.setValue('client_id', id, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
     // Los clientes finales son de la agencia anterior: no se arrastran a otro cliente.
     form.getValues('items').forEach((_, i) => form.setValue(`items.${i}.end_client_id`, ''))
@@ -244,7 +268,17 @@ export function InvoiceEditor({
                   ))}
                 </NativeSelect>
               </Field>
-              <div className="hidden sm:block" />
+              <Field
+                label="Contrato n.º"
+                htmlFor="inv-contract"
+                hint="Opcional: solo aparece si lo escribes"
+                error={e.contract_number?.message}
+              >
+                <Input
+                  {...fieldAria('inv-contract', e.contract_number?.message, true)}
+                  {...form.register('contract_number')}
+                />
+              </Field>
               <Field
                 label="Fecha de emisión"
                 htmlFor="inv-issue"
@@ -299,6 +333,11 @@ export function InvoiceEditor({
                     />
                   </Field>
                 </div>
+                {allLinesDated && (
+                  <p className="text-xs text-subtle">
+                    Cada línea tiene su período: el de la factura irá de la primera fecha a la última.
+                  </p>
+                )}
                 {missingPeriod && (
                   <p className="flex items-start gap-1.5 text-xs text-expense">
                     <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -410,9 +449,14 @@ export function InvoiceEditor({
                         />
                       </Field>
                     </div>
-                    <details open={!!(line?.drive_url || line?.notes || le?.drive_url)}>
+                    <details
+                      open={
+                        !!(line?.drive_url || line?.notes || line?.service_period_start || le?.drive_url) ||
+                        !!le?.service_period_end
+                      }
+                    >
                       <summary className="flex w-fit cursor-pointer items-center gap-1.5 text-xs text-muted hover:text-fg">
-                        <Link2 className="size-3.5" aria-hidden /> Enlace de entrega y nota
+                        <Link2 className="size-3.5" aria-hidden /> Entrega, nota y período propio
                       </summary>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         {client?.client_type === 'agency' && (
@@ -438,6 +482,25 @@ export function InvoiceEditor({
                           <Input
                             {...fieldAria(`it-${i}-notes`, le?.notes?.message)}
                             {...form.register(`items.${i}.notes`)}
+                          />
+                        </Field>
+                        <Field
+                          label="Período de esta línea, desde"
+                          htmlFor={`it-${i}-from`}
+                          hint="Solo si es distinto al de la factura"
+                          error={le?.service_period_start?.message}
+                        >
+                          <Input
+                            type="date"
+                            {...fieldAria(`it-${i}-from`, le?.service_period_start?.message, true)}
+                            {...form.register(`items.${i}.service_period_start`)}
+                          />
+                        </Field>
+                        <Field label="Hasta" htmlFor={`it-${i}-to`} error={le?.service_period_end?.message}>
+                          <Input
+                            type="date"
+                            {...fieldAria(`it-${i}-to`, le?.service_period_end?.message)}
+                            {...form.register(`items.${i}.service_period_end`)}
                           />
                         </Field>
                       </div>
@@ -515,7 +578,7 @@ export function InvoiceEditor({
               <Field label="Notas en la factura" htmlFor="inv-notes" error={e.notes?.message}>
                 <Textarea {...fieldAria('inv-notes', e.notes?.message)} {...form.register('notes')} rows={2} />
               </Field>
-              <Field label="Condiciones" htmlFor="inv-terms" error={e.terms?.message}>
+              <Field label="Condiciones de pago" htmlFor="inv-terms" error={e.terms?.message}>
                 <Textarea {...fieldAria('inv-terms', e.terms?.message)} {...form.register('terms')} rows={3} />
               </Field>
               <Field
@@ -547,7 +610,12 @@ export function InvoiceEditor({
         </form>
 
         <div className={cn('min-w-0 xl:sticky xl:top-20', tab !== 'preview' && 'hidden xl:block')}>
-          <InvoiceFrame document={preview} state="draft" />
+          <InvoiceFrame
+            document={preview}
+            state="draft"
+            payment={{ paid: (0).toFixed(preview.decimals), balance: preview.total }}
+            scrollClassName="xl:max-h-[calc(100dvh-10.5rem)] xl:overflow-y-auto"
+          />
           <p className="mt-2 text-center text-xs text-subtle">
             Vista previa. Los importes definitivos los calcula el sistema al guardar.
           </p>
@@ -577,15 +645,21 @@ function buildPreview(options: InvoiceOptions, values: InvoiceDraftInput): Invoi
   const amount = (v: string | null | undefined) =>
     v && Number.isFinite(Number(v)) ? Number(v).toFixed(decimals) : zero
 
+  // Igual que save_invoice_draft: si cada línea tiene su período, el de la factura los cubre a todos.
+  const starts = values.items.map((l) => l.service_period_start || '').sort()
+  const ends = values.items.map((l) => l.service_period_end || '').sort()
+  const allDated = values.items.length > 0 && !!starts[0] && !!ends[0]
+
   return {
-    schema: 1,
+    schema: 2,
     number: null,
+    contract_number: values.contract_number || null,
     currency: values.currency,
     decimals,
     issue_date: values.issue_date || null,
     due_date: values.due_date || null,
-    service_period_start: values.service_period_start || null,
-    service_period_end: values.service_period_end || null,
+    service_period_start: (allDated ? starts[0] : values.service_period_start) || null,
+    service_period_end: (allDated ? ends.at(-1) : values.service_period_end) || null,
     business: {
       name: business.name,
       legal_name: business.legal_name,
@@ -618,6 +692,8 @@ function buildPreview(options: InvoiceOptions, values: InvoiceDraftInput): Invoi
         drive_url: line.drive_url || null,
         notes: line.notes || null,
         end_client_name: client?.end_clients.find((c) => c.id === line.end_client_id)?.name ?? null,
+        service_period_start: line.service_period_start || null,
+        service_period_end: line.service_period_end || null,
       }
     }),
     taxes: calc.taxes,

@@ -8,8 +8,9 @@ const QUANTITY_SCALE = 3
 const RATE_SCALE = 4
 
 /** «12.5» con escala 2 → 1250n. Devuelve null si no es un número no negativo con esa precisión. */
-export function parseDecimal(value: string | null | undefined, scale: number): bigint | null {
-  const m = /^(\d{1,9})(?:\.(\d*))?$/.exec((value ?? '').trim())
+export function parseDecimal(value: string | null | undefined, scale: number, maxDigits = 9): bigint | null {
+  const m = /^(\d+)(?:\.(\d*))?$/.exec((value ?? '').trim())
+  if (m && m[1]!.length > maxDigits) return null
   if (!m) return null
   const fraction = m[2] ?? ''
   if (/[1-9]/.test(fraction.slice(scale))) return null
@@ -92,7 +93,8 @@ export function calculateInvoice(
 /** Suma importes ya redondeados (para subtotales por cliente final). */
 export function sumAmounts(amounts: string[], decimals: number) {
   return formatDecimal(
-    amounts.reduce((sum, a) => sum + (parseDecimal(a, decimals) ?? 0n), 0n),
+    // Un total de línea puede tener más cifras que lo que se escribe a mano (hasta numeric(18,4)).
+    amounts.reduce((sum, a) => sum + (parseDecimal(a, decimals, 14) ?? 0n), 0n),
     decimals,
   )
 }

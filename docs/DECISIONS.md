@@ -233,3 +233,21 @@ La barra inferior queda en Resumen, Facturas, Pagos, Clientes y Ajustes (máximo
 
 ## D-049 · Tipos de la base regenerados desde staging · Adoptada (Fase 5)
 Durante la Fase 4 se añadieron a `src/types/database.ts` las entradas nuevas a partir de las columnas de staging. Al cerrar la Fase 5, con todas las migraciones aplicadas, el archivo se regeneró entero con el generador oficial (`generate_typescript_types`) y vuelve a cumplir la regla de `ARCHITECTURE.md`: no se edita a mano.
+
+## D-050 · Documento de factura: A4, negro, Inter · Adoptada (rediseño, 2026-12-26)
+- Referencia visual: el DOCX entregado por el Owner. Fondo negro, texto blanco, grises secundarios, líneas finas, sin tarjetas ni acentos de color. Sustituye al diseño claro en carta. El editor se mantiene.
+- Sigue siendo **una plantilla HTML** (`renderInvoiceHtml`) convertida por Chromium (D-014). No se añadió ninguna librería de PDF. Inter (OFL) se sirve desde `public/fonts` y va incrustada en el archivo.
+- El primer renglón de la descripción es el título de la línea; los siguientes, su detalle.
+- Total, pagado a la fecha y saldo llegan de la base; la plantilla solo les da formato. En un borrador, el saldo es su total.
+- Datos bancarios: solo desde `businesses.payment_instructions` del negocio que factura. El DOCX contiene datos reales y **no** se copió nada de él al repositorio.
+
+## D-051 · Un solo paginador para la vista previa y el PDF · Adoptada (2026-12-26)
+- `paginateDocument` reparte los bloques en hojas A4. La vista previa la ejecuta sobre su iframe y el servidor dentro de Chromium, antes de imprimir: los cortes son los mismos. Con otro navegador (Safari, Firefox) un renglón puede cortar distinto; el PDF que vale es el del servidor.
+- Una línea no se parte. Excepción: si por sí sola no cabe en una hoja, sigue en la siguiente cortada entre renglones y sin repetir el importe. Se repiten el encabezado de la tabla y el cliente final. Los totales van con al menos una línea. Los medios de pago van juntos si caben en una hoja.
+
+## D-052 · Archivos guardados por versión · Adoptada (2026-12-26, cambia D-014)
+El documento ahora muestra lo cobrado, que cambia con cada pago: un único archivo por snapshot quedaría desfasado. `document_versions` guarda uno por `render_key` = versión de plantilla + importe cobrado (`v2:1000.00`). Los anteriores no se tocan. El snapshot sigue siendo inmutable.
+
+## D-053 · Varios períodos, contrato y condiciones por cliente · Adoptada (2026-12-26)
+- Una factura puede cubrir varios períodos: cada línea admite el suyo y, si no lo tiene, vale el de la factura. Si **todas** lo tienen, el de la factura es el tramo que los cubre. Los reportes por servicio usan el de cada línea (D-027).
+- `business_clients` guarda condiciones de pago y número de contrato por cliente **en cada negocio**. El editor los propone y no pisa lo escrito a mano. Solo se leen por función: el equipo no los ve.

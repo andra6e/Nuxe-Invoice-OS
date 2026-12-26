@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { calculateInvoice, formatDecimal, parseDecimal, rescale } from '@/lib/invoice-calc'
-import { renderInvoiceHtml, type InvoiceDocument } from '@/lib/invoice-document'
+import { formatAmount } from '@/lib/format'
+import { calculateInvoice, formatDecimal, parseDecimal, rescale, sumAmounts } from '@/lib/invoice-calc'
+import { documentPayment, renderInvoiceHtml, type DocumentState, type InvoiceDocument } from '@/lib/invoice-document'
 
 describe('vista previa de importes (mismo redondeo que la base)', () => {
   it('lee y escribe decimales exactos', () => {
@@ -109,11 +110,15 @@ const doc: InvoiceDocument = {
   terms: null,
 }
 
+const payment = { paid: '20.00', balance: '56.00' }
+const render = (d: InvoiceDocument, state: DocumentState = 'issued') =>
+  renderInvoiceHtml(d, { state, payment, fontSrc: '/fonts/x.woff2' })
+
 describe('plantilla del documento', () => {
-  const html = renderInvoiceHtml(doc, { state: 'issued', fontSrc: '/fonts/x.woff2' })
+  const html = render(doc)
 
   it('escapa el texto del usuario y no admite enlaces que no sean https', () => {
-    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<script')
     expect(html).not.toContain('javascript:')
     expect(html).not.toContain('red;}')
     expect(html).toContain('Cuenta &quot;123&quot;')
@@ -126,13 +131,58 @@ describe('plantilla del documento', () => {
   })
 
   it('agrupa por cliente final con su subtotal', () => {
-    expect(html).toContain('<td colspan="3">Cliente A</td><td class="n">$75.00</td>')
+    expect(html).toContain('<td colspan="3" class="name">Cliente A</td><td class="n">75.00</td>')
     expect(html).toContain('Servicios generales')
   })
 
+  it('pagado y saldo son los que entrega el sistema, no un cálculo de la plantilla', () => {
+    const odd = renderInvoiceHtml(doc, { state: 'issued', payment: { paid: '1.11', balance: '2.22' }, fontSrc: '' })
+    expect(odd).toContain('<dt>Pagado a la fecha</dt><dd>1.11</dd>')
+    expect(odd).toContain(`<dt>Saldo a pagar (${doc.currency})</dt><dd>2.22</dd>`)
+  })
+
+  it('descuento e impuestos solo salen si existen', () => {
+    expect(html).not.toContain('<dt>Descuento</dt>')
+    const full = render({
+      ...doc,
+      invoice_discount: '1000.00',
+      taxes: [{ name: 'ISV', rate: '15', base_amount: '1.00', amount: '0.15' }],
+    })
+    expect(full).toContain('<dt>Descuento</dt><dd>−1,000.00</dd>')
+    expect(full).toContain('<dt>ISV 15%</dt><dd>0.15</dd>')
+  })
+
+  it('contrato y período por línea solo salen si existen; las facturas del esquema 1 siguen sirviendo', () => {
+    expect(html).not.toContain('Contrato n.º')
+    expect(html).not.toContain('Período: ')
+    const items = [{ ...doc.items[0]!, service_period_start: '2026-10-15', service_period_end: '2026-11-14' }]
+    const full = render({ ...doc, schema: 2, contract_number: 'C-7', items })
+    expect(full).toContain('C-7')
+    expect(full).toContain('Período: 15 oct 2026 – 14 nov 2026')
+  })
+
   it('marca borradores y anuladas', () => {
-    expect(renderInvoiceHtml(doc, { state: 'draft', fontSrc: '' })).toContain('BORRADOR')
-    expect(renderInvoiceHtml(doc, { state: 'void', fontSrc: '' })).toContain('ANULADA')
+    expect(render(doc, 'draft')).toContain('BORRADOR')
+    expect(render(doc, 'void')).toContain('ANULADA')
     expect(html).not.toContain('class="watermark"')
+  })
+
+  it('un borrador debe su total; una emitida, el saldo de la base', () => {
+    const source = { paid: '0.00', balance: '0.00', document: doc }
+    expect(documentPayment({ ...source, status: 'draft' }).balance).toBe(doc.total)
+    expect(documentPayment({ ...source, status: 'issued', balance: '5.00' }).balance).toBe('5.00')
+  })
+})
+
+describe('importes del documento', () => {
+  it('separa miles sin pasar por coma flotante', () => {
+    expect(formatAmount('1234567890123456.78')).toBe('1,234,567,890,123,456.78')
+    expect(formatAmount('-1000.5')).toBe('−1,000.5')
+    expect(formatAmount('999')).toBe('999')
+    expect(formatAmount('abc')).toBe('—')
+  })
+
+  it('el subtotal de un cliente final admite líneas de más de nueve cifras', () => {
+    expect(sumAmounts(['1000000000.10', '0.05'], 2)).toBe('1000000000.15')
   })
 })

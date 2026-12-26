@@ -17,7 +17,6 @@ imports/
 
 # Fichas de fases que aún no empiezan: son plan, no sistema.
 # Al iniciar una fase, borra su línea.
-docs/development/phases/PHASE_06.md
 docs/development/phases/PHASE_07.md
 docs/development/phases/PHASE_08.md
 docs/development/phases/PHASE_09.md

@@ -107,3 +107,21 @@ D-006, D-010, D-011, D-014, D-018, D-023, D-027, D-041, D-042, D-043.
 | Drive en pestaña nueva con `rel="noopener noreferrer"` | ✅ Plantilla (prueba) y Entregables |
 
 Los códigos (A.., X..) están definidos en [`../../QA_PLAN.md`](../../QA_PLAN.md) §2 y §3.
+
+## Ampliación: rediseño del documento (2026-12-26)
+**Qué cambió:** PDF A4 negro según el DOCX, paginación automática, vista previa con todas las páginas y navegación, botón Imprimir, pagado y saldo en el documento, contrato, períodos por línea y condiciones por cliente. Decisiones D-050 a D-053.
+
+**Archivos:** `src/lib/invoice-document.ts` (plantilla), `src/lib/paginate-document.ts` (nuevo), `src/components/invoices/invoice-frame.tsx`, `src/server/render-document.ts`, `src/server/invoice-files.ts`, `src/components/clients/client-billing.tsx` (nuevo), editor, `scripts/function-hashes.mjs` (nuevo: compara las funciones de staging con las migraciones).
+
+**Base (migración 9):** `invoices.contract_number`, `invoice_items.service_period_start/end`, `business_clients.payment_terms/contract_number`, `document_versions.render_key`; RPC `get_client_billing` y `save_client_billing`.
+
+**Problemas resueltos:** el PNG medía de más (se recorta al alto de las páginas); al abrir una factura directamente el iframe cargaba antes que React y quedaba sin paginar; los subtotales de más de nueve cifras salían en cero.
+
+| Prueba | Resultado |
+|---|---|
+| Barrido de 1 a 60 líneas en Chrome real (`tests/render`) | Ninguna línea perdida, repetida, partida o desbordada; totales siempre con alguna línea |
+| Líneas más altas que la hoja, condiciones de 550 palabras, palabra de 4000 letras | Texto completo, sin páginas vacías |
+| PDF frente a vista previa | Mismo número de páginas, A4 |
+| E2E en staging: editor de 17 líneas → guardar → emitir → PDF → cobro parcial → enlace público en 390 px | Vista previa y borrador guardado idénticos; el PDF nuevo muestra pagado 1,000.00 y saldo 3,267.00; el archivo anterior se conserva; no aparecen medios de pago del otro negocio |
+
+**Pendiente:** generar el PDF en Vercel (necesita un despliegue autorizado).

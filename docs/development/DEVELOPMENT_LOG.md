@@ -3,10 +3,20 @@
 Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `In Progress`, `Completed`, `Blocked`. Una fase solo pasa a `Completed` con **todas** sus pruebas y criterios verificados.
 
 ## Estado actual (2026-12-26)
-- Entregadas las Fases 1 y 2; les faltan verificaciones y la aprobación del Owner.
-- Fase 3: migración aplicada en staging y flujo verificado en el navegador; falta PDF/PNG en Vercel y aprobación.
-- Fases 4 y 5 entregadas por pedido del Owner (2026-12-26, «continúa a las siguientes 2 fases»): migraciones 7 y 8 aplicadas en staging, 202/202 pruebas y E2E en navegador sin errores. Pendientes de aprobación del Owner.
-- No iniciar la Fase 6 sin que el Owner lo pida.
+- El Owner pidió continuar hasta la Fase 11 y rediseñar el PDF. Rama `fases-6-a-11`, un commit por bloque, sin `push` ni despliegues.
+- Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
+- Fase 3: rediseño del documento hecho; falta comprobar el PDF en Vercel.
+
+## Auditoría de partida (2026-12-26)
+202/202 pruebas, tipos y lint limpios, 8 migraciones iguales en staging. No había ningún commit: se creó el de base. Diferencias con lo pedido:
+
+| Hallazgo | Resolución |
+|---|---|
+| PDF claro, en carta, sin pagado, saldo ni numeración de páginas; la vista previa no paginaba | D-050, D-051 |
+| Un solo archivo por snapshot, incompatible con «pagado a la fecha» | D-052 |
+| Un solo período por factura, sin contrato, condiciones solo por negocio | D-053 |
+| Gastos sin filtro por proveedor en pantalla | Añadido |
+| No existe `CLAUDE.md` | Las instrucciones del proyecto están en `AGENTS.md`; no se duplica |
 
 ## Fases
 
@@ -16,8 +26,8 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 | 01 Foundation | In Progress | 2026-12-25 | Acceso, organizaciones, negocios, permisos, monedas, auditoría, shell | 76/76 al cierre; faltan revisión 1440/360 en dos temas, integración en staging y aprobación | [PHASE_01](phases/PHASE_01.md) |
 | 02 Clientes y servicios | In Progress | 2026-12-25 | Clientes, agencias, catálogo de servicios | 112/112; faltan revisión visual completa y aprobación | [PHASE_02](phases/PHASE_02.md) |
 | 03 Facturación | In Progress | 2026-12-26 | Facturas, numeración, PDF/PNG, enlace público, entregables | Staging y E2E verificados (A08, X05, X09); faltan PDF en Vercel y aprobación | [PHASE_03](phases/PHASE_03.md) |
-| 04 Pagos | In Progress | 2026-12-26 | Cobros, reparto, otra moneda, saldo a favor, conciliación, comisiones, comprobantes | 202/202; criterios A02–A14, X10–X12 y propiedad verificados (base y navegador); falta aprobación | [PHASE_04](phases/PHASE_04.md) |
-| 05 Gastos | In Progress | 2026-12-26 | Gastos, pagos de gastos, proveedores, categorías, recurrencias | 202/202; X13, devengado/pagado, estados y recurrencias verificados (base y navegador); falta aprobación | [PHASE_05](phases/PHASE_05.md) |
+| 04 Pagos | Completed | 2026-12-26 | Cobros, reparto, otra moneda, saldo a favor, conciliación, comisiones, comprobantes | 202/202; criterios A02–A14, X10–X12 y propiedad verificados (base y navegador) | [PHASE_04](phases/PHASE_04.md) |
+| 05 Gastos | Completed | 2026-12-26 | Gastos, pagos de gastos, proveedores, categorías, recurrencias | 202/202; X13, devengado/pagado, estados y recurrencias verificados (base y navegador) | [PHASE_05](phases/PHASE_05.md) |
 | 06 Monedas | Pending | — | — | — | [PHASE_06](phases/PHASE_06.md) |
 | 07 Analytics | Pending | — | — | — | [PHASE_07](phases/PHASE_07.md) |
 | 08 Portal | Pending | — | — | — | [PHASE_08](phases/PHASE_08.md) |

@@ -15,7 +15,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { formatDate, formatMoney } from '@/lib/format'
 import { can } from '@/lib/permissions'
 import { expenseListParamsSchema } from '@/lib/schemas'
-import { getExpenseCategories, listExpenses } from '@/server/queries'
+import { getExpenseCategories, listExpenses, listVendors } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Gastos' }
@@ -49,12 +49,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
   const f = expenseListParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
 
-  const [page, categories] = await Promise.all([
+  const [page, categories, vendors] = await Promise.all([
     listExpenses({
       organizationId: org.id,
       businessId: scoped?.id,
       status: f.estado,
       categoryId: f.categoria,
+      vendorId: f.proveedor,
       costType: f.tipo,
       q: f.q,
       from: f.desde,
@@ -64,10 +65,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
     }),
     // Las categorías son de cada negocio: el filtro solo tiene sentido con un negocio elegido.
     scoped ? getExpenseCategories(scoped.id) : Promise.resolve([]),
+    listVendors(scoped ? [scoped.id] : readable.map((b) => b.id)),
   ])
 
   const canWrite = readable.some((b) => b.active && can(b.permissions, 'expenses.write'))
-  const filtered = !!f.q || f.estado !== 'all' || !!f.desde || !!f.hasta || !!f.categoria || !!f.tipo
+  const filtered = !!f.q || f.estado !== 'all' || !!f.desde || !!f.hasta || !!f.categoria || !!f.proveedor || !!f.tipo
   const byId = new Map(businesses.map((b) => [b.id, b]))
   const period =
     f.desde || f.hasta
@@ -161,6 +163,18 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                       options: [
                         ['', 'Todas las categorías'] as const,
                         ...categories.map((c) => [c.id, c.name] as const),
+                      ],
+                    },
+                  ]
+                : []),
+              ...(vendors.length > 0
+                ? [
+                    {
+                      param: 'proveedor',
+                      label: 'Proveedor',
+                      options: [
+                        ['', 'Todos los proveedores'] as const,
+                        ...vendors.map((v) => [v.id, v.name] as const),
                       ],
                     },
                   ]
@@ -266,6 +280,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
               estado: f.estado === 'all' ? undefined : f.estado,
               tipo: f.tipo,
               categoria: f.categoria,
+              proveedor: f.proveedor,
               desde: f.desde,
               hasta: f.hasta,
               por: f.por === 25 ? undefined : String(f.por),

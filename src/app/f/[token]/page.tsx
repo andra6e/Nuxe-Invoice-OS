@@ -64,7 +64,7 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
           </a>
         </Button>
       </header>
-      <InvoiceFrame document={doc} state="issued" />
+      <InvoiceFrame document={doc} state="issued" payment={{ paid: invoice.paid, balance: invoice.balance }} />
     </main>
   )
 }

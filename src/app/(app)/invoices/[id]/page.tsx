@@ -11,7 +11,7 @@ import { AllocationStatusBadge } from '@/components/payments/payment-status'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
-import { servicePeriodLabel } from '@/lib/invoice-document'
+import { documentPayment, servicePeriodLabel } from '@/lib/invoice-document'
 import { getInvoice } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
@@ -39,6 +39,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     ['Emisión', formatDate(invoice.issue_date)],
     ['Vencimiento', formatDate(invoice.due_date)],
     ['Período de servicio', period ?? 'Sin período'],
+    ...(invoice.contract_number ? ([['Contrato', invoice.contract_number]] as [string, string][]) : []),
     ['Creada', formatDateTime(invoice.created_at, org.timezone)],
     ...(invoice.issued_at
       ? ([['Emitida', formatDateTime(invoice.issued_at, org.timezone)]] as [string, string][])
@@ -93,7 +94,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <InvoiceFrame document={invoice.document} state={invoice.status} />
+        <InvoiceFrame document={invoice.document} state={invoice.status} payment={documentPayment(invoice)} />
         <div className="space-y-4">
           <Panel>
             <PanelHeader title="Resumen" />

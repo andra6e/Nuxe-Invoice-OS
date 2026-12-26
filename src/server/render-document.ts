@@ -9,17 +9,23 @@ import {
   PAGE_HEIGHT,
   PAGE_WIDTH,
   renderInvoiceHtml,
+  type DocumentPayment,
   type DocumentState,
   type InvoiceDocument,
 } from '@/lib/invoice-document'
+import { paginateDocument } from '@/lib/paginate-document'
+
+/** 297 mm a 96 ppp, sin redondear. */
+const A4_HEIGHT = (297 / 25.4) * 96
 
 export type DocumentKind = 'pdf' | 'png'
 
 // En el equipo de desarrollo se usa el Chrome o Edge instalado; en Vercel (Linux), el Chromium del paquete.
-const LOCAL_BROWSERS = [
+export const LOCAL_BROWSERS = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
 ]
 
 async function launchBrowser() {
@@ -39,13 +45,14 @@ async function fontDataUrl() {
   return `data:font/woff2;base64,${font.toString('base64')}`
 }
 
-/** Genera el PDF (tamaño carta) o el PNG (al doble de resolución) con la misma plantilla que la web. */
+/** Genera el PDF (A4, texto seleccionable) o el PNG (al doble de resolución) con la plantilla y los cortes de la web. */
 export async function renderDocumentFile(
   doc: InvoiceDocument,
   state: DocumentState,
+  payment: DocumentPayment,
   kind: DocumentKind,
 ): Promise<Buffer> {
-  const html = renderInvoiceHtml(doc, { state, fontSrc: await fontDataUrl() })
+  const html = renderInvoiceHtml(doc, { state, payment, fontSrc: await fontDataUrl() })
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage()
@@ -55,11 +62,19 @@ export async function renderDocumentFile(
     page.on('request', (request) => void (request.url().startsWith('data:') ? request.continue() : request.abort()))
     await page.setViewport({ width: PAGE_WIDTH, height: PAGE_HEIGHT, deviceScaleFactor: 2 })
     await page.setContent(html, { waitUntil: 'load' })
+    if (kind === 'pdf') await page.emulateMediaType('print')
     await page.evaluate(() => document.fonts.ready.then(() => true))
+    // `evaluate` corre en el mundo aislado de Puppeteer: no reactiva los scripts de la página.
+    const pages = Number(await page.evaluate(`(${paginateDocument.toString()})(document)`))
     const file =
       kind === 'pdf'
         ? await page.pdf({ preferCSSPageSize: true, printBackground: true })
-        : await page.screenshot({ type: 'png', fullPage: true })
+        : await page.screenshot({
+            type: 'png',
+            // Alto exacto: `fullPage` mide antes de paginar y deja un tramo vacío al final.
+            clip: { x: 0, y: 0, width: PAGE_WIDTH, height: Math.floor(pages * A4_HEIGHT) },
+            captureBeyondViewport: true,
+          })
     return Buffer.from(file)
   } finally {
     await browser.close()

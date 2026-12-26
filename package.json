@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:hashes": "node scripts/function-hashes.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.29",

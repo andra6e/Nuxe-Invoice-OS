@@ -33,6 +33,13 @@ export function formatMoney(
   return text.replace(/\u00a0/g, ' ')
 }
 
+/** Importe exacto sin símbolo, con separador de miles: «1234.50» → «1,234.50». La moneda va en el encabezado. */
+export function formatAmount(amount: string) {
+  const m = /^(-?)(\d+)(\.\d+)?$/.exec(amount)
+  if (!m) return '—'
+  return `${m[1] ? '−' : ''}${m[2]!.replace(/\B(?=(\d{3})+$)/g, ',')}${m[3] ?? ''}`
+}
+
 /** Tasa de cambio con hasta 6 decimales significativos y sin ceros de relleno. */
 export function formatRate(rate: number | string) {
   const value = typeof rate === 'string' ? Number(rate) : rate

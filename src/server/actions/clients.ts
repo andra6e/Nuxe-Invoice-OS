@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { clientSchema, clientUpdateSchema, endClientSchema } from '@/lib/schemas'
+import { clientBillingSchema, clientSchema, clientUpdateSchema, endClientSchema } from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { listClients } from '../queries'
 import type { ClientDetail } from '../types'
@@ -47,6 +47,23 @@ export async function setClientStatus(clientId: string, status: 'active' | 'arch
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(null, status === 'archived' ? 'Cliente archivado' : 'Cliente reactivado')
+}
+
+export async function saveClientBilling(
+  businessId: string,
+  clientId: string,
+  input: unknown,
+): Promise<ActionResult<null>> {
+  const parsed = clientBillingSchema.safeParse(input)
+  if (!parsed.success) return fail('Revisa los datos', zodFieldErrors(parsed.error.issues))
+  if (!uuid.safeParse(businessId).success || !uuid.safeParse(clientId).success) return fail('Datos no válidos')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('save_client_billing', {
+    p: { ...parsed.data, business_id: businessId, client_id: clientId },
+  })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(null, 'Condiciones guardadas')
 }
 
 export type ClientMatch = { id: string; name: string; client_type: string; status: string }

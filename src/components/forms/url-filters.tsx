@@ -95,7 +95,7 @@ export function UrlFilters({
           aria-label={s.label}
           value={params.get(s.param) ?? s.options[0]![0]}
           onChange={(e) => update({ [s.param]: e.target.value === s.options[0]![0] ? null : e.target.value })}
-          className="w-auto min-w-[150px]"
+          className="w-auto max-w-[240px] min-w-[150px]"
         >
           {s.options.map(([value, text]) => (
             <option key={value} value={value}>
