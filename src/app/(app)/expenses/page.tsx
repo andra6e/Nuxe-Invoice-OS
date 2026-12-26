@@ -2,27 +2,24 @@ import { Plus, Receipt, Repeat, Store } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Fragment, Suspense } from 'react'
+import { Suspense } from 'react'
 import { COST_TYPE_LABEL, ExpenseStateBadge } from '@/components/expenses/expense-status'
 import { GenerateRecurringButton } from '@/components/expenses/generate-button'
 import { UrlFilters } from '@/components/forms/url-filters'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Metric } from '@/components/ui/metric'
 import { Pagination } from '@/components/ui/pagination'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { StatStrip } from '@/components/ui/stat-strip'
 import { formatDate, formatMoney } from '@/lib/format'
 import { can } from '@/lib/permissions'
+import { resolvePeriod } from '@/lib/period'
 import { expenseListParamsSchema } from '@/lib/schemas'
-import { getExpenseCategories, listExpenses, listVendors } from '@/server/queries'
+import { getExpenseCategories, getYears, listExpenses, listVendors } from '@/server/queries'
+import { first, type RawParams } from '@/server/report-params'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Gastos' }
-
-type SearchParams = Promise<Record<string, string | string[] | undefined>>
-
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
 const STATUS = [
   ['all', 'Todos'],
@@ -40,16 +37,17 @@ const TYPES = [
   ['general', 'Generales'],
 ] as const
 
-export default async function ExpensesPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const { org, businesses, scope } = await requireAppContext()
   const readable = businesses.filter((b) => can(b.permissions, 'expenses.read'))
   if (readable.length === 0) notFound()
 
-  const raw = await searchParams
-  const f = expenseListParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
+  const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, first(v)]))
+  const f = expenseListParamsSchema.parse(raw)
+  const period = resolvePeriod(raw, org.today, 'todo')
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
 
-  const [page, categories, vendors] = await Promise.all([
+  const [page, categories, vendors, years] = await Promise.all([
     listExpenses({
       organizationId: org.id,
       businessId: scoped?.id,
@@ -58,54 +56,41 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
       vendorId: f.proveedor,
       costType: f.tipo,
       q: f.q,
-      from: f.desde,
-      to: f.hasta,
+      from: period.from ?? undefined,
+      to: period.to ?? undefined,
       page: f.pagina,
       pageSize: f.por,
     }),
     // Las categorías son de cada negocio: el filtro solo tiene sentido con un negocio elegido.
     scoped ? getExpenseCategories(scoped.id) : Promise.resolve([]),
     listVendors(scoped ? [scoped.id] : readable.map((b) => b.id)),
+    getYears(org.id, org.today),
   ])
 
   const canWrite = readable.some((b) => b.active && can(b.permissions, 'expenses.write'))
-  const filtered = !!f.q || f.estado !== 'all' || !!f.desde || !!f.hasta || !!f.categoria || !!f.proveedor || !!f.tipo
+  const filtered = !!f.q || f.estado !== 'all' || period.key !== 'todo' || !!f.categoria || !!f.proveedor || !!f.tipo
   const byId = new Map(businesses.map((b) => [b.id, b]))
-  const period =
-    f.desde || f.hasta
-      ? `${f.desde ? formatDate(f.desde) : 'Desde el inicio'} – ${f.hasta ? formatDate(f.hasta) : 'hoy'}`
-      : 'Todo el historial'
-  const currencies = [...new Set([...page.summary.map((s) => s.currency), ...page.cash.map((c) => c.currency)])].sort()
+  // La moneda del reporte primero; el resto, por orden.
+  const currencies = [...new Set([...page.summary.map((x) => x.currency), ...page.cash.map((c) => c.currency)])].sort(
+    (a, b) => Number(b === org.reporting_currency) - Number(a === org.reporting_currency) || a.localeCompare(b),
+  )
+  const sums = (of: (currency: string) => string | undefined) =>
+    currencies.map((currency) => ({ currency, value: of(currency) ?? '0' }))
 
   return (
     <div className="space-y-4">
       {currencies.length > 0 && (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {currencies.map((cur) => {
-            const s = page.summary.find((x) => x.currency === cur)
-            const c = page.cash.find((x) => x.currency === cur)
-            return (
-              <Fragment key={cur}>
-                <Metric
-                  label={`Devengado · ${cur}`}
-                  value={formatMoney(s?.accrued ?? '0', cur)}
-                  hint={`Por fecha del gasto · ${period}`}
-                />
-                <Metric
-                  label={`Pendiente de pago · ${cur}`}
-                  value={formatMoney(s?.pending ?? '0', cur)}
-                  tone={Number(s?.pending ?? 0) > 0 ? 'warning' : undefined}
-                  hint={`De esos gastos: pagado ${formatMoney(s?.paid ?? '0', cur)}`}
-                />
-                <Metric
-                  label={`Pagado en el período · ${cur}`}
-                  value={formatMoney(c?.paid ?? '0', cur)}
-                  hint={`Caja: por fecha de pago · ${c?.count ?? 0} ${c?.count === 1 ? 'pago' : 'pagos'}`}
-                />
-              </Fragment>
-            )
-          })}
-        </dl>
+        <StatStrip
+          stats={[
+            { label: 'Devengado', amounts: sums((c) => page.summary.find((x) => x.currency === c)?.accrued) },
+            { label: 'Pagado', amounts: sums((c) => page.cash.find((x) => x.currency === c)?.paid) },
+            {
+              label: 'Por pagar',
+              amounts: sums((c) => page.summary.find((x) => x.currency === c)?.pending),
+              tone: page.summary.some((x) => Number(x.pending) > 0) ? 'text-expense' : undefined,
+            },
+          ]}
+        />
       )}
 
       {page.recurring_due > 0 && (
@@ -125,7 +110,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         <PanelHeader
           icon={<Receipt />}
           title="Gastos"
-          description={scoped ? `Gastos de ${scoped.name}` : `Gastos de todos los negocios de ${org.name}`}
+          description={scoped ? scoped.name : 'Todos los negocios'}
           actions={
             <div className="flex flex-wrap gap-2">
               <Button asChild>
@@ -152,8 +137,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
           <UrlFilters
             label="Buscar gastos"
             placeholder="Buscar por descripción, proveedor o categoría"
+            chips={{ param: 'estado', label: 'Estado', options: STATUS }}
             selects={[
-              { param: 'estado', label: 'Estado', options: STATUS },
               { param: 'tipo', label: 'Tipo de costo', options: TYPES },
               ...(categories.length > 0
                 ? [
@@ -177,7 +162,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                   ]
                 : []),
             ]}
-            dates="Fecha del gasto"
+            period={{ value: period, years }}
           />
         </Suspense>
 
@@ -220,7 +205,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                   const status = <ExpenseStateBadge state={e.state} />
                   return (
                     <tr key={e.id} className="group border-b border-border last:border-0 hover:bg-surface-2/50">
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-2.5">
                         <Link href={`/expenses/${e.id}`} className="block min-w-0">
                           <span className="flex items-center gap-2 font-medium text-fg">
                             <span
@@ -244,22 +229,20 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                         </Link>
                         <span className="mt-1 inline-block sm:hidden">{status}</span>
                       </td>
-                      <td className="num hidden px-3 py-3 whitespace-nowrap text-muted md:table-cell">
+                      <td className="num hidden px-3 py-2.5 whitespace-nowrap text-muted md:table-cell">
                         {formatDate(e.expense_date)}
                       </td>
-                      <td className="hidden px-3 py-3 lg:table-cell">
-                        <span className="block max-w-[180px] truncate text-muted">{e.category_name}</span>
-                        <Badge tone={e.cost_type === 'direct' ? 'accent' : 'neutral'} className="mt-1">
-                          {COST_TYPE_LABEL[e.cost_type]}
-                        </Badge>
+                      <td className="hidden px-3 py-2.5 lg:table-cell">
+                        <span className="block max-w-[200px] truncate text-muted">{e.category_name}</span>
+                        <span className="block text-xs text-subtle">{COST_TYPE_LABEL[e.cost_type]}</span>
                       </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">{status}</td>
+                      <td className="hidden px-3 py-2.5 sm:table-cell">{status}</td>
                       <td
-                        className={`num px-3 py-3 text-right whitespace-nowrap ${e.state === 'void' ? 'text-subtle line-through' : 'text-fg'}`}
+                        className={`num px-3 py-2.5 text-right whitespace-nowrap ${e.state === 'void' ? 'text-subtle line-through' : 'text-fg'}`}
                       >
                         {formatMoney(e.amount, e.currency)}
                       </td>
-                      <td className="num hidden px-5 py-3 text-right whitespace-nowrap text-muted md:table-cell">
+                      <td className="num hidden px-5 py-2.5 text-right whitespace-nowrap text-muted md:table-cell">
                         {Number(e.pending) > 0 ? formatMoney(e.pending, e.currency) : '—'}
                       </td>
                     </tr>
@@ -278,8 +261,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
               tipo: f.tipo,
               categoria: f.categoria,
               proveedor: f.proveedor,
-              desde: f.desde,
-              hasta: f.hasta,
+              periodo: period.key === 'todo' ? undefined : period.key,
+              desde: period.key === 'rango' ? period.from! : undefined,
+              hasta: period.key === 'rango' ? period.to! : undefined,
               por: f.por === 25 ? undefined : String(f.por),
             }}
             page={page.page}

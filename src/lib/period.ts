@@ -3,17 +3,23 @@
 export const PERIODS = [
   ['mes', 'Este mes'],
   ['mes-anterior', 'Mes anterior'],
+  ['3m', 'Últimos 3 meses'],
+  ['6m', 'Últimos 6 meses'],
   ['trimestre', 'Este trimestre'],
   ['anio', 'Este año'],
+  ['anio-anterior', 'Año anterior'],
   ['12m', 'Últimos 12 meses'],
   ['todo', 'Todo el historial'],
   ['rango', 'Elegir fechas'],
 ] as const
 
-export type PeriodKey = (typeof PERIODS)[number][0]
+type Preset = (typeof PERIODS)[number][0]
+/** Un preajuste, un mes («2027-01») o un año completo («2027»). */
+export type PeriodKey = Preset | (string & {})
 export type Range = { from: string; to: string }
 export type Period = {
   key: PeriodKey
+  /** En minúscula, para usarlo dentro de una frase. */
   label: string
   /** null = sin límite (todo el historial). */
   from: string | null
@@ -40,6 +46,41 @@ const MONTHS = [
   'noviembre',
   'diciembre',
 ]
+
+export const MONTH_NAMES = MONTHS
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** «2027-01» → «Enero 2027». */
+export const monthTitle = (month: string) => {
+  const [y, m] = month.split('-')
+  return `${capitalize(MONTHS[Number(m) - 1] ?? '')} ${y}`
+}
+/** Texto del selector: el mes con su nombre, o el preajuste elegido. */
+export function periodTitle(p: Pick<Period, 'key' | 'from' | 'label'>) {
+  if (p.key === 'mes' || p.key === 'mes-anterior' || /^\d{4}-\d{2}$/.test(p.key)) return monthTitle(p.from!.slice(0, 7))
+  if (/^\d{4}$/.test(p.key)) return `Año ${p.key}`
+  return PERIODS.find(([k]) => k === p.key)?.[1] ?? capitalize(p.label)
+}
+
+/** Período de servicio para una tabla: «Dic 2026», «1–15 dic 2026» o «15 nov – 14 dic 2026». */
+export function shortRange(from: string | null, to: string | null) {
+  if (!from || !to) return null
+  const [fy, fm, fd] = from.split('-').map(Number) as [number, number, number]
+  const [ty, tm, td] = to.split('-').map(Number) as [number, number, number]
+  const name = (m: number) => MONTHS[m - 1]!.slice(0, 3)
+  if (fy === ty && fm === tm) {
+    if (fd === 1 && td === new Date(Date.UTC(ty, tm, 0)).getUTCDate()) return `${capitalize(name(tm))} ${ty}`
+    return `${fd === td ? '' : `${fd}–`}${td} ${name(tm)} ${ty}`
+  }
+  return `${fd} ${name(fm)}${fy === ty ? '' : ` ${fy}`} – ${td} ${name(tm)} ${ty}`
+}
+
+/** Años del selector: desde el primero con registros hasta el siguiente al último, sin ninguno escrito a mano. */
+export function yearOptions(range: { min: number | null; max: number | null } | null, today: string) {
+  const now = Number(today.slice(0, 4))
+  const first = Math.min(range?.min ?? now, now)
+  const last = Math.max(range?.max ?? now, now) + 1
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
+}
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
 const parts = (s: string) => s.split('-').map(Number) as [number, number, number]
@@ -87,7 +128,15 @@ export function resolvePeriod(
   fallback: PeriodKey = 'mes',
 ): Period {
   const [y, m] = parts(today)
-  const key = PERIODS.some(([k]) => k === input.periodo) ? (input.periodo as PeriodKey) : fallback
+  const asked = input.periodo ?? ''
+  const exact = /^(\d{4})(?:-(0[1-9]|1[0-2]))?$/.exec(asked)
+  if (exact && Number(exact[1]) >= 1900) {
+    const year = Number(exact[1])
+    if (!exact[2]) return calendar(asked, `${year}`, iso(year, 0, 1), 12, today)
+    const first = iso(year, Number(exact[2]) - 1, 1)
+    return calendar(asked, `${MONTHS[Number(exact[2]) - 1]} de ${year}`, first, 1, today)
+  }
+  const key = PERIODS.some(([k]) => k === asked) ? asked : fallback
   const month = (from: string) => {
     const [fy, fm] = parts(from)
     return `${MONTHS[fm - 1]} de ${fy}`
@@ -101,6 +150,13 @@ export function resolvePeriod(
       const q = Math.floor((m - 1) / 3)
       return calendar(key, `trimestre ${q + 1} de ${y}`, iso(y, q * 3, 1), 3, today)
     }
+    case '3m':
+    case '6m': {
+      const n = key === '3m' ? 3 : 6
+      return calendar(key, `últimos ${n} meses`, addMonths(iso(y, m - 1, 1), 1 - n), n, today)
+    }
+    case 'anio-anterior':
+      return calendar(key, `${y - 1}`, iso(y - 1, 0, 1), 12, today)
     case 'anio':
       return calendar(key, `${y}`, iso(y, 0, 1), 12, today)
     case '12m':

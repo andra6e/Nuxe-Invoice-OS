@@ -199,15 +199,31 @@ export type InvoiceListItem = {
   total: string
   paid: string
   balance: string
+  /** Mes (YYYY-MM) de la fecha elegida para agrupar, o «none». */
+  month: string
 }
+
+/** Facturado (emitidas), borradores aparte, cobrado de esas facturas y saldo, en una moneda. */
+export type InvoiceTotals = {
+  currency: string
+  issued: string
+  drafts: string
+  draft_count: number
+  paid: string
+  balance: string
+}
+export type InvoiceMonth = { month: string; count: number; totals: InvoiceTotals[] }
 
 export type InvoicePage = {
   items: InvoiceListItem[]
   total: number
   page: number
   page_size: number
-  /** Por cobrar y vencido de lo filtrado, una fila por moneda. */
+  /** Por cobrar y vencido hoy, sin filtros de período ni estado; una fila por moneda. */
   summary: { currency: string; receivable: string; overdue: string }[]
+  totals: (InvoiceTotals & { count: number })[]
+  /** Solo con agrupación: todos los meses del filtro, aunque la página no traiga sus facturas. */
+  months: InvoiceMonth[]
 }
 
 export type PublicLink = {
@@ -345,6 +361,7 @@ export type InvoiceOptions = {
 export type Deliverable = {
   id: string
   business_id: string
+  invoice_id: string
   invoice_number: string | null
   status: InvoiceStatus
   service_period_start: string | null
@@ -802,7 +819,71 @@ export type Generated = {
   draft_count: number
   missing: number
   previous: string | null
-  clients: { id: string; name: string; amount: string; drafts: string; count: number; share: string | null }[]
+  clients: {
+    id: string
+    name: string
+    amount: string
+    drafts: string
+    count: number
+    share: string | null
+    /** Agencias que pagan el trabajo, cuando se agrupa por cliente final. */
+    via: string | null
+    previous: string | null
+  }[]
+  /** Solo por período de servicio y por quien paga: generado (con borradores) − gastos devengados. */
+  estimate?: {
+    expense: string
+    result: string
+    margin: string | null
+    previous_expense: string | null
+    previous_result: string | null
+  }
+}
+
+/** Un mes de la evolución: mismo criterio que los indicadores, con los borradores incluidos y también aparte. */
+export type TrendPoint = SeriesPoint & { drafts: string; prev_income: string | null; prev_expense: string | null }
+
+export type Movement = {
+  kind: 'in' | 'out'
+  id: string
+  /** El cobro, o el gasto que se pagó. */
+  source_id: string
+  date: string | null
+  business_id: string
+  client: string | null
+  vendor: string | null
+  category: string | null
+  method: string | null
+  description: string | null
+  reference: string | null
+  invoices: { id: string; number: string; amount: string; currency: string }[]
+  currency: string
+  amount: string
+  converted: string | null
+  rate: string | null
+  rate_date: string | null
+  status: 'confirmed' | 'void'
+  void_reason: string | null
+}
+export type MovementPage = {
+  items: Movement[]
+  total: number
+  page: number
+  page_size: number
+  currency: string
+  in: string
+  out: string
+  net: string
+  missing: number
+  undated: number
+}
+
+export type ExportKind = 'invoices' | 'lines' | 'payments' | 'allocations' | 'expenses' | 'movements'
+export type ExportRows = {
+  what: ExportKind
+  currency: string
+  capped: boolean
+  rows: Record<string, string | number | boolean | null>[]
 }
 
 /** Un cliente con saldo pendiente. `amount` va en la moneda del reporte; cada factura, en la suya. */

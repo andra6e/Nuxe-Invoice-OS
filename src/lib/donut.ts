@@ -9,15 +9,3 @@ export function donutArcs(values: number[]) {
     return arc
   })
 }
-
-/** Separa posiciones para que ninguna quede a menos de `gap` de otra ni salga de [min, max]. Conserva el orden. */
-export function spreadLabels(ys: number[], gap: number, min: number, max: number) {
-  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y)
-  const step = Math.min(gap, order.length > 1 ? (max - min) / (order.length - 1) : gap)
-  order.forEach((o, n) => (o.y = Math.max(o.y, n ? order[n - 1]!.y + step : min)))
-  for (let n = order.length - 1; n >= 0; n--)
-    order[n]!.y = Math.min(order[n]!.y, n < order.length - 1 ? order[n + 1]!.y - step : max)
-  const out = [...ys]
-  for (const o of order) out[o.i] = o.y
-  return out
-}

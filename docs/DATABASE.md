@@ -228,6 +228,11 @@ Todas validan el permiso, bloquean lo que modifican, escriben la auditoría y de
 | `portal_list_invoices(p)`, `portal_list_payments(p)`, `portal_invoice(id)` | Solo lo de los clientes de `client_users` del usuario, con una lista cerrada de campos (D-061) |
 | `list_client_access(client)`, `invite_client_user(p)`, `set_client_access(p)` | Administrar quién entra al portal de un cliente. Exigen `members.manage` |
 | `run_import(p)` †, `list_imports(org)`, `get_import(id)`, `revert_import(p)` † | Importar con vista previa, consultar y deshacer (D-067 a D-069). Exigen `import.run` |
+| `list_invoices(p)`, `list_years(org)` | Facturas por emisión, servicio, vencimiento o pago, agrupadas por mes con sus totales (D-080) |
+| `get_generated(p)`, `get_trend(p)` | Ingresos por cliente en cada base, y serie mensual de generado, facturado, cobrado y gastos (D-079, D-081) |
+| `list_movements(p)` | Cobros y pagos de gastos con origen, moneda y tasa (D-082) |
+| `get_export(p)` | Filas de cada exportación. Exige `analytics.export` (D-083) |
+| `list_deliverables(p)` | Trabajo sin importes; admite cliente y solo líneas con enlace |
 | `set_exchange_rate(p)` | Inserta una tasa manual o sobrescrita (nunca modifica una existente) |
 
 ## 9. Políticas RLS (patrón)

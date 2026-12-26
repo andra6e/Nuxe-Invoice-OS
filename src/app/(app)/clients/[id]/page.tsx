@@ -8,7 +8,7 @@ import { AgencyLinks } from '@/components/clients/agency-links'
 import { ClientAccessPanel } from '@/components/clients/client-access'
 import { ClientBillingPanel } from '@/components/clients/client-billing'
 import { ClientFormDialog } from '@/components/clients/client-form-dialog'
-import { ClientInvoices } from '@/components/clients/client-invoices'
+import { ClientDeliveries, ClientInvoices } from '@/components/clients/client-invoices'
 import { ClientTypeBadge } from '@/components/clients/client-type-badge'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -42,6 +42,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     (b) => can(b.permissions, 'invoices.read') && can(b.permissions, 'invoices.read_amounts'),
   )
 
+  const canSeeWork = businesses.some((b) => can(b.permissions, 'invoices.read_deliverables'))
+  const history = invoiceBusinesses.length > 0 || canSeeWork
+
   const details: { icon: React.ReactNode; label: string; value: React.ReactNode }[] = client.full
     ? [
         {
@@ -69,7 +72,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     : []
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4">
       <Link href="/clients" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg">
         <ChevronLeft className="size-4" aria-hidden /> Clientes
       </Link>
@@ -101,40 +104,48 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </div>
       </Panel>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Panel>
-          <PanelHeader icon={<Building />} title="Datos" />
-          {client.full ? (
-            <dl className="space-y-3 border-t border-border px-5 py-4 text-[13px]">
-              {details.map((d) => (
-                <div key={d.label} className="flex gap-3">
-                  <dt className="flex w-36 shrink-0 items-center gap-2 text-muted [&_svg]:size-4 [&_svg]:text-subtle">
-                    {d.icon}
-                    {d.label}
-                  </dt>
-                  <dd className="min-w-0 break-words text-fg">{d.value || <span className="text-subtle">—</span>}</dd>
-                </div>
-              ))}
-              {client.notes && (
-                <div className="border-t border-border pt-3">
-                  <dt className="mb-1 flex items-center gap-2 text-muted [&_svg]:size-4 [&_svg]:text-subtle">
-                    <FileText /> Notas internas
-                  </dt>
-                  <dd className="whitespace-pre-wrap text-fg">{client.notes}</dd>
-                </div>
-              )}
-            </dl>
-          ) : (
-            <EmptyState
-              icon={<Lock />}
-              title="Solo nombre y tipo"
-              description="Tu rol no incluye los datos de contacto ni las notas de los clientes."
-              className="border-t border-border"
-            />
-          )}
-        </Panel>
-
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        {history && (
+          <div className="space-y-4">
+            {invoiceBusinesses.length > 0 && <ClientInvoices orgId={org.id} client={client} />}
+            {canSeeWork && (
+              <ClientDeliveries orgId={org.id} client={client} openInvoices={invoiceBusinesses.length > 0} />
+            )}
+          </div>
+        )}
         <div className="space-y-4">
+          <Panel>
+            <PanelHeader icon={<Building />} title="Datos" />
+            {client.full ? (
+              <dl className="space-y-3 border-t border-border px-5 py-4 text-[13px]">
+                {details.map((d) => (
+                  <div key={d.label} className="flex gap-3">
+                    <dt className="flex w-36 shrink-0 items-center gap-2 text-muted [&_svg]:size-4 [&_svg]:text-subtle">
+                      {d.icon}
+                      {d.label}
+                    </dt>
+                    <dd className="min-w-0 break-words text-fg">{d.value || <span className="text-subtle">—</span>}</dd>
+                  </div>
+                ))}
+                {client.notes && (
+                  <div className="border-t border-border pt-3">
+                    <dt className="mb-1 flex items-center gap-2 text-muted [&_svg]:size-4 [&_svg]:text-subtle">
+                      <FileText /> Notas internas
+                    </dt>
+                    <dd className="whitespace-pre-wrap text-fg">{client.notes}</dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <EmptyState
+                icon={<Lock />}
+                title="Solo nombre y tipo"
+                description="Tu rol no incluye los datos de contacto ni las notas de los clientes."
+                className="border-t border-border"
+              />
+            )}
+          </Panel>
+
           {client.client_type === 'agency' && <AgencyLinks orgId={org.id} agency={client} />}
           {client.agencies.length > 0 && (
             <Panel>
@@ -162,7 +173,6 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             </Panel>
           )}
           {billing.length > 0 && <ClientBillingPanel clientId={client.id} rows={billing} />}
-          {invoiceBusinesses.length > 0 && <ClientInvoices orgId={org.id} client={client} />}
           {access && <ClientAccessPanel client={client} access={access} timezone={org.timezone} />}
         </div>
       </div>

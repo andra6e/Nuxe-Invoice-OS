@@ -1,75 +1,82 @@
 import {
-  Building2,
+  ArrowLeftRight,
   ChartNoAxesCombined,
-  Coins,
   Contact,
   FileText,
-  HandCoins,
   LayoutGrid,
   ListChecks,
-  Package,
   Receipt,
   Settings,
-  Users,
   type LucideIcon,
 } from 'lucide-react'
 
+export type NavKey =
+  'overview' | 'invoices' | 'deliverables' | 'clients' | 'expenses' | 'movements' | 'analytics' | 'settings'
+
 export type NavItem = {
+  key: NavKey
   href: string
   label: string
   icon: LucideIcon
-  /** Coincide también con subrutas. */
-  match: string
-  /** Permiso necesario; se calcula en el servidor y llega como lista de rutas visibles. */
-  key:
-    | 'overview'
-    | 'analytics'
-    | 'invoices'
-    | 'deliverables'
-    | 'payments'
-    | 'expenses'
-    | 'clients'
-    | 'services'
-    | 'businesses'
-    | 'members'
-    | 'currencies'
-    | 'settings'
-  /** En móvil la barra inferior solo lleva lo diario; el resto queda en Ajustes y en la paleta. */
-  mobile?: boolean
+  /** Rutas que pertenecen a este módulo, subrutas incluidas. */
+  match: string[]
+  group: 'main' | 'admin'
 }
 
-/** Solo rutas construidas. Cada fase agrega las suyas. */
-export const NAV_MAIN: NavItem[] = [
-  { key: 'overview', href: '/overview', label: 'Resumen', icon: LayoutGrid, match: '/overview', mobile: true },
-  { key: 'invoices', href: '/invoices', label: 'Facturas', icon: FileText, match: '/invoices', mobile: true },
-  { key: 'payments', href: '/payments', label: 'Pagos', icon: HandCoins, match: '/payments', mobile: true },
-  { key: 'expenses', href: '/expenses', label: 'Gastos', icon: Receipt, match: '/expenses' },
-  { key: 'analytics', href: '/analytics', label: 'Analítica', icon: ChartNoAxesCombined, match: '/analytics' },
-  { key: 'deliverables', href: '/deliverables', label: 'Entregables', icon: ListChecks, match: '/deliverables' },
-  { key: 'clients', href: '/clients', label: 'Clientes', icon: Contact, match: '/clients', mobile: true },
-  { key: 'services', href: '/services', label: 'Servicios', icon: Package, match: '/services' },
-  { key: 'businesses', href: '/businesses', label: 'Negocios', icon: Building2, match: '/businesses' },
-  { key: 'members', href: '/settings/members', label: 'Equipo', icon: Users, match: '/settings/members' },
-  { key: 'currencies', href: '/settings/currencies', label: 'Monedas', icon: Coins, match: '/settings/currencies' },
+/** Solo rutas construidas. Los permisos se calculan en el servidor y llegan como lista de claves visibles. */
+export const NAV: NavItem[] = [
+  { key: 'overview', href: '/overview', label: 'Resumen', icon: LayoutGrid, match: ['/overview'], group: 'main' },
+  { key: 'invoices', href: '/invoices', label: 'Facturas', icon: FileText, match: ['/invoices'], group: 'main' },
+  // El trabajo de cada factura, sin importes: solo aparece para quien no puede ver Facturas (D-084).
+  {
+    key: 'deliverables',
+    href: '/deliverables',
+    label: 'Entregables',
+    icon: ListChecks,
+    match: ['/deliverables'],
+    group: 'main',
+  },
+  { key: 'clients', href: '/clients', label: 'Clientes', icon: Contact, match: ['/clients'], group: 'main' },
+  { key: 'expenses', href: '/expenses', label: 'Gastos', icon: Receipt, match: ['/expenses'], group: 'main' },
+  {
+    key: 'movements',
+    href: '/movements',
+    label: 'Movimientos',
+    icon: ArrowLeftRight,
+    match: ['/movements', '/payments'],
+    group: 'main',
+  },
+  {
+    key: 'analytics',
+    href: '/analytics',
+    label: 'Reportes',
+    icon: ChartNoAxesCombined,
+    match: ['/analytics'],
+    group: 'main',
+  },
+  {
+    key: 'settings',
+    href: '/settings',
+    label: 'Configuración',
+    icon: Settings,
+    match: ['/settings', '/services', '/businesses'],
+    group: 'admin',
+  },
 ]
 
-export const NAV_SETTINGS: NavItem = {
-  key: 'settings',
-  href: '/settings/profile',
-  label: 'Ajustes',
-  icon: Settings,
-  match: '/settings',
-}
+export const navItems = (visible: NavKey[]) => NAV.filter((i) => visible.includes(i.key))
 
-/**
- * Destinos de la barra inferior (máximo cinco con Ajustes). Entregables solo entra para quien
- * no ve Facturas, que es su pantalla de trabajo.
- */
-export function mobileItems(visible: NavItem['key'][]) {
-  const main = NAV_MAIN.filter(
-    (i) => visible.includes(i.key) && (i.mobile || (i.key === 'deliverables' && !visible.includes('invoices'))),
-  )
-  return [...main, NAV_SETTINGS]
+export const isActive = (item: NavItem, pathname: string) =>
+  item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`))
+
+/** Barra inferior del teléfono: cuatro destinos y «Más» con el resto. */
+export function mobileItems(visible: NavKey[]) {
+  const order: NavKey[] = ['overview', 'invoices', 'deliverables', 'movements', 'clients', 'expenses', 'analytics']
+  const main = order.filter((k) => visible.includes(k)).slice(0, 4)
+  return {
+    bar: main.map((k) => NAV.find((i) => i.key === k)!),
+    more: navItems(visible).filter((i) => !main.includes(i.key)),
+  }
 }
 
 export const PAGE_TITLES: [string, string][] = [
@@ -77,10 +84,11 @@ export const PAGE_TITLES: [string, string][] = [
   ['/invoices/new', 'Nueva factura'],
   ['/invoices/', 'Factura'],
   ['/invoices', 'Facturas'],
+  ['/movements', 'Movimientos'],
   ['/payments/new', 'Registrar cobro'],
   ['/payments/reconcile', 'Conciliación'],
-  ['/payments/', 'Pago'],
-  ['/payments', 'Pagos'],
+  ['/payments/', 'Cobro'],
+  ['/payments', 'Cobros'],
   ['/expenses/new', 'Nuevo gasto'],
   ['/expenses/vendors', 'Proveedores'],
   ['/expenses/recurring', 'Gastos recurrentes'],
@@ -89,29 +97,13 @@ export const PAGE_TITLES: [string, string][] = [
   ['/deliverables', 'Entregables'],
   ['/clients/', 'Cliente'],
   ['/clients', 'Clientes'],
-  ['/services', 'Servicios'],
-  ['/businesses/', 'Negocio'],
-  ['/businesses', 'Negocios'],
-  ['/analytics/currencies', 'Consolidación por moneda'],
-  ['/analytics/receivables', 'Cuentas por cobrar y pagar'],
-  ['/analytics/detail', 'Detalle del reporte'],
-  ['/analytics', 'Analítica'],
-  ['/settings/members', 'Equipo'],
-  ['/settings/currencies', 'Monedas y tasas'],
-  ['/settings/organization', 'Organización'],
-  ['/settings/profile', 'Perfil'],
-  ['/settings', 'Ajustes'],
+  ['/analytics/export', 'Exportar'],
+  ['/analytics', 'Reportes'],
+  ['/services', 'Configuración'],
+  ['/businesses', 'Configuración'],
+  ['/settings', 'Configuración'],
 ]
 
 export function pageTitle(pathname: string) {
   return PAGE_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix))?.[1] ?? ''
-}
-
-export function isActive(item: NavItem, pathname: string, all: NavItem[]) {
-  if (!(pathname === item.match || pathname.startsWith(item.match + '/'))) return false
-  // Si otra entrada coincide con un prefijo más largo, gana ella (Ajustes vs. Equipo).
-  return !all.some(
-    (o) =>
-      o !== item && o.match.length > item.match.length && (pathname === o.match || pathname.startsWith(o.match + '/')),
-  )
 }

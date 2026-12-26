@@ -1,5 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
+import type { InvoiceDateField } from '@/lib/invoice-list'
+import { yearOptions } from '@/lib/period'
 import { createClient } from '@/lib/supabase/server'
 import type {
   AuditPage,
@@ -16,6 +18,7 @@ import type {
   ExpenseDetail,
   ExpenseOptions,
   ExpensePage,
+  ExportRows,
   FxReport,
   Generated,
   ImportListItem,
@@ -24,6 +27,7 @@ import type {
   InvoiceOptions,
   InvoicePage,
   MembersPayload,
+  MovementPage,
   OpenInvoice,
   PaymentDetail,
   PaymentMethodRow,
@@ -33,6 +37,7 @@ import type {
   ReportRows,
   ServiceCatalog,
   TaxRate,
+  TrendPoint,
   Vendor,
 } from './types'
 
@@ -136,6 +141,14 @@ export type InvoiceListQuery = {
   endClientId?: string
   status?: 'all' | 'draft' | 'pending' | 'overdue' | 'paid' | 'void'
   q?: string
+  dateField?: InvoiceDateField
+  from?: string | null
+  to?: string | null
+  /** Agrupa por mes; `month` trae solo un grupo. */
+  group?: boolean
+  month?: string
+  sort?: string
+  dir?: 'asc' | 'desc'
   page?: number
   pageSize?: number
 }
@@ -150,6 +163,13 @@ export async function listInvoices(query: InvoiceListQuery): Promise<InvoicePage
       end_client_id: query.endClientId ?? null,
       status: query.status ?? 'all',
       q: query.q || null,
+      date_field: query.dateField ?? 'issue',
+      from: query.from ?? null,
+      to: query.to ?? null,
+      group: query.group ?? false,
+      month: query.month ?? null,
+      sort: query.sort ?? null,
+      dir: query.dir ?? null,
       page: query.page ?? 1,
       page_size: query.pageSize ?? 25,
     },
@@ -179,6 +199,9 @@ export async function getInvoiceOptions(businessId: string): Promise<InvoiceOpti
 export async function listDeliverables(query: {
   organizationId: string
   businessId?: string | null
+  /** Quien paga o cliente final. */
+  clientId?: string
+  withLink?: boolean
   q?: string
   page?: number
   pageSize?: number
@@ -188,6 +211,8 @@ export async function listDeliverables(query: {
     p: {
       organization_id: query.organizationId,
       business_id: query.businessId ?? null,
+      client_id: query.clientId ?? null,
+      with_link: query.withLink ?? false,
       q: query.q || null,
       page: query.page ?? 1,
       page_size: query.pageSize ?? 25,
@@ -432,6 +457,43 @@ export async function getGenerated(args: Record<string, unknown>): Promise<Gener
 }
 
 /** Quién debe, de más a menos, con sus facturas pendientes. */
+/** Evolución mensual con el criterio de los indicadores (get_trend). */
+export async function getTrend(args: Record<string, unknown>): Promise<TrendPoint[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_trend', { p: args as never })
+  if (error) throw new Error(`No se pudo calcular la evolución: ${error.message}`)
+  return data as unknown as TrendPoint[]
+}
+
+/** Primer y último año con registros visibles, para el selector de períodos. */
+export const getYears = cache(async (orgId: string, today: string): Promise<number[]> => {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('list_years', { p_org: orgId })
+  return yearOptions(data as unknown as { min: number | null; max: number | null } | null, today)
+})
+
+/** Cobros y pagos de gastos con su origen, o null si la persona no puede ver ninguno. */
+export async function listMovements(args: Record<string, unknown>): Promise<MovementPage | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('list_movements', { p: args as never })
+  if (error) {
+    if (error.code === '42501') return null
+    throw new Error(`No se pudieron cargar los movimientos: ${error.message}`)
+  }
+  return data as unknown as MovementPage
+}
+
+/** Filas completas de una exportación, o null sin permiso. */
+export async function getExport(args: Record<string, unknown>): Promise<ExportRows | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_export', { p: args as never })
+  if (error) {
+    if (error.code === '42501') return null
+    throw new Error(`No se pudo exportar: ${error.message}`)
+  }
+  return data as unknown as ExportRows
+}
+
 export async function getDebtors(args: Record<string, unknown>): Promise<Debtor[]> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('get_debtors', { p: args as never })

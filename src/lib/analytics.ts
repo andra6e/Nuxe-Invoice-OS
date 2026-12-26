@@ -22,9 +22,10 @@ export const BASIS: Record<
   servicio: {
     sql: 'service',
     by: 'por período de servicio',
-    income: 'Ingresos',
+    // «Generado» a secas incluye los borradores (Resumen); aquí solo cuenta lo emitido.
+    income: 'Generado emitido',
     expense: 'Gastos devengados',
-    result: 'Beneficio estimado',
+    result: 'Resultado de lo generado',
     incomeKind: 'service',
     expenseKind: 'accrued',
     hint: 'Cada factura cuenta en el mes en que termina su período de servicio, se haya cobrado o no.',
@@ -34,7 +35,7 @@ export const BASIS: Record<
     by: 'por fecha de emisión',
     income: 'Facturado',
     expense: 'Gastos devengados',
-    result: 'Beneficio estimado',
+    result: 'Resultado de lo facturado',
     incomeKind: 'issue',
     expenseKind: 'accrued',
     hint: 'Cada factura cuenta en el mes en que se emitió, se haya cobrado o no.',

@@ -2220,6 +2220,10 @@ export type Database = {
       get_expense: { Args: { p_id: string }; Returns: Json }
       get_expense_options: { Args: { p_business: string }; Returns: Json }
       get_debtors: { Args: { p: Json }; Returns: Json }
+      get_export: { Args: { p: Json }; Returns: Json }
+      get_trend: { Args: { p: Json }; Returns: Json }
+      list_movements: { Args: { p: Json }; Returns: Json }
+      list_years: { Args: { p_org: string }; Returns: Json }
       get_fx_report: { Args: { p: Json }; Returns: Json }
       get_generated: { Args: { p: Json }; Returns: Json }
       get_import: { Args: { p_id: string }; Returns: Json }

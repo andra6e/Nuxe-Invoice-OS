@@ -166,7 +166,8 @@ export function InvoiceFrame({
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"
             onLoad={paginate}
             className="block origin-top-left border-0"
-            style={{ width: PAGE_WIDTH, height, transform: `scale(${scale})` }}
+            // Con otro esquema de color que el documento, el navegador pinta de blanco el hueco entre páginas.
+            style={{ width: PAGE_WIDTH, height, transform: `scale(${scale})`, colorScheme: 'light' }}
           />
         </div>
       </div>

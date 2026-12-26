@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths, resolvePeriod } from '@/lib/period'
+import { addMonths, periodTitle, resolvePeriod, yearOptions, shortRange } from '@/lib/period'
 import { isStaleRate, rateAge, ratesFor } from '@/lib/rates'
 
 describe('períodos', () => {
@@ -45,6 +45,33 @@ describe('períodos', () => {
   })
 })
 
+describe('períodos con año y mes', () => {
+  const t = '2026-12-26'
+  it('un mes o un año concretos, también futuros', () => {
+    expect(resolvePeriod({ periodo: '2027-01' }, t)).toMatchObject({
+      key: '2027-01',
+      label: 'enero de 2027',
+      from: '2027-01-01',
+      to: '2027-01-31',
+      previous: { from: '2026-12-01', to: '2026-12-31' },
+    })
+    expect(resolvePeriod({ periodo: '2027' }, t)).toMatchObject({ from: '2027-01-01', to: '2027-12-31' })
+    expect(resolvePeriod({ periodo: '2026-13' }, t).key).toBe('mes')
+  })
+  it('últimos 3 y 6 meses incluyen el actual; año anterior', () => {
+    expect(resolvePeriod({ periodo: '3m' }, t)).toMatchObject({ from: '2026-10-01', to: '2026-12-31' })
+    expect(resolvePeriod({ periodo: '6m' }, t)).toMatchObject({ from: '2026-07-01', to: '2026-12-31' })
+    expect(resolvePeriod({ periodo: 'anio-anterior' }, t)).toMatchObject({ from: '2025-01-01', to: '2025-12-31' })
+  })
+  it('título y años sin fechas escritas a mano', () => {
+    expect(periodTitle(resolvePeriod({}, t))).toBe('Diciembre 2026')
+    expect(periodTitle(resolvePeriod({ periodo: '2027' }, t))).toBe('Año 2027')
+    expect(periodTitle(resolvePeriod({ periodo: '3m' }, t))).toBe('Últimos 3 meses')
+    expect(yearOptions({ min: 2025, max: 2026 }, t)).toEqual([2025, 2026, 2027])
+    expect(yearOptions(null, '2031-01-01')).toEqual([2031, 2032])
+  })
+})
+
 describe('tasas que se proponen', () => {
   const r = (id: string, base: string, quote: string, effective_date: string) => ({
     id,
@@ -68,5 +95,17 @@ describe('tasas que se proponen', () => {
     expect(rateAge('2026-12-19', '2026-12-26')).toBe(7)
     expect(isStaleRate('2026-12-19', '2026-12-26')).toBe(false)
     expect(isStaleRate('2026-12-18', '2026-12-26')).toBe(true)
+  })
+})
+
+describe('período de servicio en una tabla', () => {
+  it('acorta el mes completo y conserva los límites cuando no lo es', () => {
+    expect(shortRange('2026-12-01', '2026-12-31')).toBe('Dic 2026')
+    expect(shortRange('2028-02-01', '2028-02-29')).toBe('Feb 2028')
+    expect(shortRange('2026-12-01', '2026-12-15')).toBe('1–15 dic 2026')
+    expect(shortRange('2026-12-15', '2026-12-15')).toBe('15 dic 2026')
+    expect(shortRange('2026-11-15', '2026-12-14')).toBe('15 nov – 14 dic 2026')
+    expect(shortRange('2026-12-15', '2027-01-14')).toBe('15 dic 2026 – 14 ene 2027')
+    expect(shortRange(null, '2026-12-31')).toBeNull()
   })
 })

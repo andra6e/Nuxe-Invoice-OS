@@ -2,175 +2,154 @@ import { FileText, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Fragment, Suspense } from 'react'
-import { ListFilters } from '@/components/invoices/invoice-filters'
-import { InvoiceStatusBadge } from '@/components/invoices/invoice-status'
+import { Suspense } from 'react'
+import { UrlFilters } from '@/components/forms/url-filters'
+import { InvoiceTable } from '@/components/invoices/invoice-table'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Metric } from '@/components/ui/metric'
-import { Pagination } from '@/components/ui/pagination'
-import { Panel, PanelHeader } from '@/components/ui/panel'
-import { formatDate, formatMoney } from '@/lib/format'
+import { Panel } from '@/components/ui/panel'
+import { StatStrip } from '@/components/ui/stat-strip'
+import { DATE_FIELDS, DATE_PARAMS, SORT_PARAMS, SORTS, STATUS_OPTIONS, type SortParam } from '@/lib/invoice-list'
+import { periodTitle, resolvePeriod } from '@/lib/period'
 import { can } from '@/lib/permissions'
 import { invoiceListParamsSchema } from '@/lib/schemas'
-import { listInvoices } from '@/server/queries'
+import { getYears, listInvoices } from '@/server/queries'
+import { first, type RawParams } from '@/server/report-params'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Facturas' }
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>
+/** Texto y fechas se leen mejor de menor a mayor; el dinero, al revés. */
+const ASC_FIRST: SortParam[] = ['cliente', 'estado', 'vence']
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-
-export default async function InvoicesPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const { org, businesses, scope } = await requireAppContext()
   const readable = businesses.filter(
     (b) => can(b.permissions, 'invoices.read') && can(b.permissions, 'invoices.read_amounts'),
   )
   if (readable.length === 0) notFound()
 
-  const raw = await searchParams
-  const f = invoiceListParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
+  const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, first(v)]))
+  const f = invoiceListParamsSchema.parse({ ...raw, orden: raw.orden ?? null })
+  // Una búsqueda recorre todo el historial mientras no se elija un período.
+  const period = resolvePeriod(raw, org.today, f.q ? 'todo' : 'mes')
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
+  const field = DATE_FIELDS[f.fecha]
 
-  const page = await listInvoices({
-    organizationId: org.id,
-    businessId: scoped?.id,
-    status: f.estado,
-    q: f.q,
-    page: f.pagina,
-    pageSize: f.por,
-  })
+  const [page, years] = await Promise.all([
+    listInvoices({
+      organizationId: org.id,
+      businessId: scoped?.id,
+      status: f.estado,
+      q: f.q,
+      dateField: field.sql,
+      from: period.from,
+      to: period.to,
+      group: true,
+      sort: f.orden ? SORTS[f.orden] : undefined,
+      dir: f.dir,
+      pageSize: 100,
+    }),
+    getYears(org.id, org.today),
+  ])
 
   const canCreate = businesses.some((b) => b.active && can(b.permissions, 'invoices.write_draft'))
-  const filtered = !!f.q || f.estado !== 'all'
-  const byId = new Map(businesses.map((b) => [b.id, b]))
-  const newButton = canCreate && (
+  const filters = {
+    ...f,
+    from: period.from,
+    to: period.to,
+    businessId: scoped?.id ?? null,
+  }
+  const link = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => (v ? [[k, v]] : [])))
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    return next.size ? `/invoices?${next}` : '/invoices'
+  }
+  const sortHref = Object.fromEntries(
+    SORT_PARAMS.map((key) => {
+      const firstDir = ASC_FIRST.includes(key) ? 'asc' : 'desc'
+      const dir = f.orden === key ? (f.dir === 'asc' ? 'desc' : 'asc') : firstDir
+      return [key, link({ orden: key, dir })]
+    }),
+  ) as Record<SortParam, string>
+  const newInvoice = canCreate && (
     <Button asChild variant="primary">
       <Link href="/invoices/new">
         <Plus /> Nueva factura
       </Link>
     </Button>
   )
+  const filtered = !!f.q || f.estado !== 'all'
+  // Cada moneda por separado: aquí no se convierte nada.
+  const sums = (key: 'issued' | 'paid' | 'balance' | 'drafts') =>
+    page.totals.length
+      ? page.totals.map((t) => ({ value: t[key], currency: t.currency }))
+      : [{ value: '0', currency: scoped?.base_currency ?? org.reporting_currency }]
 
   return (
     <div className="space-y-4">
-      {page.summary.length > 0 && (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {page.summary.map((s) => (
-            <Fragment key={s.currency}>
-              <Metric label={`Por cobrar · ${s.currency}`} value={formatMoney(s.receivable, s.currency)} />
-              <Metric
-                label={`Vencido · ${s.currency}`}
-                value={formatMoney(s.overdue, s.currency)}
-                tone={Number(s.overdue) > 0 ? 'danger' : undefined}
-              />
-            </Fragment>
-          ))}
-        </dl>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-muted">
+          <span className="font-medium text-fg">{scoped ? scoped.name : 'Todos los negocios'}</span> ·{' '}
+          {periodTitle(period)} · {field.label.toLowerCase()}
+        </p>
+        {newInvoice}
+      </div>
 
-      <Panel>
-        <PanelHeader
-          icon={<FileText />}
-          title="Facturas"
-          description={scoped ? `Facturas de ${scoped.name}` : `Todos los negocios de ${org.name}`}
-          actions={newButton}
-        />
+      <StatStrip
+        stats={[
+          { label: 'Facturado', amounts: sums('issued') },
+          { label: 'Cobrado', amounts: sums('paid') },
+          { label: 'Por cobrar', amounts: sums('balance') },
+          { label: 'En borrador', amounts: sums('drafts') },
+        ]}
+      />
+
+      <Panel className="overflow-hidden">
         <Suspense>
-          <ListFilters withStatus label="Buscar facturas" placeholder="Buscar por número o cliente" />
+          <UrlFilters
+            label="Buscar facturas"
+            placeholder="Buscar por número o cliente"
+            chips={{ param: 'estado', label: 'Estado', options: STATUS_OPTIONS }}
+            selects={[
+              {
+                param: 'fecha',
+                label: 'Agrupar y filtrar por',
+                options: DATE_PARAMS.map((k) => [k, DATE_FIELDS[k].label] as const),
+              },
+            ]}
+            period={{ value: period, years }}
+          />
         </Suspense>
-
-        {page.items.length === 0 ? (
+        {page.total === 0 ? (
           <EmptyState
             icon={<FileText />}
-            title={filtered ? 'Ninguna factura coincide' : 'Sin facturas todavía'}
-            description={filtered ? 'Prueba con otra búsqueda o estado.' : 'Las facturas que crees aparecerán aquí.'}
+            title={filtered ? 'Ninguna factura coincide' : `Sin facturas en ${period.label}`}
+            action={
+              period.key !== 'todo' ? (
+                <Button asChild>
+                  <Link href={link({ periodo: 'todo', desde: null, hasta: null })}>Buscar en todo el historial</Link>
+                </Button>
+              ) : (
+                !filtered && newInvoice
+              )
+            }
             className="border-t border-border"
           />
         ) : (
-          <div className="overflow-x-auto border-t border-border">
-            <table className="w-full text-left text-[13px]">
-              <caption className="sr-only">Facturas</caption>
-              <thead className="text-xs text-subtle">
-                <tr className="border-b border-border">
-                  <th scope="col" className="px-5 py-2.5 font-medium">
-                    Factura
-                  </th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">
-                    Emisión
-                  </th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">
-                    Vence
-                  </th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">
-                    Estado
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                    Total
-                  </th>
-                  <th scope="col" className="hidden px-5 py-2.5 text-right font-medium md:table-cell">
-                    Saldo
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((i) => {
-                  const business = byId.get(i.business_id)
-                  const status = (
-                    <InvoiceStatusBadge status={i.status} overdue={i.overdue} paid={i.paid} balance={i.balance} />
-                  )
-                  return (
-                    <tr key={i.id} className="group border-b border-border last:border-0 hover:bg-surface-2/50">
-                      <td className="px-5 py-3">
-                        <Link href={`/invoices/${i.id}`} className="block min-w-0">
-                          <span className="flex items-center gap-2 font-medium text-fg">
-                            <span
-                              aria-hidden
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ background: business?.accent }}
-                            />
-                            <span className="num group-hover:underline group-hover:underline-offset-2">
-                              {i.number ?? 'Borrador'}
-                            </span>
-                            <span className="sr-only">{business?.name}</span>
-                          </span>
-                          <span className="mt-0.5 block max-w-[280px] truncate text-muted">{i.client_name}</span>
-                        </Link>
-                        <span className="mt-1 inline-block sm:hidden">{status}</span>
-                      </td>
-                      <td className="num hidden px-3 py-3 whitespace-nowrap text-muted md:table-cell">
-                        {formatDate(i.issue_date)}
-                      </td>
-                      <td className="num hidden px-3 py-3 whitespace-nowrap text-muted lg:table-cell">
-                        {formatDate(i.due_date)}
-                      </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">{status}</td>
-                      <td className="num px-3 py-3 text-right whitespace-nowrap text-fg">
-                        {formatMoney(i.total, i.currency)}
-                      </td>
-                      <td className="num hidden px-5 py-3 text-right whitespace-nowrap text-muted md:table-cell">
-                        {i.status === 'issued' ? formatMoney(i.balance, i.currency) : '—'}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {(page.total > 0 || f.pagina > 1) && (
-          <Pagination
-            pathname="/invoices"
-            params={{
-              q: f.q || undefined,
-              estado: f.estado === 'all' ? undefined : f.estado,
-              por: f.por === 25 ? undefined : String(f.por),
-            }}
-            page={page.page}
-            pageSize={page.page_size}
-            total={page.total}
-            noun={['factura', 'facturas']}
+          <InvoiceTable
+            // Con otros filtros la tabla empieza de nuevo.
+            key={JSON.stringify([filters, page.total, page.totals])}
+            items={page.items}
+            months={page.months}
+            filters={filters}
+            businesses={readable.map(({ id, name, accent }) => ({ id, name, accent }))}
+            sort={{ by: f.orden, desc: f.dir === 'desc', href: sortHref }}
+            noDate={field.empty}
+            openAll={filtered}
           />
         )}
       </Panel>

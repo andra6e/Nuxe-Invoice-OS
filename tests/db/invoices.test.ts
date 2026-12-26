@@ -313,6 +313,7 @@ describe('aislamiento y permisos', () => {
         'drive_url',
         'end_client_name',
         'id',
+        'invoice_id',
         'invoice_number',
         'quantity',
         'service_name',

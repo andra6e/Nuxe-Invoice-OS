@@ -47,7 +47,14 @@ export function ReportHeader({
           </p>
         </div>
         <Suspense>
-          <ReportFilters period={p.period} basis={basis} kind={kind} currency={p.currency} currencies={p.currencies} />
+          <ReportFilters
+            period={p.period}
+            years={p.years}
+            basis={basis}
+            kind={kind}
+            currency={p.currency}
+            currencies={p.currencies}
+          />
         </Suspense>
       </div>
       {(p.clientId || csv) && (
@@ -161,14 +168,14 @@ export function Delta({
     <span className="inline-flex items-center gap-1">
       <span
         className={cn(
-          'num inline-flex items-center gap-0.5 font-medium',
+          'num inline-flex items-center gap-0.5 font-medium whitespace-nowrap',
           good === null ? 'text-muted' : good ? 'text-success' : 'text-expense',
         )}
       >
         {pct !== 0 && <Icon className="size-3" aria-label={pct > 0 ? 'Sube' : 'Baja'} />}
         {Math.abs(pct).toLocaleString('en-US')} %
       </span>
-      vs. período anterior
+      vs. anterior
     </span>
   )
 }
@@ -199,6 +206,14 @@ export function basisFigures(a: Analytics, basis: Basis) {
       previous: prev?.expense_count ? prev.expense : undefined,
     },
     result: { label: t.result, value: any ? m.result : null, previous: had ? prev.result : undefined },
-    margin: { label: basis === 'caja' ? 'Flujo sobre lo cobrado' : 'Margen estimado', value: m.margin },
+    margin: {
+      label:
+        basis === 'caja'
+          ? 'Flujo sobre lo cobrado'
+          : basis === 'servicio'
+            ? 'Margen de lo generado'
+            : 'Margen de lo facturado',
+      value: m.margin,
+    },
   }
 }

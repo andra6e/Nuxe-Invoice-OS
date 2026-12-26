@@ -14,7 +14,18 @@ const color = (i: number, slice: Slice) =>
     ? 'var(--border-strong)'
     : `color-mix(in oklab, var(--chart-out) ${FILL[i] ?? 30}%, var(--surface))`
 
-export function ExpenseDonut({ slices, total, currency }: { slices: Slice[]; total: string; currency: string }) {
+export function ExpenseDonut({
+  slices,
+  total,
+  currency,
+  legend = true,
+}: {
+  slices: Slice[]
+  total: string
+  currency: string
+  /** Sin lista cuando la tabla de al lado ya nombra cada parte: al pasar el cursor se nombra en el centro. */
+  legend?: boolean
+}) {
   const [active, setActive] = React.useState<string | null>(null)
   const r = 74
   const length = 2 * Math.PI * r
@@ -51,41 +62,45 @@ export function ExpenseDonut({ slices, total, currency }: { slices: Slice[]; tot
           <p className="num truncate text-[15px] font-semibold text-fg">
             {formatMoney(shown?.amount ?? total, currency)}
           </p>
-          <p className="truncate text-xs text-muted">{shown ? `${shown.share ?? 0} %` : 'Total'}</p>
+          <p className="truncate text-xs text-muted">
+            {shown ? (legend ? `${shown.share ?? 0} %` : `${shown.label} · ${shown.share ?? 0} %`) : 'Total'}
+          </p>
         </div>
       </div>
-      <ul className="space-y-0.5 text-[13px]">
-        {arcs.map(({ slice, fill }) => {
-          const row = (
-            <>
-              <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: fill }} />
-              <span className="min-w-0 flex-1 truncate text-fg">{slice.label}</span>
-              <span className="num text-fg">{formatMoney(slice.amount, currency)}</span>
-              <span className="num w-14 text-right text-xs text-muted">
-                {slice.share === null ? '—' : `${slice.share} %`}
-              </span>
-            </>
-          )
-          const cls = 'flex items-center gap-2.5 rounded-lg px-2 py-1.5'
-          return (
-            <li
-              key={slice.key}
-              onPointerEnter={() => setActive(slice.key)}
-              onPointerLeave={() => setActive(null)}
-              onFocus={() => setActive(slice.key)}
-              onBlur={() => setActive(null)}
-            >
-              {slice.href ? (
-                <Link href={slice.href} className={cn(cls, 'transition-colors hover:bg-surface-2')}>
-                  {row}
-                </Link>
-              ) : (
-                <div className={cls}>{row}</div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {legend && (
+        <ul className="space-y-0.5 text-[13px]">
+          {arcs.map(({ slice, fill }) => {
+            const row = (
+              <>
+                <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: fill }} />
+                <span className="min-w-0 flex-1 truncate text-fg">{slice.label}</span>
+                <span className="num text-fg">{formatMoney(slice.amount, currency)}</span>
+                <span className="num w-14 text-right text-xs text-muted">
+                  {slice.share === null ? '—' : `${slice.share} %`}
+                </span>
+              </>
+            )
+            const cls = 'flex items-center gap-2.5 rounded-lg px-2 py-1.5'
+            return (
+              <li
+                key={slice.key}
+                onPointerEnter={() => setActive(slice.key)}
+                onPointerLeave={() => setActive(null)}
+                onFocus={() => setActive(slice.key)}
+                onBlur={() => setActive(null)}
+              >
+                {slice.href ? (
+                  <Link href={slice.href} className={cn(cls, 'transition-colors hover:bg-surface-2')}>
+                    {row}
+                  </Link>
+                ) : (
+                  <div className={cls}>{row}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

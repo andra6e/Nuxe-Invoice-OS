@@ -3,9 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { publicEnv } from '@/lib/env'
-import { invoiceDraftSchema, taxRateSchema } from '@/lib/schemas'
+import { DATE_FIELDS, SORTS, type InvoiceFilters } from '@/lib/invoice-list'
+import { invoiceDraftSchema, invoiceMonthSchema, taxRateSchema } from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorMessage, fail, ok, zodFieldErrors, type ActionResult } from '../errors'
+import { listInvoices } from '../queries'
+import { requireAppContext } from '../session'
+import type { InvoiceListItem } from '../types'
 
 // La base comprueba permisos, recalcula todos los importes y decide qué se puede cambiar.
 const uuid = z.uuid()
@@ -35,6 +39,32 @@ export async function saveInvoiceDraft(
   })
   if (error) return fail(dbErrorMessage(error))
   return done(data as unknown as { id: string; version: number }, 'Borrador guardado')
+}
+
+/** Las facturas de un mes de la lista. Los permisos los comprueba list_invoices, como en la página. */
+export async function loadInvoiceMonth(
+  filters: InvoiceFilters,
+  month: string,
+  page: number,
+): Promise<ActionResult<InvoiceListItem[]>> {
+  const f = invoiceMonthSchema.safeParse(filters)
+  if (!f.success || !/^(\d{4}-\d{2}|none)$/.test(month) || !Number.isInteger(page) || page < 1) return fail(STALE)
+  const { org } = await requireAppContext()
+  const { items } = await listInvoices({
+    organizationId: org.id,
+    businessId: f.data.businessId,
+    status: f.data.estado,
+    q: f.data.q,
+    dateField: DATE_FIELDS[f.data.fecha].sql,
+    from: f.data.from,
+    to: f.data.to,
+    sort: f.data.orden ? SORTS[f.data.orden] : undefined,
+    dir: f.data.dir,
+    month,
+    page,
+    pageSize: 100,
+  })
+  return ok(items)
 }
 
 export async function issueInvoice(

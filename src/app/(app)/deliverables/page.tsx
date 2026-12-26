@@ -2,7 +2,7 @@ import { ExternalLink, ListChecks } from 'lucide-react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import { ListFilters } from '@/components/invoices/invoice-filters'
+import { UrlFilters } from '@/components/forms/url-filters'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -10,7 +10,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SERVICE_UNIT_LABEL } from '@/lib/catalog'
 import { servicePeriodLabel } from '@/lib/invoice-document'
 import { can } from '@/lib/permissions'
-import { invoiceListParamsSchema } from '@/lib/schemas'
+import { searchParamsSchema } from '@/lib/schemas'
 import { listDeliverables } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
@@ -27,7 +27,7 @@ export default async function DeliverablesPage({ searchParams }: { searchParams:
   if (readable.length === 0) notFound()
 
   const raw = await searchParams
-  const f = invoiceListParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
+  const f = searchParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
 
   const page = await listDeliverables({
@@ -47,7 +47,7 @@ export default async function DeliverablesPage({ searchParams }: { searchParams:
         description={scoped ? `Trabajo de ${scoped.name}` : 'Trabajo de tus negocios, sin importes'}
       />
       <Suspense>
-        <ListFilters label="Buscar entregables" placeholder="Buscar por cliente, servicio o descripción" />
+        <UrlFilters label="Buscar entregables" placeholder="Buscar por cliente, servicio o descripción" />
       </Suspense>
 
       {page.items.length === 0 ? (

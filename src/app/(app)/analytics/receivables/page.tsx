@@ -37,7 +37,7 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
           {missing === 1 ? 'quedó' : 'quedaron'} fuera de los totales.
         </Notice>
       )}
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric
           label="Por cobrar"
           value={money(receivable.amount)}

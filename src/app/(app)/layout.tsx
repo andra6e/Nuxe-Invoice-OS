@@ -1,27 +1,35 @@
+import { cookies } from 'next/headers'
 import { AppFrame } from '@/components/shell/app-frame'
-import type { NavItem } from '@/components/shell/nav'
 import { can } from '@/lib/permissions'
 import { requireAppContext } from '@/server/session'
+import { settingsFor } from '@/server/settings-nav'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { me, org, businesses, scope } = await requireAppContext()
 
-  const visible: NavItem['key'][] = ['overview']
-  if (businesses.some((b) => can(b.permissions, 'invoices.read') && can(b.permissions, 'invoices.read_amounts')))
-    visible.push('invoices')
-  if (businesses.some((b) => can(b.permissions, 'payments.read'))) visible.push('payments')
-  if (businesses.some((b) => can(b.permissions, 'expenses.read'))) visible.push('expenses')
-  if (businesses.some((b) => can(b.permissions, 'analytics.read'))) visible.push('analytics')
-  if (businesses.some((b) => can(b.permissions, 'invoices.read_deliverables'))) visible.push('deliverables')
-  if (businesses.some((b) => can(b.permissions, 'clients.read_basic'))) visible.push('clients')
-  if (businesses.some((b) => can(b.permissions, 'services.read_basic'))) visible.push('services')
-  visible.push('businesses')
-  if (can(org.permissions, 'members.manage')) visible.push('members')
-  if (org.role === 'owner' || businesses.some((b) => can(b.permissions, 'fx.read'))) visible.push('currencies')
+  const some = (p: Parameters<typeof can>[1]) => businesses.some((b) => can(b.permissions, p))
+  const seesInvoices = businesses.some(
+    (b) => can(b.permissions, 'invoices.read') && can(b.permissions, 'invoices.read_amounts'),
+  )
+  const visible = (
+    [
+      'overview',
+      seesInvoices && 'invoices',
+      !seesInvoices && some('invoices.read_deliverables') && 'deliverables',
+      some('clients.read_basic') && 'clients',
+      some('expenses.read') && 'expenses',
+      (some('payments.read') || some('expenses.read')) && 'movements',
+      some('analytics.read') && 'analytics',
+      'settings',
+    ] as const
+  ).filter((k) => k !== false)
+  const collapsed = (await cookies()).get('sf_menu')?.value === 'plegado'
 
   return (
     <AppFrame
       visible={visible}
+      collapsed={collapsed}
+      settings={settingsFor({ org, businesses })}
       orgName={org.name}
       scopeId={scope?.id ?? null}
       user={{

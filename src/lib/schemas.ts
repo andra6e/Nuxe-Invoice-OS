@@ -1,3 +1,4 @@
+import { DATE_PARAMS, SORT_PARAMS } from './invoice-list'
 import { z } from 'zod'
 import { CLIENT_STATUSES, CLIENT_TYPES, SERVICE_CATEGORIES, SERVICE_UNITS } from './catalog'
 
@@ -340,14 +341,39 @@ export type ClientBillingInput = z.input<typeof clientBillingSchema>
 
 export type InvoiceDraftInput = z.input<typeof invoiceDraftSchema>
 
+const invoiceStatusParam = z.enum(['all', 'draft', 'pending', 'overdue', 'paid', 'void'])
 export const invoiceListParamsSchema = z.object({
   q: z.string().trim().max(100).catch(''),
-  estado: z.enum(['all', 'draft', 'pending', 'overdue', 'paid', 'void']).catch('all'),
+  estado: invoiceStatusParam.catch('all'),
+  fecha: z.enum(DATE_PARAMS).catch('emision'),
+  orden: z.enum(SORT_PARAMS).nullable().catch(null),
+  dir: z.enum(['asc', 'desc']).catch('desc'),
+})
+
+/** Filtros de la lista cuando el navegador pide las facturas de un mes. */
+export const invoiceMonthSchema = z.object({
+  q: z.string().trim().max(100),
+  estado: invoiceStatusParam,
+  fecha: z.enum(DATE_PARAMS),
+  orden: z.enum(SORT_PARAMS).nullable(),
+  dir: z.enum(['asc', 'desc']),
+  from: z.iso.date().nullable(),
+  to: z.iso.date().nullable(),
+  businessId: z.uuid().nullable(),
+})
+
+/** Búsqueda y página de una lista simple. */
+export const searchParamsSchema = z.object({
+  q: z.string().trim().max(100).catch(''),
   pagina: z.coerce.number().int().min(1).max(10_000).catch(1),
   por: z.coerce
     .number()
     .refine((n) => [10, 25, 50].includes(n))
     .catch(25),
+})
+
+export const movementListParamsSchema = searchParamsSchema.extend({
+  tipo: z.enum(['todos', 'entradas', 'salidas', 'anulados']).catch('todos'),
 })
 
 export const taxRateSchema = z.object({

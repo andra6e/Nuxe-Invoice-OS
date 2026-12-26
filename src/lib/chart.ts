@@ -8,6 +8,16 @@ export function niceTicks(max: number, count = 4): number[] {
   return Array.from({ length: n + 1 }, (_, i) => Number((i * step).toPrecision(12)))
 }
 
+/** Lo mismo cuando la serie baja de 0: se añaden hacia abajo pasos del mismo tamaño. */
+export function niceRange(min: number, max: number, count = 4): number[] {
+  if (min >= 0) return niceTicks(max, count)
+  const all = niceTicks(Math.max(max, -min), count)
+  const step = all[1] ?? 1
+  const down = Math.ceil(-min / step - 1e-9)
+  const up = Math.ceil(Math.max(0, max) / step - 1e-9)
+  return Array.from({ length: down + up + 1 }, (_, i) => Number(((i - down) * step).toPrecision(12)))
+}
+
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 /** «2026-03» → «mar 2026» o «mar». */
 export const monthLabel = (month: string, year = true) => {

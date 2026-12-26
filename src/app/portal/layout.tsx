@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PortalNav } from '@/components/portal/portal-nav'
-import { Logo } from '@/components/shell/sidebar'
+import { Logo } from '@/components/brand/logo'
 import { UserMenu } from '@/components/shell/user-menu'
 import { Toaster } from '@/components/ui/toast'
 import { requirePortal } from '@/server/session'

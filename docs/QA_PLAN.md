@@ -58,6 +58,10 @@
 | X18 | Cliente final de una agencia con portal propio | No ve la factura de la agencia | 8 |
 | X19 | Cerrar sesión | Se vacían las cachés del service worker y el almacenamiento | 9 |
 | X20 | Importación | Totales y saldos importados = origen; informe de omitidos y fallidos | 10 |
+| X22 | Totales por mes | Cada mes = su indicador en los cuatro criterios; las sumas no dependen de la página | Rediseño |
+| X23 | Agencia y cliente final | El total es el mismo en las dos vistas | Rediseño |
+| X24 | Exportaciones | Cuadran con las listas, exigen permiso y el Excel abre en un lector ajeno | Rediseño |
+| X25 | Editor con más de 30 líneas | Duplicar, quitar, recuperar, mover y arrastrar sin perder datos; el error abre su línea | Rediseño |
 | X21 | App iOS | El PDF compartido = el de la web y no queda copia; lista de `IOS.md` §6 en un iPhone | 11 |
 
 ## 4. Puerta de salida de cada fase

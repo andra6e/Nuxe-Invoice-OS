@@ -1,3 +1,5 @@
+import { invoiceHistory } from '@/lib/invoice-history'
+import { insertAt, removeAt, swapAt } from '@/lib/open-rows'
 import { describe, expect, it } from 'vitest'
 import { formatAmount } from '@/lib/format'
 import { calculateInvoice, formatDecimal, parseDecimal, rescale, sumAmounts } from '@/lib/invoice-calc'
@@ -184,5 +186,72 @@ describe('importes del documento', () => {
 
   it('el subtotal de un cliente final admite líneas de más de nueve cifras', () => {
     expect(sumAmounts(['1000000000.10', '0.05'], 2)).toBe('1000000000.15')
+  })
+})
+
+describe('filas desplegadas del editor', () => {
+  it('siguen a su línea al insertar, quitar y mover', () => {
+    const open = new Set([1, 3])
+    expect([...insertAt(open, 2)].sort()).toEqual([1, 2, 4])
+    expect([...insertAt(open, 0, false)].sort()).toEqual([2, 4])
+    expect([...removeAt(open, 1)]).toEqual([2])
+    expect([...swapAt(open, 1)].sort()).toEqual([2, 3])
+    expect([...swapAt(open, 2)].sort()).toEqual([1, 2])
+  })
+})
+
+describe('historial de la factura', () => {
+  const allocation = {
+    id: 'a1',
+    payment_id: 'p1',
+    payment_date: '2026-12-10',
+    method_name: 'Transferencia',
+    reference: null,
+    payment_currency: 'HNL',
+    amount_from_payment: '2600.00',
+    amount_applied: '100.00',
+    rate_used: '26',
+    status: 'active' as const,
+    reversed_at: null,
+    reverse_reason: null,
+  }
+  const base = {
+    created_at: '2026-12-01T15:00:00Z',
+    issued_at: '2026-12-10T16:00:00Z',
+    issue_date: '2026-12-10',
+    voided_at: null,
+    void_reason: null,
+    number: 'X-001',
+    currency: 'USD',
+    allocations: [allocation],
+  }
+
+  it('va de lo más reciente a lo más antiguo y un cobro del mismo día va después de emitir', () => {
+    const h = invoiceHistory(base, 'America/Tegucigalpa')
+    expect(h.map((e) => e.key)).toEqual(['a1', 'issued', 'created'])
+    expect(h[0]!.detail).toMatch(/^Transferencia · .*2,600\.00/)
+  })
+
+  it('una factura cargada después se ordena por su fecha de emisión', () => {
+    const h = invoiceHistory({ ...base, created_at: '2026-12-26T15:00:00Z', issued_at: '2026-12-26T15:00:00Z' }, 'UTC')
+    expect(h.map((e) => [e.key, e.title])).toEqual([
+      ['created', 'Registrada en el sistema'],
+      ['a1', 'Cobro de $100.00'],
+      ['issued', 'Emitida como X-001'],
+    ])
+  })
+
+  it('un cobro revertido deja los dos hechos y uno sin fecha no se inventa', () => {
+    const reversed = {
+      ...allocation,
+      status: 'reversed' as const,
+      reversed_at: '2026-12-12T03:00:00Z', // 11 de diciembre en Tegucigalpa
+      reverse_reason: 'Duplicado',
+    }
+    const undated = { ...allocation, id: 'a2', payment_date: null }
+    const h = invoiceHistory({ ...base, allocations: [reversed, undated] }, 'America/Tegucigalpa')
+    expect(h.map((e) => e.key)).toEqual(['a1-r', 'a1', 'issued', 'created', 'a2'])
+    expect(h[0]).toMatchObject({ tone: 'danger', detail: 'Duplicado' })
+    expect(h.at(-1)!.at).toBeNull()
   })
 })

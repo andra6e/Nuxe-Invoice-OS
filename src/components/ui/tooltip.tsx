@@ -21,7 +21,7 @@ export function Tooltip({
         <T.Content
           side={side}
           sideOffset={8}
-          className="z-50 rounded-lg border border-border bg-surface-3 px-2.5 py-1.5 text-xs font-medium text-fg shadow-pop data-[state=delayed-open]:animate-[pop-in_120ms_var(--ease-out)]"
+          className="z-50 rounded-lg border border-border bg-surface-3 px-2.5 py-1.5 text-xs font-medium text-fg shadow-pop data-[state=delayed-open]:animate-[pop-in_120ms_var(--ease-out)] data-[state=closed]:animate-[dlg-fade-out_80ms_forwards]"
         >
           {content}
         </T.Content>

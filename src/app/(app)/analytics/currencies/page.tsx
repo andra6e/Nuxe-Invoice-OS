@@ -44,7 +44,7 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
           <p className="text-xs text-muted">{convertedLabel(currency)}</p>
         </div>
         <Suspense>
-          <ReportFilters period={period} currency={currency} currencies={currencies} />
+          <ReportFilters period={period} years={p.years} currency={currency} currencies={currencies} />
         </Suspense>
       </div>
 
@@ -84,7 +84,12 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
         {r.totals.length === 0 ? (
           <EmptyState title="Sin operaciones en este período" className="border-t border-border" />
         ) : (
-          <div className="overflow-x-auto border-t border-border">
+          <div
+            className="overflow-x-auto border-t border-border"
+            tabIndex={0}
+            role="region"
+            aria-label="Exposición por moneda"
+          >
             <table className="w-full min-w-[640px] text-left text-[13px]">
               <thead className="text-xs text-subtle">
                 <tr className="border-b border-border">

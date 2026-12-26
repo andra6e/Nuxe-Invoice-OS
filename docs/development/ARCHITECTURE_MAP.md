@@ -24,13 +24,15 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 |---|---|---|---|---|---|
 | Acceso | `(auth)/*`, `auth/callback` | `auth/*` | `actions/auth.ts`, `actions/invitations.ts`, `invitations.ts` | `invitations`, `memberships`, `profiles` | 1 |
 | Sesión y shell | `(app)/layout.tsx` | `shell/*` | `session.ts`, `actions/context.ts` | `organizations`, `businesses`, `role_permissions` | 1 |
-| Resumen | `overview` | `dashboard/*`, `analytics/report-parts`, `charts/*` | `queries.ts`, `report-params.ts` | por `get_analytics`: facturas, cobros y gastos; `exchange_rates`, `memberships` | 1, 7 |
+| Resumen | `overview` | `dashboard/{kpi-card,client-breakdown}`, `analytics/report-parts`, `charts/trend-chart`, `movements/movement-table` | `queries.ts`, `report-params.ts` | por `get_analytics`: facturas, cobros y gastos; `exchange_rates`, `memberships` | 1, 7 |
 | Analítica | `analytics`, `analytics/{receivables,detail,export}` | `analytics/{report-parts,report-filters,tabs,print-button}`, `charts/{trend-chart,expense-donut}` | `queries.ts`, `report-params.ts`, `lib/{analytics,chart,csv,period}.ts` | por `private.money_ops` y `private.open_items`: facturas, cobros y gastos | 7 |
+| Movimientos | `movements`; pestañas con `payments` y `payments/reconcile` | `movements/{movement-table,money-tabs}` | `queries.ts` | por `private.movements`: cobros y pagos de gastos | Rediseño |
+| Exportaciones | `analytics/exports`, `analytics/exports/file` | `analytics/export-list` | `lib/{exports,xlsx,csv}.ts` | por `get_export` | Rediseño |
 | Negocios | `businesses`, `businesses/[slug]/settings` | `businesses/*` | `actions/businesses.ts` | `businesses` | 1 |
 | Ajustes | `settings/*` | `settings/*` | `actions/{settings,members,currencies}.ts` | `organizations`, `profiles`, `memberships`, `business_members`, `invitations`, `exchange_rates`, `currencies` | 1 |
 | Clientes | `clients`, `clients/[id]` | `clients/*` | `actions/clients.ts` | `clients`, `business_clients`, `agency_clients` | 2 |
 | Servicios | `services` | `services/*` | `actions/services.ts` | `services` | 2 |
-| Facturas | `invoices/*`, `deliverables`, `businesses/[slug]/settings` | `invoices/*`, `businesses/billing-settings`, `clients/client-invoices` | `actions/invoices.ts`, `queries.ts` | `invoices`, `invoice_items`, `invoice_taxes`, `invoice_sequences`, `invoice_snapshots`, `tax_rates` | 3 |
+| Facturas | `invoices/*`, `deliverables`, `businesses/[slug]/settings` | `invoices/*` (`invoice-table`: meses; `invoice-lines`: editor de líneas), `businesses/billing-settings`, `clients/client-invoices` | `actions/invoices.ts`, `queries.ts` | `invoices`, `invoice_items`, `invoice_taxes`, `invoice_sequences`, `invoice_snapshots`, `tax_rates` | 3 |
 | Documentos y enlace público | `f/[token]`, `*/document` | `invoices/invoice-frame` | `render-document.ts`, `invoice-files.ts`, `public-invoice.ts`, `lib/invoice-document.ts` | `document_versions`, `public_invoice_links`, bucket `documents` | 3 |
 | Pagos | `payments`, `payments/new`, `payments/[id]`, `payments/reconcile`; panel en `invoices/[id]` | `payments/*` (`payment-form`, `allocation-editor`, `payment-actions`, `payment-status`), `businesses/finance-settings` | `actions/payments.ts`, `queries.ts`, `lib/payment-calc.ts` | `payments`, `payment_allocations`, `payment_methods`, `exchange_rates` (tasa manual) | 4 |
 | Gastos | `expenses`, `expenses/new`, `expenses/[id]`, `expenses/[id]/edit`, `expenses/vendors`, `expenses/recurring` | `expenses/*` (`expense-form`, `expense-actions`, `expense-status`, `vendors-manager`, `recurring-manager`, `generate-button`), `businesses/finance-settings` | `actions/expenses.ts`, `queries.ts` | `expenses`, `expense_disbursements`, `expense_categories`, `vendors`, `recurring_expenses` | 5 |
@@ -111,6 +113,10 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `getFxReport` | `src/server/queries.ts` | `public.get_fx_report` | `analytics.read` | — |
 | `getAnalytics` | `src/server/queries.ts` | `public.get_analytics` | `analytics.read` | — |
 | `getGenerated` | `src/server/queries.ts` | `public.get_generated` | `analytics.read` | — |
+| `getTrend` | `src/server/queries.ts` | `public.get_trend` | `analytics.read` | — |
+| `getYears` | `src/server/queries.ts` | `public.list_years` | sesión (solo negocios visibles) | — |
+| `listMovements` | `src/server/queries.ts` | `public.list_movements` | `payments.read` o `expenses.read` | — |
+| `getExport` | `src/server/queries.ts` | `public.get_export` | `analytics.export` | — |
 | `getDebtors` | `src/server/queries.ts` | `public.get_debtors` | `analytics.read` | — |
 | `GET` | `src/app/api/cron/rates/route.ts` | `public.rate_sync_plan` | solo `service_role` | — |
 | `GET` | `src/app/api/cron/rates/route.ts` | `public.sync_exchange_rates` | solo `service_role` | `exchange_rates` |

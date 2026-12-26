@@ -94,22 +94,22 @@ El estado nunca se comunica solo con color: el badge siempre lleva texto.
 
 ## 3. Motion
 
+Valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*`). Son los mismos en ambos.
+
 | Token | Valor | Uso |
 |---|---|---|
-| `--dur-micro` | 140 ms | Hover, pressed, checkbox, tooltip |
-| `--dur-std` | 220 ms | Dropdown, tabs, filtros, transición de ruta |
-| `--dur-panel` | 300 ms | Drawer, sidebar, hoja móvil, modal |
-| `--ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Entradas |
-| `--ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Cambios de estado |
+| `DUR.fast` | 120 ms | Salidas, hover, pulsación |
+| `DUR.base` | 200 ms | Menús, filtros, avisos |
+| `DUR.slow` | 340 ms | Contenido que se pliega, diálogos |
+| `DUR.chart` | 720 ms | Trazado de gráficos y medidores |
+| `SLIDE` | resorte de 320 ms | Indicador de menú, pestañas y segmentos |
 
-- Solo se animan `transform` y `opacity`. Nada de sombras animadas, blur pesado, animaciones por fila en tablas grandes ni layout thrashing.
-- Ruta: fundido con un desplazamiento de 4 px usando `ViewTransition` de React. Nunca bloquea la navegación.
-- Modal: opacidad más escala de 0.98 a 1. Se cierra con Escape y con clic fuera, salvo en formularios con cambios sin guardar.
-- Botones con estados reposo, hover, pressed (escala 0.98), loading (spinner, mismo ancho), disabled y success (check durante 1.2 s).
-- Gráficos: entrada de 400 ms una sola vez y nunca al reordenar o filtrar. Tooltip inmediato.
-- Skeletons con las dimensiones finales reservadas (CLS ≈ 0) y un brillo lento opcional.
-- Cambio de tema: transición de color de 180 ms.
-- `prefers-reduced-motion: reduce`: las duraciones bajan a 0 y se conservan los cambios de opacidad instantáneos.
+- Se animan `transform` y `opacity`. La altura solo en `Collapse`, un bloque a la vez.
+- Menús, diálogos y avisos entran y salen; la salida es más corta.
+- Listas: entran con desfase las primeras 24 filas; el resto aparece sin animar.
+- Los gráficos se trazan al entrar y pasan de un valor a otro al filtrar.
+- Una acción solo se muestra como hecha cuando el servidor la confirma.
+- `prefers-reduced-motion`: sin desplazamientos ni trazados (comprobado: 0 animaciones en marcha).
 
 ## 4. Puntos de corte
 
@@ -120,7 +120,21 @@ El estado nunca se comunica solo con color: el badge siempre lleva texto.
 | ≥ 1024 px | Dashboard completo (§5) |
 | ≥ 1440 px | Ancho máximo del contenido: 1440 px, centrado |
 
-## 5. Especificación del dashboard (`/overview`, escritorio de 1440 px)
+## 5. Dashboard (`/overview`)
+
+**Vigente desde el rediseño del 2026-12-26.** El boceto y los apartados 5.1 a 5.6 son la propuesta inicial y quedan como referencia.
+
+1. Una sola fila de controles: base, período y moneda.
+2. Cuatro tarjetas: Generado, Facturado, Cobrado y Por cobrar (D-079).
+3. Evolución mensual y, a su lado, «Generado por cliente»: dona con el segmento elegido resaltado y lista ordenada.
+4. Cifras compactas: gastos, beneficio estimado, margen, flujo neto y gastos por pagar.
+5. Movimientos recientes.
+
+La dona de gastos está en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
+
+**Piezas compartidas:** `StatStrip` (sumas sobre una lista), `UrlFilters` y `PeriodPicker` (filtros en la URL), `Collapse`, `Amount`, `MovementTable`, `InvoiceTable`, `InvoiceLines`.
+
+### Boceto inicial
 
 ```
 ┌──┬──────────────────────────────────────────────────────────────────────┐

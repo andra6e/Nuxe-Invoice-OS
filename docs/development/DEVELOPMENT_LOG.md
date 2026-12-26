@@ -3,10 +3,24 @@
 Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `In Progress`, `Completed`, `Blocked`. Una fase solo pasa a `Completed` con **todas** sus pruebas y criterios verificados.
 
 ## Estado actual (2026-12-26)
-- El Owner pidió continuar hasta la Fase 11 y rediseñar el PDF. Rama `fases-6-a-11`, un commit por bloque, sin `push`.
+- Todo está en `main`, publicado en GitHub como copia. Un commit por bloque.
 - **Web publicada** en `https://sistema-financiero-2027.vercel.app` y **datos reales cargados** (Fase 10). La base es de producción: no hacer pruebas en ella (D-072).
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
+
+## Rediseño integral (2026-12-26)
+| Bloque | Resultado |
+|---|---|
+| Diferencia con Notion | Explicada al centavo por las facturas excluidas de la carga; sin cambios de cálculo (D-079) |
+| Cuatro cifras separadas | Generado, Facturado, Cobrado y Por cobrar (D-079) |
+| Períodos | Mes, año o rango; los años salen de los registros (D-080) |
+| Facturas | Meses plegables con totales, orden por columna y cuatro criterios de fecha (D-080) |
+| Editor de líneas | Filas compactas (D-085) |
+| Detalle de factura y cliente | Cobros parciales, entregas, historial y saldo (D-084, D-086) |
+| Movimientos y exportaciones | D-082 y D-083 |
+| Menú, Configuración, logotipo y movimiento | DESIGN_SYSTEM §3 y §5 |
+
+Migración 17: solo lecturas; ninguna tabla ni registro cambia. Aplicada en producción el 2026-12-26 con copia previa restaurada en ensayo: 166 funciones, huella `ed2bbe59…`, igual que la local, y los mismos registros antes y después. Comprobado en Chrome contra una base local con datos inventados: 29 pantallas a 1440 y 390 px, en oscuro y claro, con 0 violaciones de axe, sin errores de consola ni desbordes; PDF de 34 líneas en 3 páginas; los Excel abren con openpyxl. No probado: Safari, Firefox ni Excel de escritorio.
 
 ## Mejoras pedidas con la web publicada (2026-12-26)
 | Pedido del Owner | Resultado |

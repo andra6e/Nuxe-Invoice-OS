@@ -9,11 +9,12 @@ const TABS = [
   ['/analytics/receivables', 'Cuentas por cobrar y pagar'],
   ['/analytics/detail', 'Detalle'],
   ['/analytics/currencies', 'Monedas'],
+  ['/analytics/exports', 'Exportar'],
 ] as const
 /** Filtros que se conservan al cambiar de reporte. */
 const KEEP = ['periodo', 'desde', 'hasta', 'base', 'moneda', 'cliente']
 
-export function AnalyticsTabs() {
+export function AnalyticsTabs({ canExport }: { canExport: boolean }) {
   const pathname = usePathname()
   const params = useSearchParams()
   const kept = new URLSearchParams(KEEP.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : [])))
@@ -21,7 +22,7 @@ export function AnalyticsTabs() {
   return (
     <nav aria-label="Reportes" className="no-print -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
       <ul className="flex min-w-max gap-1 border-b border-border">
-        {TABS.map(([href, label]) => (
+        {TABS.filter(([href]) => canExport || href !== '/analytics/exports').map(([href, label]) => (
           <li key={href}>
             <Link
               href={`${href}${qs}`}

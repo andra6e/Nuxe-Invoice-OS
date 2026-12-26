@@ -19,17 +19,18 @@ export function DialogContent({
   useEscapeClosesListFirst()
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/55 data-[state=open]:animate-[dlg-fade_160ms_ease-out] data-[state=closed]:animate-[dlg-fade_120ms_ease-in_reverse]" />
+      <D.Overlay className="fixed inset-0 z-50 bg-black/55 data-[state=open]:animate-[dlg-fade_160ms_ease-out] data-[state=closed]:animate-[dlg-fade-out_140ms_forwards]" />
       <D.Content
         className={cn(
           'fixed z-50 flex max-h-[min(90dvh,760px)] flex-col overflow-hidden border border-border bg-surface shadow-pop outline-none',
           // Móvil: hoja inferior. Escritorio: modal centrado.
-          'inset-x-0 bottom-0 rounded-t-[18px] pb-[env(safe-area-inset-bottom)] sm:pb-0 data-[state=open]:animate-[dlg-sheet_260ms_var(--ease-out)]',
-          'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:data-[state=open]:animate-[dlg-pop_200ms_var(--ease-out)]',
+          'inset-x-0 bottom-0 rounded-t-[18px] pb-[env(safe-area-inset-bottom)] sm:pb-0 data-[state=open]:animate-[dlg-sheet_260ms_var(--ease-out)] data-[state=closed]:animate-[dlg-sheet-out_160ms_var(--ease-in-out)_forwards]',
+          'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:data-[state=open]:animate-[dlg-pop_200ms_var(--ease-out)] sm:data-[state=closed]:animate-[dlg-pop-out_140ms_var(--ease-in-out)_forwards]',
           className,
         )}
         {...props}
       >
+        <ExitGhost />
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0 flex-1">
             <D.Title className="text-[15px] font-medium text-fg">{title}</D.Title>
@@ -50,6 +51,34 @@ export function DialogContent({
       </D.Content>
     </D.Portal>
   )
+}
+
+/**
+ * Muchos diálogos se desmontan al cerrarse (`{abierto && <Dialog open>}`) y desaparecerían de golpe. Al desmontarse
+ * todavía abiertos, una copia inerte de la hoja y del fondo hace la salida y se quita sola.
+ */
+function ExitGhost() {
+  const mark = React.useRef<HTMLSpanElement>(null)
+  React.useLayoutEffect(() => {
+    const content = mark.current?.parentElement
+    return () => {
+      if (!content?.isConnected || content.dataset.state !== 'open') return
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const overlay = content.previousElementSibling
+      for (const el of [overlay, content]) {
+        if (!(el instanceof HTMLElement)) continue
+        const ghost = el.cloneNode(true) as HTMLElement
+        ghost.dataset.state = 'closed'
+        ghost.inert = true
+        ghost.setAttribute('aria-hidden', 'true')
+        for (const n of [ghost, ...ghost.querySelectorAll('[id]')]) n.removeAttribute('id')
+        ghost.removeAttribute('role')
+        document.body.append(ghost)
+        setTimeout(() => ghost.remove(), 170)
+      }
+    }
+  }, [])
+  return <span ref={mark} hidden />
 }
 
 /**

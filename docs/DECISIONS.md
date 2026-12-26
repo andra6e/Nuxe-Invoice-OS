@@ -363,3 +363,40 @@ La lista desplegada salía en blanco con texto claro en Windows. Se personaliza 
 
 ## D-078 · Menos texto en los reportes · Adoptada (2026-12-26, pedido del Owner)
 Se quita «Puesta en marcha» del Resumen y, en pantalla, la explicación de la base y la nota de conversión: el selector Servicio · Emisión · Caja y el de moneda ya lo dicen. **Siguen en papel y PDF**, donde no hay selectores. Los avisos de operaciones sin tasa no se tocan.
+
+## D-079 · Generado, Facturado, Cobrado y Por cobrar son cuatro cifras distintas · Adoptada (2026-12-26, pedido del Owner)
+| Cifra | Qué suma | Fecha |
+|---|---|---|
+| Generado | Emitidas y borradores | Período de servicio |
+| Facturado | Emitidas | Emisión |
+| Cobrado | Cobros confirmados | Pago |
+| Por cobrar | Emitidas menos lo aplicado | Saldo de hoy |
+
+- Van en tarjetas propias, siempre con ese nombre, y lo que está en borrador se dice aparte. Un borrador nunca es deuda.
+- **Beneficio estimado** (Resumen) = Generado con borradores − gastos devengados. En Reportes, el resultado usa solo lo emitido.
+- **Diferencia con Notion revisada:** el total de diciembre de Notion y el del sistema difieren exactamente en las facturas excluidas de la carga (D-073). No era un error de cálculo, así que no se ajustó ningún importe. Notion además suma los borradores como «por pagar».
+
+## D-080 · Las facturas se agrupan por mes con el criterio que elija la persona · Adoptada (2026-12-26)
+`list_invoices` agrupa por emisión, servicio, vencimiento o pago (el último cobro dentro del período). Los totales de cada mes los calcula la base sobre todo el filtro, no sobre la página: se ven completos aunque el mes esté plegado, y sus facturas se piden al abrirlo.
+- Los años del selector salen de los registros (`list_years`) y siempre incluyen el actual y el siguiente. Nada está escrito para 2027.
+
+## D-081 · Ingresos por cliente: quien paga o cliente final, nunca los dos · Adoptada (2026-12-26)
+Una factura de agencia se puede ver por quien paga o repartida entre sus clientes finales, y el total es el mismo en ambas vistas. En base caja solo se ve por quien paga: un cobro no dice a qué cliente final corresponde.
+
+## D-082 · Movimientos: cobros y pagos de gastos en una sola lista · Adoptada (2026-12-26)
+`list_movements` reúne el dinero que entró y salió, con su origen, estado, moneda y tasa. Los anulados se ven, pero no suman. Es una lectura: no hay una segunda contabilidad que pueda descuadrar.
+
+## D-083 · Exportaciones para el contador · Adoptada (2026-12-26)
+Nueve tablas en CSV o Excel, y un libro con todas. Cada fila lleva sus identificadores, moneda original, tasa y fecha de la tasa.
+- El Excel se escribe con un módulo propio y pequeño (`lib/xlsx.ts`), sin dependencia nueva. Los textos van como texto: una celda que empiece por `=` no se ejecuta.
+- Máximo 20 000 filas por tabla; si se alcanza, la hoja «Acerca de» lo avisa.
+- Son datos de gestión. **No es contabilidad certificada ni cumple por sí sola la normativa fiscal de Honduras.**
+
+## D-084 · Entregables deja el menú principal · Adoptada (2026-12-26, pedido del Owner)
+El enlace de cada entrega se ve en la línea, en la factura y en la ficha del cliente. La pantalla sigue en el menú solo para quien no puede ver facturas (Team Member), que la necesita para trabajar. No se borró ningún dato.
+
+## D-085 · Líneas de factura plegadas · Adoptada (2026-12-26, pedido del Owner)
+Cada línea es una fila con servicio, descripción, cantidad × precio e importe, y se despliega para editarla. Se pueden duplicar, quitar, recuperar, mover y arrastrar. Si al guardar hay un error, su línea se abre sola. Los valores viven en el formulario, no en la fila: plegar no pierde nada.
+
+## D-086 · El historial de la factura se deduce de sus registros · Adoptada (2026-12-26)
+Creación, emisión, cobros, reversiones y anulación salen de los datos existentes, sin una tabla nueva. La emisión usa la fecha de la factura; una importada se muestra como «Registrada en el sistema» el día de la carga.

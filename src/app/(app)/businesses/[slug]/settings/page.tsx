@@ -25,7 +25,7 @@ export default async function BusinessSettingsPage({ params }: { params: Promise
   ])
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="max-w-4xl space-y-4">
       <div className="flex items-center gap-3">
         <Link href="/businesses" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg">
           <ChevronLeft className="size-4" aria-hidden /> Negocios
@@ -36,14 +36,33 @@ export default async function BusinessSettingsPage({ params }: { params: Promise
           {business.name}
         </span>
       </div>
-      <BusinessSettingsForm key={business.id} business={business} currencies={currencies} />
-      <TaxRatesPanel businessId={business.id} taxRates={billing.taxRates} />
-      <PaymentMethodsPanel businessId={business.id} methods={methods} />
-      <ExpenseCategoriesPanel businessId={business.id} categories={categories} />
+      <Section id="datos">
+        <BusinessSettingsForm key={business.id} business={business} currencies={currencies} />
+      </Section>
+      <Section id="bancos">
+        <PaymentMethodsPanel businessId={business.id} methods={methods} />
+      </Section>
       {/* Cambiar la numeración es solo del propietario; ver el próximo número requiere ver facturas. */}
       {can(business.permissions, 'invoice_sequence.manage') && (
-        <NumberingPanel businessId={business.id} prefix={business.invoice_prefix} nextNumber={billing.nextNumber} />
+        <Section id="numeracion">
+          <NumberingPanel businessId={business.id} prefix={business.invoice_prefix} nextNumber={billing.nextNumber} />
+        </Section>
       )}
+      <Section id="impuestos">
+        <TaxRatesPanel businessId={business.id} taxRates={billing.taxRates} />
+      </Section>
+      <Section id="categorias">
+        <ExpenseCategoriesPanel businessId={business.id} categories={categories} />
+      </Section>
+    </div>
+  )
+}
+
+/** Ancla de los atajos de Configuración, por debajo del encabezado fijo. */
+function Section({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <div id={id} className="scroll-mt-20">
+      {children}
     </div>
   )
 }

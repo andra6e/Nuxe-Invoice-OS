@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react'
 import * as React from 'react'
+import { SLIDE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /** Control segmentado (5D · 1M · 3M · 1Y · All) con indicador deslizante. */
@@ -44,7 +45,7 @@ export function Segmented<T extends string>({
               <motion.span
                 layoutId={`seg-${id}`}
                 className="absolute inset-0 rounded-lg border border-border-strong bg-surface-3"
-                transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                transition={SLIDE}
               />
             )}
             <span className="relative">{o.label}</span>

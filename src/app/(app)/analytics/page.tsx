@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { basisFigures, ComparedWith, Delta, ReportHeader, ReportNotices } from '@/components/analytics/report-parts'
+import { ExpenseDonut, type Slice } from '@/components/charts/expense-donut'
 import { TrendChart } from '@/components/charts/trend-chart'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -13,8 +14,9 @@ import { monthLabel } from '@/lib/chart'
 import { formatMoney } from '@/lib/format'
 import { getAnalytics } from '@/server/queries'
 import { reportParams, type RawParams } from '@/server/report-params'
+import type { Analytics } from '@/server/types'
 
-export const metadata: Metadata = { title: 'Analítica' }
+export const metadata: Metadata = { title: 'Reportes' }
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const p = await reportParams(await searchParams, 'anio')
@@ -39,7 +41,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       />
       <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
 
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {(
           [
             [f.income, detail({ tipo: t.incomeKind }), false],
@@ -47,9 +49,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             [f.result, null, false],
           ] as const
         ).map(([m, href, inverse]) => (
-          <div key={m.label} className="rounded-[16px] border border-border bg-surface px-5 py-4">
+          <div
+            key={m.label}
+            className="min-w-0 rounded-[16px] border border-border bg-surface px-4 py-3.5 sm:px-5 sm:py-4"
+          >
             <dt className="text-xs text-muted">{m.label}</dt>
-            <dd className="num mt-1 text-xl font-semibold tracking-tight text-fg">
+            <dd className="num mt-1 text-lg font-semibold tracking-tight sm:text-xl text-fg">
               {href && m.value !== null ? (
                 <Link href={href} className="hover:underline">
                   {money(m.value)}
@@ -67,9 +72,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             </dd>
           </div>
         ))}
-        <div className="rounded-[16px] border border-border bg-surface px-5 py-4">
+        <div className="min-w-0 rounded-[16px] border border-border bg-surface px-4 py-3.5 sm:px-5 sm:py-4">
           <dt className="text-xs text-muted">{f.margin.label}</dt>
-          <dd className="num mt-1 text-xl font-semibold tracking-tight text-fg">
+          <dd className="num mt-1 text-lg font-semibold tracking-tight sm:text-xl text-fg">
             {f.margin.value === null ? '—' : `${f.margin.value} %`}
           </dd>
           <dd className="mt-0.5 text-xs text-muted">
@@ -112,7 +117,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Panel>
       )}
 
-      <Panel>
+      <Panel id="clientes" className="scroll-mt-20">
         <PanelHeader icon={<Contact />} title="Clientes y agencias" description="Los gastos generales no se reparten" />
         <Table
           empty="Sin clientes con operaciones en este período"
@@ -150,6 +155,14 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>
           <PanelHeader icon={<ReceiptText />} title="Gastos por categoría" description={t.expense} />
+          {a.categories.length > 1 && f.expense.value !== null && (
+            <ExpenseDonut
+              slices={expenseSlices(a.categories)}
+              total={f.expense.value}
+              currency={currency}
+              legend={false}
+            />
+          )}
           <Table
             empty="Sin gastos en este período"
             head={['Categoría', 'Importe', '% del total']}
@@ -201,6 +214,23 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   )
 }
 
+/** Las cinco categorías mayores y el resto junto; la tabla de debajo las lista todas. */
+function expenseSlices(categories: Analytics['categories']): Slice[] {
+  const parts = categories.filter((c) => Number(c.amount) > 0)
+  const rest = parts.slice(5)
+  const sum = (key: 'amount' | 'share') =>
+    rest.reduce((n, c) => n + Number(c[key] ?? 0), 0).toFixed(key === 'amount' ? 2 : 1)
+  return [
+    ...parts.slice(0, 5).map((c) => ({
+      key: `${c.id}-${c.cost_type}`,
+      label: c.name,
+      amount: c.amount,
+      share: c.share,
+    })),
+    ...(rest.length > 0 ? [{ key: 'otras', label: 'Otras', amount: sum('amount'), share: sum('share') }] : []),
+  ]
+}
+
 /** Tabla de reporte: primera columna descriptiva, el resto cifras. `bar` es la columna que lleva la barra de proporción. */
 function Table({
   head,
@@ -218,7 +248,8 @@ function Table({
   if (rows.length === 0)
     return <p className="border-t border-border px-5 py-6 text-center text-[13px] text-muted">{empty}</p>
   return (
-    <div className="overflow-x-auto border-t border-border">
+    // En el teléfono se desplaza de lado: también con el teclado.
+    <div className="overflow-x-auto border-t border-border" tabIndex={0} role="region" aria-label={`Tabla: ${head[0]}`}>
       <table className="w-full text-left text-[13px]" style={{ minWidth: head.length * 104 }}>
         <thead className="text-xs text-subtle">
           <tr className="border-b border-border">

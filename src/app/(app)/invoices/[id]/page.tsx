@@ -1,4 +1,4 @@
-import { ChevronLeft, HandCoins, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ExternalLink, HandCoins, TriangleAlert } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -12,6 +12,9 @@ import { Button } from '@/components/ui/button'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { documentPayment, servicePeriodLabel } from '@/lib/invoice-document'
+import { invoiceHistory } from '@/lib/invoice-history'
+import { shortRange } from '@/lib/period'
+import { cn } from '@/lib/utils'
 import { getInvoice } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
@@ -28,25 +31,15 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
   const money = (v: string) => formatMoney(v, invoice.currency)
   const period = servicePeriodLabel(invoice.service_period_start, invoice.service_period_end)
+  const issued = invoice.status === 'issued'
+  const progress = issued && Number(invoice.total) > 0 ? Number(invoice.paid) / Number(invoice.total) : 0
+  const deliveries = invoice.items.filter((i) => i.drive_url)
+  const history = invoiceHistory(invoice, org.timezone)
   const rows: [string, React.ReactNode][] = [
-    ['Total', money(invoice.total)],
-    ...(invoice.status === 'issued'
-      ? ([
-          ['Cobrado', money(invoice.paid)],
-          ['Saldo', money(invoice.balance)],
-        ] as [string, string][])
-      : []),
     ['Emisión', formatDate(invoice.issue_date)],
     ['Vencimiento', formatDate(invoice.due_date, invoice.status === 'draft' ? '—' : 'Sin vencimiento')],
-    ['Período de servicio', period ?? 'Sin período'],
+    ['Servicio', shortRange(invoice.service_period_start, invoice.service_period_end) ?? 'Sin período'],
     ...(invoice.contract_number ? ([['Contrato', invoice.contract_number]] as [string, string][]) : []),
-    ['Creada', formatDateTime(invoice.created_at, org.timezone)],
-    ...(invoice.issued_at
-      ? ([['Emitida', formatDateTime(invoice.issued_at, org.timezone)]] as [string, string][])
-      : []),
-    ...(invoice.voided_at
-      ? ([['Anulada', formatDateTime(invoice.voided_at, org.timezone)]] as [string, string][])
-      : []),
   ]
 
   return (
@@ -97,7 +90,26 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <InvoiceFrame document={invoice.document} state={invoice.status} payment={documentPayment(invoice)} />
         <div className="space-y-4">
           <Panel>
-            <PanelHeader title="Resumen" />
+            <div className="px-5 pt-4 pb-4">
+              <p className="text-xs text-muted">{issued ? 'Por cobrar' : 'Total'}</p>
+              <p className="num mt-0.5 text-2xl font-semibold tracking-tight text-fg">
+                {money(issued ? invoice.balance : invoice.total)}
+              </p>
+              {issued && (
+                <>
+                  <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                    <div
+                      className="h-full origin-left animate-[meter-grow_var(--dur-chart)_var(--ease-chart)_both] rounded-full bg-success"
+                      style={{ width: `${Math.min(100, progress * 100)}%` }}
+                    />
+                  </div>
+                  <p className="num mt-2 flex justify-between gap-3 text-xs text-muted">
+                    <span>Cobrado {money(invoice.paid)}</span>
+                    <span>Total {money(invoice.total)}</span>
+                  </p>
+                </>
+              )}
+            </div>
             <dl className="space-y-2.5 border-t border-border px-5 py-4 text-[13px]">
               {rows.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4">
@@ -109,11 +121,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </Panel>
           {(invoice.allocations.length > 0 || invoice.can.record_payment) && (
             <Panel>
-              <PanelHeader
-                icon={<HandCoins />}
-                title="Cobros aplicados"
-                description="Abonos a esta factura, por fecha de cobro."
-              />
+              <PanelHeader title={invoice.allocations.length > 1 ? 'Pagos parciales' : 'Cobros'} />
               {invoice.allocations.length === 0 ? (
                 <p className="border-t border-border px-5 py-4 text-[13px] text-muted">Todavía no tiene cobros.</p>
               ) : (
@@ -151,6 +159,61 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               )}
             </Panel>
           )}
+          {deliveries.length > 0 && (
+            <Panel>
+              <PanelHeader title="Entregas" />
+              <ul className="max-h-72 overflow-y-auto border-t border-border">
+                {deliveries.map((d, i) => (
+                  <li key={i} className="border-b border-border last:border-0">
+                    <a
+                      href={d.drive_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 px-5 py-2.5 text-[13px] text-fg transition-colors hover:bg-surface-2/50"
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {[d.end_client_name, d.description].filter(Boolean).join(' · ')}
+                      </span>
+                      <ExternalLink className="size-3.5 shrink-0 text-accent" aria-label="Se abre en otra pestaña" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+          <Panel>
+            <PanelHeader title="Historial" />
+            <ol className="border-t border-border px-5 py-4">
+              {history.map((e) => (
+                <li key={e.key} className="group relative flex gap-3 pb-4 text-[13px] last:pb-0">
+                  <span
+                    aria-hidden
+                    className="absolute top-3 bottom-[-6px] left-[3.5px] w-px bg-border group-last:hidden"
+                  />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'relative mt-[7px] size-2 shrink-0 rounded-full',
+                      e.tone === 'success' ? 'bg-success' : e.tone === 'danger' ? 'bg-danger' : 'bg-border-strong',
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    {e.href ? (
+                      <Link href={e.href} className="text-fg hover:underline">
+                        {e.title}
+                      </Link>
+                    ) : (
+                      <span className="text-fg">{e.title}</span>
+                    )}
+                    {e.detail && <span className="block text-xs break-words text-muted">{e.detail}</span>}
+                    <span className="num block text-xs text-muted">
+                      {e.at && e.at.length > 10 ? formatDateTime(e.at, org.timezone) : formatDate(e.at, 'Sin fecha')}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
           {invoice.internal_notes && (
             <Panel>
               <PanelHeader title="Notas internas" description="No salen en la factura." />

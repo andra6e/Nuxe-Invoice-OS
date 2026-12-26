@@ -14,7 +14,7 @@ import {
   DropdownTrigger,
 } from '@/components/ui/dropdown'
 import { roleLabel } from '@/lib/permissions'
-import { initials } from '@/lib/utils'
+import { cn, initials } from '@/lib/utils'
 import { signOut } from '@/server/actions/auth'
 import { setTheme } from '@/server/actions/context'
 
@@ -25,6 +25,8 @@ export type UserMenuProps = {
   theme: string
   side?: 'top' | 'right' | 'bottom'
   profileHref?: string
+  /** Con nombre y rol al lado, en el menú desplegado. */
+  wide?: boolean
 }
 
 export function UserMenu({
@@ -34,13 +36,30 @@ export function UserMenu({
   theme,
   side = 'right',
   profileHref = '/settings/profile',
+  wide,
 }: UserMenuProps) {
   const [, start] = useTransition()
   const label = name || email
   return (
     <Dropdown>
-      <DropdownTrigger className="grid size-9 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg ring-2 ring-transparent transition hover:ring-accent/30">
-        <span aria-hidden>{initials(label)}</span>
+      <DropdownTrigger
+        className={cn(
+          'group flex w-full items-center gap-2.5 rounded-xl text-left',
+          wide !== undefined && 'px-1.5 py-1.5 hover:bg-surface-2',
+        )}
+      >
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg ring-2 ring-transparent transition group-hover:ring-accent/30"
+        >
+          {initials(label)}
+        </span>
+        {wide && (
+          <span aria-hidden className="hidden min-w-0 lg:block">
+            <span className="block truncate text-[13px] font-medium text-fg">{label}</span>
+            <span className="block truncate text-xs text-subtle">{roleLabel(role)}</span>
+          </span>
+        )}
         <span className="sr-only">Cuenta de {label}</span>
       </DropdownTrigger>
       <DropdownContent side={side} align="end" className="w-60">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isActive, mobileItems, NAV_MAIN, NAV_SETTINGS, pageTitle } from '@/components/shell/nav'
+import { isActive, mobileItems, NAV, pageTitle } from '@/components/shell/nav'
 import { can, roleLabel } from '@/lib/permissions'
 import { isPublicPath } from '@/lib/supabase/proxy'
 import { dbErrorMessage, zodFieldErrors } from '@/server/errors'
@@ -27,49 +27,46 @@ describe('rutas públicas del proxy', () => {
 })
 
 describe('navegación', () => {
-  const all = [...NAV_MAIN, NAV_SETTINGS]
-  const activeFor = (path: string) => all.filter((i) => isActive(i, path, all)).map((i) => i.key)
-  it('un solo elemento activo, el de prefijo más largo', () => {
-    expect(activeFor('/settings/members')).toEqual(['members'])
-    expect(activeFor('/settings/profile')).toEqual(['settings'])
-    expect(activeFor('/businesses/nuxe/settings')).toEqual(['businesses'])
+  const activeFor = (path: string) => NAV.filter((i) => isActive(i, path)).map((i) => i.key)
+  it('un solo módulo activo; servicios y negocios son parte de Configuración', () => {
     expect(activeFor('/overview')).toEqual(['overview'])
-    expect(activeFor('/clients')).toEqual(['clients'])
     expect(activeFor('/clients/3f1c1a3e-8a51-4a6b-9a55-2a8a1b0f1c2d')).toEqual(['clients'])
-    expect(activeFor('/services')).toEqual(['services'])
-    expect(activeFor('/payments/reconcile')).toEqual(['payments'])
+    expect(activeFor('/payments/reconcile')).toEqual(['movements'])
+    expect(activeFor('/movements')).toEqual(['movements'])
     expect(activeFor('/expenses/vendors')).toEqual(['expenses'])
+    for (const path of ['/settings', '/settings/members', '/services', '/businesses/demo/settings'])
+      expect(activeFor(path)).toEqual(['settings'])
   })
   it('títulos de página', () => {
-    expect(pageTitle('/businesses')).toBe('Negocios')
-    expect(pageTitle('/businesses/nuxe/settings')).toBe('Negocio')
-    expect(pageTitle('/settings/currencies')).toBe('Monedas y tasas')
+    expect(pageTitle('/businesses/demo/settings')).toBe('Configuración')
+    expect(pageTitle('/settings/currencies')).toBe('Configuración')
+    expect(pageTitle('/movements')).toBe('Movimientos')
+    expect(pageTitle('/analytics/detail')).toBe('Reportes')
     expect(pageTitle('/clients')).toBe('Clientes')
     expect(pageTitle('/clients/abc')).toBe('Cliente')
-    expect(pageTitle('/services')).toBe('Servicios')
     expect(pageTitle('/invoices')).toBe('Facturas')
     expect(pageTitle('/invoices/new')).toBe('Nueva factura')
     expect(pageTitle('/invoices/abc')).toBe('Factura')
     expect(pageTitle('/deliverables')).toBe('Entregables')
-    expect(pageTitle('/payments')).toBe('Pagos')
+    expect(pageTitle('/payments')).toBe('Cobros')
     expect(pageTitle('/payments/new')).toBe('Registrar cobro')
     expect(pageTitle('/payments/reconcile')).toBe('Conciliación')
-    expect(pageTitle('/payments/abc')).toBe('Pago')
+    expect(pageTitle('/payments/abc')).toBe('Cobro')
     expect(pageTitle('/expenses')).toBe('Gastos')
     expect(pageTitle('/expenses/new')).toBe('Nuevo gasto')
     expect(pageTitle('/expenses/vendors')).toBe('Proveedores')
     expect(pageTitle('/expenses/recurring')).toBe('Gastos recurrentes')
     expect(pageTitle('/expenses/abc')).toBe('Gasto')
   })
-  it('la barra móvil no pasa de cinco destinos', () => {
-    const all = NAV_MAIN.map((i) => i.key)
-    expect(mobileItems(all).length).toBeLessThanOrEqual(5)
-    expect(mobileItems(all).map((i) => i.key)).toContain('invoices')
-    expect(mobileItems(all).map((i) => i.key)).toContain('payments')
+  it('la barra móvil lleva cuatro destinos y el resto queda en «Más», sin perder ninguno', () => {
+    const all = NAV.map((i) => i.key).filter((k) => k !== 'deliverables')
+    const { bar, more } = mobileItems(all)
+    expect(bar.map((i) => i.key)).toEqual(['overview', 'invoices', 'movements', 'clients'])
+    expect([...bar, ...more].map((i) => i.key).sort()).toEqual([...all].sort())
     // Equipo: sin Facturas, su lugar en la barra lo ocupa Entregables.
-    const team = mobileItems(all.filter((k) => k !== 'invoices'))
-    expect(team.length).toBeLessThanOrEqual(5)
-    expect(team.map((i) => i.key)).toContain('deliverables')
+    const team = mobileItems(['overview', 'deliverables', 'clients', 'settings'])
+    expect(team.bar.map((i) => i.key)).toContain('deliverables')
+    expect(team.more.map((i) => i.key)).toEqual(['settings'])
   })
 })
 

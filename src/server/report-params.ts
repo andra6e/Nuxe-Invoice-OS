@@ -2,7 +2,7 @@ import 'server-only'
 import { BASIS, parseBasis, type Basis } from '@/lib/analytics'
 import { resolvePeriod, type Period, type PeriodKey, type Range } from '@/lib/period'
 import { can } from '@/lib/permissions'
-import { getActiveCurrencies } from './queries'
+import { getActiveCurrencies, getYears } from './queries'
 import { requireAppContext } from './session'
 import type { Business, Currency } from './types'
 
@@ -14,6 +14,8 @@ export type ReportParams = {
   /** Con qué tramo se compara; null si no hay anterior. */
   compare: Range | null
   period: Period
+  /** Años del selector de período. */
+  years: number[]
   basis: Basis
   currency: string
   currencies: Currency[]
@@ -35,7 +37,7 @@ export async function reportParams(raw: RawParams, fallback: PeriodKey = 'mes'):
   const { org, businesses, scope } = await requireAppContext()
   const readable = businesses.filter((b) => can(b.permissions, 'analytics.read'))
   if (readable.length === 0) return null
-  const currencies = await getActiveCurrencies()
+  const [currencies, years] = await Promise.all([getActiveCurrencies(), getYears(org.id, org.today)])
   const period = resolvePeriod(
     { periodo: first(raw.periodo), desde: first(raw.desde), hasta: first(raw.hasta) },
     org.today,
@@ -54,6 +56,7 @@ export async function reportParams(raw: RawParams, fallback: PeriodKey = 'mes'):
     org,
     compare,
     period,
+    years,
     basis,
     currency,
     currencies,

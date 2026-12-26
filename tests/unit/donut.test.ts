@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { donutArcs, spreadLabels } from '@/lib/donut'
+import { niceRange } from '@/lib/chart'
+import { donutArcs } from '@/lib/donut'
 
 describe('anillo por cliente', () => {
   it('las partes cubren la vuelta completa en orden', () => {
@@ -8,13 +9,12 @@ describe('anillo por cliente', () => {
     expect(arcs.at(-1)!.end).toBeCloseTo(2 * Math.PI)
     expect(donutArcs([0, 0]).every((a) => a.end === 0)).toBe(true)
   })
+})
 
-  it('separa los nombres encimados sin salirse ni cambiar el orden', () => {
-    expect(spreadLabels([100, 100, 101], 30, 0, 200)).toEqual([100, 130, 160])
-    expect(spreadLabels([195, 198], 30, 0, 200)).toEqual([170, 200])
-    const many = spreadLabels([10, 10, 10, 10, 10, 10], 50, 0, 200)
-    expect(Math.min(...many)).toBeGreaterThanOrEqual(0)
-    expect(Math.max(...many)).toBeLessThanOrEqual(200)
-    expect(spreadLabels([], 30, 0, 200)).toEqual([])
+describe('eje con pérdidas', () => {
+  it('baja de cero con el mismo paso y siempre incluye el cero', () => {
+    expect(niceRange(0, 400)).toEqual([0, 100, 200, 300, 400])
+    expect(niceRange(-150, 400)).toEqual([-200, -100, 0, 100, 200, 300, 400])
+    expect(niceRange(-90, 0)).toEqual([-100, -75, -50, -25, 0])
   })
 })

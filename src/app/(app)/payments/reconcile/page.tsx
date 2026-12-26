@@ -1,7 +1,8 @@
-import { ChevronLeft, Scale } from 'lucide-react'
+import { Scale } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { MoneyTabs } from '@/components/movements/money-tabs'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -58,9 +59,7 @@ export default async function ReconcilePage({ searchParams }: { searchParams: Se
 
   return (
     <div className="space-y-4">
-      <Link href="/payments" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg">
-        <ChevronLeft className="size-4" aria-hidden /> Pagos
-      </Link>
+      <MoneyTabs current="/payments/reconcile" payments reconcile />
       <Panel>
         <PanelHeader
           icon={<Scale />}

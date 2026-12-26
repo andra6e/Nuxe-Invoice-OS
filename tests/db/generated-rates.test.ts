@@ -62,8 +62,26 @@ describe('generado por cliente', () => {
     })
     expect(g.previous).toBe('100.00')
     expect(g.clients).toEqual([
-      { id: client.Uno, name: 'Uno', amount: '340.00', drafts: '40.00', count: 2, share: '77.3' },
-      { id: client.Dos, name: 'Dos', amount: '100.00', drafts: '100.00', count: 1, share: '22.7' },
+      {
+        id: client.Uno,
+        name: 'Uno',
+        amount: '340.00',
+        drafts: '40.00',
+        via: null,
+        previous: '100.00',
+        count: 2,
+        share: '77.3',
+      },
+      {
+        id: client.Dos,
+        name: 'Dos',
+        amount: '100.00',
+        drafts: '100.00',
+        via: null,
+        previous: null,
+        count: 1,
+        share: '22.7',
+      },
     ])
     // Lo emitido es exactamente «Ingresos» por período de servicio.
     const { metrics } = await call('get_analytics', { ...march, sections: ['metrics'] })

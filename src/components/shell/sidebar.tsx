@@ -1,69 +1,126 @@
 'use client'
 
+import { ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import * as React from 'react'
+import { Logo, Wordmark } from '@/components/brand/logo'
 import { Tooltip } from '@/components/ui/tooltip'
+import { SLIDE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { isActive, NAV_MAIN, NAV_SETTINGS, type NavItem } from './nav'
+import { isActive, navItems, type NavItem, type NavKey } from './nav'
 import { UserMenu, type UserMenuProps } from './user-menu'
 
-export function Sidebar({ visible, user }: { visible: NavItem['key'][]; user: UserMenuProps }) {
+/** Menú lateral: desplegado con nombres, o plegado a iconos. En pantallas medianas siempre va plegado. */
+export function Sidebar({
+  visible,
+  user,
+  collapsed: initial,
+}: {
+  visible: NavKey[]
+  user: UserMenuProps
+  collapsed: boolean
+}) {
   const pathname = usePathname()
-  const items = NAV_MAIN.filter((i) => visible.includes(i.key))
-  const all = [...items, NAV_SETTINGS]
+  const [collapsed, setCollapsed] = React.useState(initial)
+  const items = navItems(visible)
+
+  function toggle() {
+    const next = !collapsed
+    setCollapsed(next)
+    // Preferencia de pantalla: la lee el servidor para que la página no salte al cargar.
+    document.cookie = `sf_menu=${next ? 'plegado' : 'abierto'}; path=/; max-age=31536000; samesite=lax`
+  }
+
+  const group = (key: NavItem['group'], title: string) => (
+    <div role="group" aria-label={title}>
+      {!collapsed && (
+        <p aria-hidden className="mb-1 hidden px-3 text-[11px] font-medium text-subtle lg:block">
+          {title}
+        </p>
+      )}
+      <ul className="flex flex-col gap-1">
+        {items
+          .filter((i) => i.group === key)
+          .map((item) => (
+            <li key={item.key}>
+              <SideLink item={item} active={isActive(item, pathname)} collapsed={collapsed} />
+            </li>
+          ))}
+      </ul>
+    </div>
+  )
+
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center overflow-y-auto [scrollbar-width:none] border-r border-border bg-rail pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:flex [view-transition-name:sidebar]">
-      <Link href="/overview" aria-label="Ir al resumen" className="mb-6 grid size-10 place-items-center rounded-xl">
+    <aside
+      data-collapsed={collapsed || undefined}
+      className={cn(
+        'sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r border-border bg-rail px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex',
+        'transition-[width] duration-[260ms] ease-[var(--ease-out)] [view-transition-name:sidebar]',
+        !collapsed && 'lg:w-[224px]',
+      )}
+    >
+      <Link
+        href="/overview"
+        aria-label="Sistema Financiero: ir al resumen"
+        className="mb-5 flex h-10 items-center gap-3 overflow-hidden rounded-xl pl-2.5"
+      >
         <Logo />
+        {!collapsed && <Wordmark className="hidden w-24 lg:block" />}
       </Link>
-      <nav aria-label="Principal" className="flex flex-1 flex-col items-center gap-1.5">
-        {items.map((item) => (
-          <RailLink key={item.href} item={item} active={isActive(item, pathname, all)} />
-        ))}
+      <nav
+        aria-label="Principal"
+        className="-mx-3 flex flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-3 [scrollbar-width:none]"
+      >
+        {group('main', 'Principal')}
+        {group('admin', 'Administración')}
       </nav>
-      <div className="flex flex-col items-center gap-1.5">
-        <RailLink item={NAV_SETTINGS} active={isActive(NAV_SETTINGS, pathname, all)} />
-        <div className="mt-2">
-          <UserMenu {...user} />
-        </div>
+      <div className="flex flex-col gap-2 pt-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Desplegar el menú' : 'Plegar el menú'}
+          className="hidden h-9 items-center gap-3 rounded-xl px-3.5 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-fg lg:flex"
+        >
+          {collapsed ? <ChevronsRight className="size-[18px]" /> : <ChevronsLeft className="size-[18px] shrink-0" />}
+          {!collapsed && 'Plegar'}
+        </button>
+        <UserMenu {...user} wide={!collapsed} />
       </div>
     </aside>
   )
 }
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
+function SideLink({ item, active, collapsed }: { item: NavItem; active: boolean; collapsed: boolean }) {
   const Icon = item.icon
-  return (
-    <Tooltip content={item.label}>
-      <Link
-        href={item.href}
-        aria-label={item.label}
-        aria-current={active ? 'page' : undefined}
+  const link = (
+    <Link
+      href={item.href}
+      aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'group relative flex h-10 items-center gap-3 rounded-xl px-3.5 text-[13.5px] font-medium transition-colors duration-150',
+        active ? 'text-fg' : 'text-muted hover:bg-surface-2/70 hover:text-fg',
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId="side-active"
+          className="absolute inset-0 rounded-xl border border-border-strong bg-surface-2"
+          transition={SLIDE}
+        />
+      )}
+      <Icon
         className={cn(
-          'relative grid size-10 place-items-center rounded-xl transition-colors duration-150',
-          active ? 'text-fg' : 'text-subtle hover:bg-surface-2 hover:text-fg',
+          'relative size-[19px] shrink-0 stroke-[1.6] transition-transform duration-150 group-active:scale-90',
+          active && 'text-accent',
         )}
-      >
-        {active && (
-          <motion.span
-            layoutId="rail-active"
-            className="absolute inset-0 rounded-xl border border-border-strong bg-surface-2"
-            transition={{ type: 'spring', duration: 0.35, bounce: 0.12 }}
-          />
-        )}
-        <Icon className="relative size-[19px] stroke-[1.6]" aria-hidden />
-      </Link>
-    </Tooltip>
+        aria-hidden
+      />
+      {!collapsed && <span className="relative hidden truncate lg:block">{item.label}</span>}
+    </Link>
   )
-}
-
-export function Logo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={cn('size-8', className)} aria-hidden>
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--surface-2)" stroke="var(--border-strong)" />
-      <path d="M10 9h9a4 4 0 0 1 0 8h-6v6h-3zm3 3v2h6a1 1 0 0 0 0-2z" fill="var(--accent)" />
-      <circle cx="21.5" cy="21.5" r="2.5" fill="var(--expense)" />
-    </svg>
-  )
+  return collapsed ? <Tooltip content={item.label}>{link}</Tooltip> : link
 }

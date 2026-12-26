@@ -55,6 +55,15 @@
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
+/* ─────────────── Movimiento: los mismos valores que src/lib/motion.ts */
+:root {
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 340ms;
+  --dur-chart: 720ms;
+  --ease-chart: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
 /* ─────────────── Tema claro */
 [data-theme='light'] {
   color-scheme: light;
@@ -281,7 +290,32 @@
     display: block;
     height: 100%;
     background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 5px);
-    transition: width 400ms var(--ease-out);
+    animation: meter-grow var(--dur-chart) var(--ease-chart) both;
+    transition: width var(--dur-slow) var(--ease-out);
+  }
+
+  /* Entrada de tarjetas y filas: sube y aparece una sola vez. `--i` escalona los primeros elementos. */
+  .rise {
+    animation: rise var(--dur-slow) var(--ease-out) both;
+    animation-delay: calc(min(var(--i, 0), 10) * 32ms);
+  }
+  /* Tarjeta que lleva a su detalle: se eleva apenas y aclara el borde. */
+  .lift {
+    transition:
+      transform var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out),
+      background-color var(--dur) var(--ease-out);
+  }
+  .lift:is(:hover, :focus-within) {
+    border-color: var(--border-strong);
+  }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .lift:active {
+    transform: scale(0.995);
   }
 }
 
@@ -436,6 +470,45 @@ select optgroup {
   }
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes meter-grow {
+  from {
+    width: 0;
+  }
+}
+/* Trazo que se dibuja: el elemento lleva pathLength="1". */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Las líneas de un gráfico se descubren de izquierda a derecha. */
+@keyframes reveal {
+  from {
+    clip-path: inset(-10px 100% -10px 0);
+  }
+  to {
+    clip-path: inset(-10px -10px -10px 0);
+  }
+}
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
 @keyframes shimmer {
   from {
     background-position: -200% 0;
@@ -467,7 +540,7 @@ select optgroup {
 @keyframes dlg-pop {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
+    transform: scale(0.98);
   }
 }
 @keyframes dlg-sheet {
@@ -478,6 +551,36 @@ select optgroup {
 }
 @keyframes pop-in {
   from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+/* Salidas: más cortas que las entradas. */
+@keyframes dlg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dlg-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes dlg-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes pop-out {
+  to {
     opacity: 0;
     transform: translateY(-2px) scale(0.98);
   }

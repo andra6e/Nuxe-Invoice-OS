@@ -1,13 +1,14 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarRange, Link2, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarRange, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useActionForm, useIdempotencyKey } from '@/components/forms/use-action-form'
 import { InvoiceFrame } from '@/components/invoices/invoice-frame'
+import { emptyLine, InvoiceLines } from '@/components/invoices/invoice-lines'
 import { Button } from '@/components/ui/button'
 import { Field, fieldAria, FormError, Input, NativeSelect, Textarea } from '@/components/ui/field'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -19,28 +20,6 @@ import { invoiceDraftSchema, type InvoiceDraftInput } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
 import { saveInvoiceDraft } from '@/server/actions/invoices'
 import type { InvoiceDetail, InvoiceOptions } from '@/server/types'
-
-type Line = InvoiceDraftInput['items'][number]
-
-const emptyLine = (): Line => ({
-  end_client_id: '',
-  service_id: '',
-  item_type: 'service',
-  description: '',
-  quantity: '1',
-  unit_price: '',
-  line_discount: '',
-  drive_url: '',
-  notes: '',
-  service_period_start: '',
-  service_period_end: '',
-})
-
-const ITEM_TYPE_LABEL = {
-  service: 'Servicio',
-  expense_reimbursement: 'Reembolso de gasto',
-  other: 'Otro',
-} as const
 
 /** Primer y último día del mes de `today` desplazado `offset` meses. */
 function monthRange(today: string, offset: number) {
@@ -140,7 +119,6 @@ export function InvoiceEditor({
     resolver: zodResolver(invoiceDraftSchema) as never,
     defaultValues: defaults,
   })
-  const items = useFieldArray({ control: form.control, name: 'items' })
   const { onSubmit, pending, formError } = useActionForm(
     form,
     (v) =>
@@ -152,6 +130,15 @@ export function InvoiceEditor({
       ),
     { onSuccess: ({ id }) => router.push(`/invoices/${id}`) },
   )
+
+  // Cerrar o recargar la pestaña con cambios sin guardar pide confirmación.
+  const { isDirty, isSubmitSuccessful } = form.formState
+  React.useEffect(() => {
+    if (!isDirty || (isSubmitSuccessful && !formError)) return
+    const warn = (ev: BeforeUnloadEvent) => ev.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [isDirty, isSubmitSuccessful, formError])
 
   const values = useWatch({ control: form.control }) as InvoiceDraftInput
   const e = form.formState.errors
@@ -184,20 +171,6 @@ export function InvoiceEditor({
     form.setValue('client_id', id, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
     // Los clientes finales son de la agencia anterior: no se arrastran a otro cliente.
     form.getValues('items').forEach((_, i) => form.setValue(`items.${i}.end_client_id`, ''))
-  }
-
-  function pickService(index: number, id: string) {
-    form.setValue(`items.${index}.service_id`, id, { shouldDirty: true })
-    const service = options.services.find((s) => s.id === id)
-    if (!service) return
-    const line = form.getValues(`items.${index}`)
-    if (!line.description) form.setValue(`items.${index}.description`, service.name, { shouldDirty: true })
-    // El precio sugerido solo se propone en su propia moneda: no se convierte.
-    if (!line.unit_price && service.default_price !== null && service.currency === values.currency) {
-      form.setValue(`items.${index}.unit_price`, Number(service.default_price).toFixed(decimals), {
-        shouldDirty: true,
-      })
-    }
   }
 
   function setPeriod(offset: number) {
@@ -348,173 +321,16 @@ export function InvoiceEditor({
             </div>
           </Panel>
 
-          <Panel>
-            <PanelHeader title="Líneas" description={`Importes en ${values.currency}, con punto decimal.`} />
-            <ol className="border-t border-border">
-              {items.fields.map((field, i) => {
-                const le = e.items?.[i]
-                const line = values.items[i]
-                const services = options.services.filter((s) => s.active || s.id === line?.service_id)
-                return (
-                  <li key={field.id} className="space-y-3 border-b border-border px-5 py-4 last:border-0">
-                    <div className="flex items-center gap-2">
-                      <span className="num text-xs font-medium text-subtle">Línea {i + 1}</span>
-                      <span className="num ml-auto text-[13px] font-medium text-fg">
-                        {calc.lines[i] ? money(calc.lines[i]!) : '—'}
-                      </span>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Quitar línea ${i + 1}`}
-                        onClick={() => items.remove(i)}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label="Servicio del catálogo" htmlFor={`it-${i}-service`}>
-                        <NativeSelect
-                          id={`it-${i}-service`}
-                          value={line?.service_id ?? ''}
-                          onChange={(ev) => pickService(i, ev.target.value)}
-                        >
-                          <option value="">Ninguno</option>
-                          {services.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                      </Field>
-                      {client?.client_type === 'agency' ? (
-                        <Field label="Cliente final" htmlFor={`it-${i}-end`} error={le?.end_client_id?.message}>
-                          <NativeSelect
-                            {...fieldAria(`it-${i}-end`, le?.end_client_id?.message)}
-                            {...form.register(`items.${i}.end_client_id`)}
-                          >
-                            <option value="">Servicios generales</option>
-                            {client.end_clients.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </Field>
-                      ) : (
-                        <Field label="Tipo" htmlFor={`it-${i}-type`}>
-                          <NativeSelect id={`it-${i}-type`} {...form.register(`items.${i}.item_type`)}>
-                            {Object.entries(ITEM_TYPE_LABEL).map(([value, label]) => (
-                              <option key={value} value={value}>
-                                {label}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </Field>
-                      )}
-                    </div>
-                    <Field label="Descripción" htmlFor={`it-${i}-desc`} error={le?.description?.message}>
-                      <Textarea
-                        {...fieldAria(`it-${i}-desc`, le?.description?.message)}
-                        {...form.register(`items.${i}.description`)}
-                        rows={2}
-                        className="min-h-14"
-                      />
-                    </Field>
-                    <div className="grid grid-cols-3 gap-3">
-                      <Field label="Cantidad" htmlFor={`it-${i}-qty`} error={le?.quantity?.message}>
-                        <Input
-                          {...fieldAria(`it-${i}-qty`, le?.quantity?.message)}
-                          {...form.register(`items.${i}.quantity`)}
-                          inputMode="decimal"
-                          className="num"
-                        />
-                      </Field>
-                      <Field label="Precio" htmlFor={`it-${i}-price`} error={le?.unit_price?.message}>
-                        <Input
-                          {...fieldAria(`it-${i}-price`, le?.unit_price?.message)}
-                          {...form.register(`items.${i}.unit_price`)}
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          className="num"
-                        />
-                      </Field>
-                      <Field label="Descuento" htmlFor={`it-${i}-disc`} error={le?.line_discount?.message}>
-                        <Input
-                          {...fieldAria(`it-${i}-disc`, le?.line_discount?.message)}
-                          {...form.register(`items.${i}.line_discount`)}
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          className="num"
-                        />
-                      </Field>
-                    </div>
-                    <details
-                      open={
-                        !!(line?.drive_url || line?.notes || line?.service_period_start || le?.drive_url) ||
-                        !!le?.service_period_end
-                      }
-                    >
-                      <summary className="flex w-fit cursor-pointer items-center gap-1.5 text-xs text-muted hover:text-fg">
-                        <Link2 className="size-3.5" aria-hidden /> Entrega, nota y período propio
-                      </summary>
-                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        {client?.client_type === 'agency' && (
-                          <Field label="Tipo" htmlFor={`it-${i}-type`}>
-                            <NativeSelect id={`it-${i}-type`} {...form.register(`items.${i}.item_type`)}>
-                              {Object.entries(ITEM_TYPE_LABEL).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                  {label}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                          </Field>
-                        )}
-                        <Field label="Enlace de Drive" htmlFor={`it-${i}-url`} error={le?.drive_url?.message}>
-                          <Input
-                            {...fieldAria(`it-${i}-url`, le?.drive_url?.message)}
-                            {...form.register(`items.${i}.drive_url`)}
-                            type="url"
-                            placeholder="https://drive.google.com/…"
-                          />
-                        </Field>
-                        <Field label="Nota de la línea" htmlFor={`it-${i}-notes`} error={le?.notes?.message}>
-                          <Input
-                            {...fieldAria(`it-${i}-notes`, le?.notes?.message)}
-                            {...form.register(`items.${i}.notes`)}
-                          />
-                        </Field>
-                        <Field
-                          label="Período de esta línea, desde"
-                          htmlFor={`it-${i}-from`}
-                          hint="Solo si es distinto al de la factura"
-                          error={le?.service_period_start?.message}
-                        >
-                          <Input
-                            type="date"
-                            {...fieldAria(`it-${i}-from`, le?.service_period_start?.message, true)}
-                            {...form.register(`items.${i}.service_period_start`)}
-                          />
-                        </Field>
-                        <Field label="Hasta" htmlFor={`it-${i}-to`} error={le?.service_period_end?.message}>
-                          <Input
-                            type="date"
-                            {...fieldAria(`it-${i}-to`, le?.service_period_end?.message)}
-                            {...form.register(`items.${i}.service_period_end`)}
-                          />
-                        </Field>
-                      </div>
-                    </details>
-                  </li>
-                )
-              })}
-            </ol>
-            <div className="border-t border-border px-5 py-3">
-              <Button type="button" variant="secondary" onClick={() => items.append(emptyLine())}>
-                <Plus /> Agregar línea
-              </Button>
-            </div>
-          </Panel>
+          <InvoiceLines
+            form={form}
+            values={values.items}
+            totals={calc.lines}
+            subtotal={calc.subtotal}
+            client={client}
+            services={options.services}
+            currency={values.currency}
+            decimals={decimals}
+          />
 
           <Panel>
             <PanelHeader title="Totales" />

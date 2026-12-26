@@ -86,7 +86,7 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 - La base principal de la organización es `service_period` (`organizations.revenue_recognition`, valor por defecto). Define qué base usan el resultado operativo y el margen. Las otras dos siguen disponibles siempre.
 - En reportes y dashboard (Fase 7), toda cifra y todo gráfico lleva su base en la etiqueta: «por período de servicio», «por emisión» o «por cobro». Donde se pueda elegir habrá un selector Servicio · Emisión · Caja.
 - Un período que cruza meses (por ejemplo del 15 de diciembre al 14 de enero) cuenta entero en el mes en que termina. El prorrateo no está en el MVP.
-- «Generado» (D-074) es aparte: ingresos por período de servicio más los borradores de ese período, siempre con la parte en borrador a la vista. No entra en resultado ni margen.
+- «Generado» (D-074, D-079) es aparte: ingresos por período de servicio más los borradores de ese período, siempre con la parte en borrador a la vista. No entra en el resultado ni el margen de Reportes; el «Beneficio estimado» del Resumen sí parte de él y lo dice.
 - Se excluyen los borradores y las anuladas. Cambiar la base principal recalcula los reportes, pero no altera ningún documento.
 - Para que la vista de servicio sea fiable, el formulario de factura (Fase 3) pedirá el período de servicio por defecto. Dejarlo vacío será posible, pero quedará señalado.
 
@@ -100,6 +100,9 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 | Gasto devengado | Σ `amount` de gastos `active` por `expense_date` |
 | Gasto pagado | Σ desembolsos confirmados por `payment_date` |
 | Resultado operativo estimado | Ingresos reconocidos − gasto devengado. Se etiqueta como estimación de gestión |
+| Generado | Ingresos reconocidos + borradores del mismo período de servicio |
+| Por cobrar | Σ (total − aplicado) de facturas `issued`. Los borradores no son deuda |
+| Beneficio estimado (Resumen) | Generado, con borradores − gasto devengado |
 | Flujo neto | Cobrado − gasto pagado |
 | Margen bruto estimado | (Ingresos reconocidos − gasto devengado de categorías `direct`) / ingresos reconocidos |
 | Cuentas por cobrar a fecha D | Σ saldo a fecha D de facturas `issued` con `issue_date ≤ D`, contando solo las asignaciones de pagos con `payment_date ≤ D` |

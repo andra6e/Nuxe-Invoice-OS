@@ -1,10 +1,13 @@
 'use client'
 
 import { LoaderCircle, Search, X } from 'lucide-react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import * as React from 'react'
+import { PeriodPicker } from '@/components/forms/period-picker'
+import { useUrlFilters } from '@/components/forms/use-url-filters'
 import { Button } from '@/components/ui/button'
 import { Input, NativeSelect } from '@/components/ui/field'
+import type { Period } from '@/lib/period'
+import { cn } from '@/lib/utils'
 
 export type UrlSelect = {
   param: string
@@ -13,39 +16,28 @@ export type UrlSelect = {
   options: readonly (readonly [string, string])[]
 }
 
-/** Filtros en la URL (búsqueda, listas y período) para compartir, recargar y volver atrás. */
+/** Búsqueda, estado, listas y período de una lista. */
 export function UrlFilters({
   placeholder,
   label,
+  chips,
   selects = [],
   dates,
+  period,
 }: {
   /** Sin él no hay cuadro de búsqueda. */
   placeholder?: string
   label: string
+  /** Filtro principal, siempre a la vista (casi siempre el estado). */
+  chips?: UrlSelect
   selects?: UrlSelect[]
-  /** Etiqueta del período (por ejemplo «Fecha del cobro»). Sin ella no se muestran fechas. */
+  /** Etiqueta de dos fechas sueltas. Sin ella no se muestran. */
   dates?: string
+  /** Selector de período con preajustes, meses y años. */
+  period?: { value: Period; years: number[] }
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const params = useSearchParams()
-  const [pending, start] = React.useTransition()
+  const { params, pending, update } = useUrlFilters()
   const [q, setQ] = React.useState(params.get('q') ?? '')
-
-  const update = React.useCallback(
-    (changes: Record<string, string | null>) => {
-      const next = new URLSearchParams(params.toString())
-      for (const [key, value] of Object.entries(changes)) {
-        if (value) next.set(key, value)
-        else next.delete(key)
-      }
-      next.delete('pagina')
-      const qs = next.toString()
-      start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
-    },
-    [params, pathname, router],
-  )
 
   React.useEffect(() => {
     if ((params.get('q') ?? '') === q.trim()) return
@@ -57,7 +49,7 @@ export function UrlFilters({
   const to = params.get('hasta') ?? ''
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-5 pb-3" role="search" aria-label={label}>
+    <div className="flex flex-wrap items-center gap-2 px-5 py-3" role="search" aria-label={label} aria-busy={pending}>
       {placeholder && (
         <div className="relative min-w-[200px] flex-1">
           <Search
@@ -98,7 +90,7 @@ export function UrlFilters({
           aria-label={s.label}
           value={params.get(s.param) ?? s.options[0]![0]}
           onChange={(e) => update({ [s.param]: e.target.value === s.options[0]![0] ? null : e.target.value })}
-          className="w-auto max-w-[240px] min-w-[150px]"
+          className="w-auto max-w-[220px]"
         >
           {s.options.map(([value, text]) => (
             <option key={value} value={value}>
@@ -107,6 +99,7 @@ export function UrlFilters({
           ))}
         </NativeSelect>
       ))}
+      {period && <PeriodPicker period={period.value} years={period.years} pending={pending} onChange={update} />}
       {dates && (
         <fieldset className="flex items-center gap-1.5">
           <legend className="sr-only">{dates}</legend>
@@ -140,6 +133,32 @@ export function UrlFilters({
             </Button>
           )}
         </fieldset>
+      )}
+      {chips && (
+        <div className="-mx-5 basis-[calc(100%+2.5rem)] overflow-x-auto px-5 [scrollbar-width:none]">
+          <ul className="flex min-w-max gap-1" aria-label={chips.label}>
+            {chips.options.map(([value, text], i) => {
+              const on = (params.get(chips.param) ?? chips.options[0]![0]) === value
+              return (
+                <li key={value}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => update({ [chips.param]: i === 0 ? null : value })}
+                    className={cn(
+                      'h-7 rounded-full border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] active:scale-[0.97] pointer-coarse:h-9',
+                      on
+                        ? 'border-accent/30 bg-accent-soft text-accent'
+                        : 'border-border text-muted hover:border-border-strong hover:text-fg',
+                    )}
+                  >
+                    {text}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
     </div>
   )

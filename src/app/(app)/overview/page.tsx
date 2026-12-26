@@ -1,34 +1,19 @@
-import {
-  Building2,
-  ChartLine,
-  ChartPie,
-  CircleDollarSign,
-  History,
-  Landmark,
-  Percent,
-  ReceiptText,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight, Building2, ChartLine, CircleDollarSign, FileText, History, HandCoins, Wallet } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { basisFigures, ComparedWith, Delta, ReportHeader, ReportNotices } from '@/components/analytics/report-parts'
-import { ExpenseDonut, type Slice } from '@/components/charts/expense-donut'
-import { IncomeDonut, type IncomeSlice } from '@/components/charts/income-donut'
+import { ComparedWith, Delta, Notice, ReportHeader, ReportNotices } from '@/components/analytics/report-parts'
 import { TrendChart } from '@/components/charts/trend-chart'
-import { BreakdownPanelEmpty, FlowPanelEmpty } from '@/components/dashboard/empty-charts'
+import { ClientBreakdown } from '@/components/dashboard/client-breakdown'
 import { KpiCard } from '@/components/dashboard/kpi-card'
-import { Badge } from '@/components/ui/badge'
+import { MovementTable } from '@/components/movements/movement-table'
+import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Metric } from '@/components/ui/metric'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { BASIS, rowHref } from '@/lib/analytics'
 import { formatDate, formatMoney } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import { getAnalytics, getGenerated } from '@/server/queries'
-import { reportParams, type RawParams, type ReportParams } from '@/server/report-params'
+import { getAnalytics, getGenerated, getTrend, listMovements } from '@/server/queries'
+import { reportParams, type RawParams } from '@/server/report-params'
 import { requireAppContext } from '@/server/session'
-import type { Analytics, Generated } from '@/server/types'
 
 export const metadata: Metadata = { title: 'Resumen' }
 
@@ -81,266 +66,261 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     )
   }
 
-  const [a, g] = await Promise.all([
-    getAnalytics(params.args, ['metrics', 'series', 'categories', 'open', 'recent']),
-    getGenerated(params.args),
+  const p = params
+  const { basis, currency, period } = p
+  // Generado se compara con el período anterior completo; lo que se mueve por fecha, hasta el mismo día.
+  const toDate = { compare_from: period.previousToDate?.from ?? null, compare_to: period.previousToDate?.to ?? null }
+  const full = { compare_from: period.previous?.from ?? null, compare_to: period.previous?.to ?? null }
+  const service = basis === 'servicio'
+  const [a, g, chosen, byEnd, trend, movements] = await Promise.all([
+    getAnalytics({ ...p.args, ...toDate }, ['metrics', 'open']),
+    getGenerated({ ...p.args, ...full, basis: 'service' }),
+    service ? null : getGenerated(p.args),
+    basis === 'caja' ? null : getGenerated({ ...p.args, by_end: true }),
+    getTrend(p.args),
+    listMovements({ organization_id: p.org.id, business_id: p.business?.id ?? null, currency, page_size: 10 }),
   ])
+
+  const money = (v: string | null) => formatMoney(v, currency)
+  // El medidor compara la cifra con el período anterior: lleno = igual o mayor.
+  const ratio = (value: string | null, previous?: string | null) =>
+    value !== null && Number(previous) > 0 ? Number(value) / Number(previous) : null
+  const span = new URLSearchParams({ periodo: period.key })
+  if (period.key === 'rango' && period.from && period.to) {
+    span.set('desde', period.from)
+    span.set('hasta', period.to)
+  }
+  const list = (path: string, extra: Record<string, string>) =>
+    `${path}?${new URLSearchParams([...span, ...Object.entries(extra)])}`
+  const none = 'Sin operaciones'
+  const { emision, caja } = a.metrics
+  const { receivable, payable } = a.open
+  const issued = emision.income_count ? emision.income : null
+  const collected = caja.income_count ? caja.income : null
+  const cashFlow = caja.income_count + caja.expense_count ? caja.result : null
+  const spent = a.metrics.servicio.expense_count > 0
+  const estimate = g.estimate!
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const labels = {
+    servicio: { income: 'Generado', expense: 'Gastos devengados', result: 'Beneficio estimado' },
+    emision: { income: 'Facturado', expense: 'Gastos devengados', result: 'Facturado − gastos' },
+    caja: { income: 'Cobrado', expense: 'Gastos pagados', result: 'Flujo neto' },
+  }[basis]
+  const kpi = {
+    servicio: list('/invoices', { fecha: 'servicio' }),
+    emision: list('/invoices', { fecha: 'emision' }),
+    caja: list('/movements', { tipo: 'entradas' }),
+  }
+
+  const strip: { label: string; value: string | null; percent?: boolean; hint: React.ReactNode; href?: string }[] = [
+    {
+      label: 'Gastos devengados',
+      value: spent ? estimate.expense : null,
+      hint: spent ? (
+        <Delta
+          current={estimate.expense}
+          previous={estimate.previous_expense ?? undefined}
+          currency={currency}
+          inverse
+        />
+      ) : (
+        'Sin gastos en el período'
+      ),
+      href: list('/analytics/detail', { tipo: 'accrued', base: 'servicio', moneda: currency }),
+    },
+    {
+      label: 'Beneficio estimado',
+      value: g.count || spent ? estimate.result : null,
+      hint: Number(g.drafts) > 0 ? 'Generado con borradores − gastos' : 'Generado − gastos devengados',
+    },
+    {
+      label: 'Margen',
+      value: estimate.margin,
+      percent: true,
+      hint: estimate.margin === null ? 'Sin nada generado' : 'Beneficio ÷ generado',
+    },
+    {
+      label: 'Flujo neto',
+      value: cashFlow,
+      hint: cashFlow === null ? 'Sin movimientos de dinero' : 'Cobrado − gastos pagados',
+      href: list('/movements', {}),
+    },
+    {
+      label: 'Gastos por pagar',
+      value: payable.amount,
+      hint: payable.overdue_count ? `${money(payable.overdue)} vencido` : plural(payable.count, 'gasto', 'gastos'),
+      href: '/analytics/receivables',
+    },
+  ]
 
   return (
     <div className="space-y-4">
-      <Dashboard params={params} a={a} g={g} />
-    </div>
-  )
-}
-
-function Dashboard({ params: p, a, g }: { params: ReportParams; a: Analytics; g: Generated }) {
-  const { basis, currency } = p
-  const t = BASIS[basis]
-  const f = basisFigures(a, basis)
-  const money = (v: string | null) => formatMoney(v, currency)
-  const detail = (tipo: string, extra: Record<string, string | null> = {}) =>
-    `/analytics/detail?${p.query({ tipo, ...extra })}`
-  const none = 'Sin operaciones'
-  const generatedTitle = p.period.key === 'mes' ? 'Generado este mes' : 'Generado'
-  const drafts = Number(g.drafts) > 0
-  // El medidor compara la cifra con el período anterior: lleno = igual o mayor.
-  const ratio = (value: string | null, previous?: string) =>
-    value !== null && Number(previous) > 0 ? Number(value) / Number(previous) : null
-  const { receivable, payable } = a.open
-  const missingOpen = (n: number) => (n ? ` · ${n} sin tasa` : '')
-
-  // Las otras bases siempre a la vista y siempre con su nombre: nunca se suman con las tarjetas de arriba.
-  const others = {
-    servicio: { label: `${BASIS.servicio.income} (período de servicio)`, value: money(a.metrics.servicio.income) },
-    emision: { label: 'Facturado (emisión)', value: money(a.metrics.emision.income) },
-    caja: { label: 'Cobrado (caja)', value: money(a.metrics.caja.income) },
-    flujo: { label: 'Flujo de caja neto', value: money(a.metrics.caja.result) },
-    beneficio: { label: 'Beneficio estimado (servicio)', value: money(a.metrics.servicio.result) },
-  }
-  const strip = {
-    servicio: [others.emision, others.caja, others.flujo],
-    emision: [others.servicio, others.caja, others.flujo],
-    caja: [others.servicio, others.emision, others.beneficio],
-  }[basis]
-
-  return (
-    <>
       <ReportHeader params={p} basis={basis} pathname="/overview" />
       <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
+      {service && g.missing > a.metrics.servicio.missing && (
+        <Notice action={{ href: '/settings/currencies', label: 'Registrar tasa' }}>
+          Hay borradores sin tasa a {currency}: quedaron fuera de lo generado.
+        </Notice>
+      )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {/* Emitido y borradores siempre se distinguen: un borrador todavía no es una factura. */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <KpiCard
-          className="sm:col-span-2 xl:col-span-1"
-          title={generatedTitle}
+          title="Generado"
+          by="Por período de servicio"
           icon={CircleDollarSign}
           tint="var(--success)"
-          value={g.count ? money(g.total) : null}
-          meter={g.count ? ratio(g.total, g.previous ?? undefined) : null}
-          caption={
-            !g.count
-              ? none
-              : drafts
-                ? `${money(g.drafts)} en borrador`
-                : `${g.count} ${g.count === 1 ? 'factura' : 'facturas'}`
-          }
+          currency={currency}
+          value={g.count ? g.total : null}
+          meter={g.count ? ratio(g.total, g.previous) : null}
+          caption={g.count ? <Delta current={g.total} previous={g.previous ?? undefined} currency={currency} /> : none}
+          note={Number(g.drafts) > 0 && `${money(g.drafts)} en borrador`}
+          href={kpi.servicio}
+          index={0}
         />
         <KpiCard
-          title={f.income.label}
-          icon={Wallet}
+          title="Facturado"
+          by="Por fecha de emisión"
+          icon={FileText}
           tint="var(--accent)"
-          value={f.income.value && money(f.income.value)}
-          meter={ratio(f.income.value, f.income.previous)}
+          currency={currency}
+          value={issued}
+          meter={ratio(issued, a.compare?.emision.income)}
           caption={
-            f.income.value === null ? (
+            issued === null ? (
               none
             ) : (
-              <Delta current={f.income.value} previous={f.income.previous} currency={currency} />
+              <Delta
+                current={issued}
+                previous={a.compare?.emision.income_count ? a.compare.emision.income : undefined}
+                currency={currency}
+              />
             )
           }
-          href={detail(t.incomeKind)}
+          note={issued !== null && plural(emision.income_count, 'factura', 'facturas')}
+          href={kpi.emision}
+          index={1}
         />
         <KpiCard
-          title={f.expense.label}
-          icon={ReceiptText}
-          tint="var(--expense)"
-          value={f.expense.value && money(f.expense.value)}
-          meter={ratio(f.expense.value, f.expense.previous)}
-          caption={
-            f.expense.value === null ? (
-              none
-            ) : (
-              <Delta current={f.expense.value} previous={f.expense.previous} currency={currency} inverse />
-            )
-          }
-          href={detail(t.expenseKind)}
-        />
-        <KpiCard
-          title={f.result.label}
-          icon={Landmark}
-          tint="var(--violet)"
-          value={f.result.value && money(f.result.value)}
-          meter={ratio(f.result.value, f.result.previous)}
-          caption={
-            f.result.value === null ? (
-              none
-            ) : (
-              <Delta current={f.result.value} previous={f.result.previous} currency={currency} />
-            )
-          }
-          href={`/analytics?${p.query()}`}
-        />
-        <KpiCard
-          title={f.margin.label}
-          icon={Percent}
+          title="Cobrado"
+          by="Por fecha de pago"
+          icon={HandCoins}
           tint="var(--blue)"
-          value={f.margin.value === null ? null : `${f.margin.value} %`}
-          meter={f.margin.value === null ? null : Number(f.margin.value) / 100}
+          currency={currency}
+          value={collected}
+          meter={ratio(collected, a.compare?.caja.income)}
           caption={
-            f.margin.value === null ? 'Sin ingresos con qué calcularlo' : `${t.result} ÷ ${t.income.toLowerCase()}`
+            collected === null ? (
+              none
+            ) : (
+              <Delta
+                current={collected}
+                previous={a.compare?.caja.income_count ? a.compare.caja.income : undefined}
+                currency={currency}
+              />
+            )
           }
-          href={`/analytics?${p.query()}`}
+          note={collected !== null && plural(caja.income_count, 'cobro', 'cobros')}
+          href={kpi.caja}
+          index={2}
+        />
+        <KpiCard
+          title="Por cobrar"
+          by={`Saldo al ${formatDate(a.at)}`}
+          icon={Wallet}
+          tint="var(--violet)"
+          currency={currency}
+          value={receivable.amount}
+          // Lleno = nada vencido.
+          meter={Number(receivable.amount) > 0 ? 1 - Number(receivable.overdue) / Number(receivable.amount) : null}
+          caption={plural(receivable.count, 'factura', 'facturas')}
+          note={
+            receivable.overdue_count > 0 && <span className="text-expense">{money(receivable.overdue)} vencido</span>
+          }
+          href="/analytics/receivables"
+          index={3}
         />
       </div>
       <ComparedWith params={p} a={a} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(380px,460px)_minmax(0,1fr)]">
-        <Panel className="flex flex-col">
-          <PanelHeader icon={<ChartPie />} title={`${generatedTitle} por cliente`} />
-          {Number(g.total) > 0 ? (
-            <IncomeDonut slices={toIncome(g.clients)} total={g.total} currency={currency} />
-          ) : (
-            <EmptyState title="Todavía no hay facturas en este período" className="flex-1 border-t border-border" />
-          )}
-        </Panel>
-        {a.series.some((s) => s.count > 0) ? (
-          <Panel>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,430px)]">
+        <ClientBreakdown
+          key={basis}
+          title={`${labels.income} por cliente`}
+          by={
+            { servicio: 'Por período de servicio', emision: 'Por fecha de emisión', caja: 'Por fecha de pago' }[basis]
+          }
+          noun={basis === 'caja' ? ['cobro', 'cobros'] : ['factura', 'facturas']}
+          payer={chosen ?? g}
+          end={byEnd?.clients.some((c) => c.via) ? byEnd : null}
+          before={period.key === 'mes' || /^\d{4}-\d{2}$/.test(period.key) ? 'el mes anterior' : 'el período anterior'}
+          href={`/analytics?${p.query()}#clientes`}
+          detail={kpi[basis]}
+        />
+        <div className="flex min-w-0 flex-col gap-4 xl:order-first">
+          <Panel className="rise flex flex-1 flex-col" style={{ ['--i' as string]: 5 }}>
             <PanelHeader
               icon={<ChartLine />}
               title="Evolución mensual"
               actions={
                 <Button size="sm" asChild>
-                  <Link href={`/analytics?${p.query()}`}>Ver analítica</Link>
+                  <Link href={`/analytics?${p.query()}`}>Ver reportes</Link>
                 </Button>
               }
             />
-            <TrendChart points={a.series} currency={currency} labels={t} height={300} />
+            {trend.some((s) => s.count > 0) ? (
+              <TrendChart points={trend} currency={currency} labels={labels} height={300} fill />
+            ) : (
+              <EmptyState title="Sin operaciones en estos meses" className="border-t border-border" />
+            )}
           </Panel>
-        ) : (
-          <FlowPanelEmpty description={`${t.income} y ${t.expense.toLowerCase()} · ${currency}`} />
-        )}
+          <dl
+            className="rise grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-border bg-border sm:grid-cols-6"
+            style={{ ['--i' as string]: 6 }}
+          >
+            {strip.map((m, i) => (
+              <div
+                key={m.label}
+                className={`relative bg-surface px-5 py-3.5 ${i < 3 ? 'sm:col-span-2' : 'sm:col-span-3'} ${i === 4 ? 'max-sm:col-span-2' : ''}`}
+              >
+                <dt className="text-xs text-muted">
+                  {m.href ? (
+                    <Link href={m.href} className="after:absolute after:inset-0 hover:text-fg">
+                      {m.label}
+                    </Link>
+                  ) : (
+                    m.label
+                  )}
+                </dt>
+                <dd className="num mt-0.5 text-lg font-semibold tracking-tight text-fg">
+                  {m.value === null ? '—' : m.percent ? `${m.value} %` : <Amount value={m.value} currency={currency} />}
+                </dd>
+                <dd className="text-xs text-muted">{m.hint}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
 
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {strip.map((m) => (
-          <Metric key={m.label} label={m.label} value={m.value} />
-        ))}
-        <Metric
-          label={`Por cobrar al ${formatDate(a.at)}`}
-          value={money(receivable.amount)}
-          hint={`${receivable.count} ${receivable.count === 1 ? 'factura' : 'facturas'}${receivable.overdue_count ? ` · ${money(receivable.overdue)} vencido` : ''}${missingOpen(receivable.missing)}`}
-        />
-        <Metric
-          label={`Gastos por pagar al ${formatDate(a.at)}`}
-          value={money(payable.amount)}
-          hint={`${payable.count} ${payable.count === 1 ? 'gasto' : 'gastos'}${payable.overdue_count ? ` · ${money(payable.overdue)} vencido` : ''}${missingOpen(payable.missing)}`}
-        />
-      </dl>
-
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-        <Recent rows={a.recent} businesses={p.readable} />
-        {a.categories.some((c) => Number(c.amount) > 0) ? (
-          <Panel className="flex flex-col">
-            <PanelHeader icon={<ReceiptText />} title="Desglose de gastos" />
-            <ExpenseDonut
-              slices={toSlices(a.categories, (id) => detail(t.expenseKind, { categoria: id }))}
-              total={a.metrics[basis].expense}
-              currency={currency}
-            />
-          </Panel>
-        ) : (
-          <BreakdownPanelEmpty />
-        )}
-      </div>
-    </>
-  )
-}
-
-/** Los siete clientes mayores, cada uno con su color; el resto se junta en «Otros». */
-function toIncome(clients: Generated['clients']): IncomeSlice[] {
-  const used = clients.filter((c) => Number(c.amount) > 0)
-  const cut = used.length > 7 ? 6 : 7 // «Otros» nunca es un solo cliente
-  const top = used
-    .slice(0, cut)
-    .map((c) => ({ key: c.id, label: c.name, amount: c.amount, share: c.share, href: `/clients/${c.id}` }))
-  const rest = used.slice(cut)
-  if (rest.length === 0) return top
-  const sum = (key: 'amount' | 'share', digits: number) =>
-    rest.reduce((n, c) => n + Number(c[key] ?? 0), 0).toFixed(digits)
-  return [...top, { key: 'otros', label: `Otros (${rest.length})`, amount: sum('amount', 2), share: sum('share', 1) }]
-}
-
-/** Las cinco categorías mayores; el resto se junta en «Otras». La proporción ya viene calculada de la base. */
-function toSlices(categories: Analytics['categories'], href: (id: string) => string): Slice[] {
-  const used = categories.filter((c) => Number(c.amount) > 0)
-  const cut = used.length > 6 ? 5 : 6
-  const top: Slice[] = used.slice(0, cut).map((c) => ({
-    key: `${c.id}-${c.cost_type}`,
-    label: used.some((o) => o !== c && o.name === c.name)
-      ? `${c.name} (${c.cost_type === 'direct' ? 'directo' : 'general'})`
-      : c.name,
-    amount: c.amount,
-    share: c.share,
-    href: href(c.id),
-  }))
-  const rest = used.slice(cut)
-  if (rest.length === 0) return top
-  const sum = (key: 'amount' | 'share', digits: number) =>
-    rest.reduce((n, c) => n + Number(c[key] ?? 0), 0).toFixed(digits)
-  return [...top, { key: 'otras', label: `Otras (${rest.length})`, amount: sum('amount', 2), share: sum('share', 1) }]
-}
-
-function Recent({ rows, businesses }: { rows: Analytics['recent']; businesses: ReportParams['readable'] }) {
-  return (
-    <Panel>
-      <PanelHeader icon={<History />} title="Movimientos recientes" />
-      {rows.length === 0 ? (
-        <EmptyState
-          title="Sin movimientos"
-          description="Aquí verás cobros y pagos de gastos en cuanto se registren."
-          className="border-t border-border"
-        />
-      ) : (
-        <ul className="divide-y divide-border border-t border-border">
-          {rows.map((r, i) => {
-            const isIn = r.kind === 'cash_in'
-            return (
-              <li key={`${r.source_id}-${i}`} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
-                <span className="num hidden w-24 shrink-0 text-muted sm:block">{formatDate(r.date)}</span>
-                <div className="min-w-0 flex-1">
-                  <Link href={rowHref(r.kind, r.source_id)} className="block truncate text-fg hover:underline">
-                    {isIn ? (r.client_name ?? r.ref ?? 'Cobro') : (r.ref ?? 'Gasto')}
-                  </Link>
-                  <p className="truncate text-xs text-muted">
-                    <span className="num sm:hidden">{formatDate(r.date)} · </span>
-                    {[
-                      isIn ? r.client_name && r.ref : r.category_name,
-                      businesses.find((b) => b.id === r.business_id)?.name,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <Badge tone={isIn ? 'success' : 'neutral'}>{isIn ? 'Cobro' : 'Pago'}</Badge>
-                <span className={cn('num w-32 text-right', isIn ? 'text-success' : 'text-fg')}>
-                  {isIn ? '+' : '−'}
-                  {formatMoney(r.amount, r.currency)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+      {movements && (
+        <Panel className="rise overflow-hidden" style={{ ['--i' as string]: 7 }}>
+          <PanelHeader
+            icon={<History />}
+            title="Movimientos recientes"
+            actions={
+              <Button size="sm" asChild>
+                <Link href="/movements">
+                  Ver todos <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+            }
+          />
+          {movements.items.length === 0 ? (
+            <EmptyState title="Sin movimientos" className="border-t border-border" />
+          ) : (
+            <MovementTable items={movements.items.slice(0, 8)} businesses={p.readable} currency={currency} />
+          )}
+        </Panel>
       )}
-    </Panel>
+    </div>
   )
 }

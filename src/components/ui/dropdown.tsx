@@ -16,7 +16,7 @@ export function DropdownContent({ className, align = 'end', ...props }: React.Co
         align={align}
         sideOffset={6}
         className={cn(
-          'glass z-50 min-w-48 rounded-[14px] p-1.5 text-[13px] text-fg data-[state=open]:animate-[pop-in_140ms_var(--ease-out)]',
+          'glass z-50 min-w-48 rounded-[14px] p-1.5 text-[13px] text-fg origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-[pop-in_160ms_var(--ease-out)] data-[state=closed]:animate-[pop-out_100ms_var(--ease-in-out)_forwards]',
           className,
         )}
         {...props}

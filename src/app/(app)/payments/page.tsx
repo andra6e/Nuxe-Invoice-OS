@@ -1,26 +1,25 @@
-import { HandCoins, Plus, Scale } from 'lucide-react'
+import { HandCoins, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Fragment, Suspense } from 'react'
+import { Suspense } from 'react'
 import { UrlFilters } from '@/components/forms/url-filters'
+import { MoneyTabs } from '@/components/movements/money-tabs'
 import { PaymentStatusBadge } from '@/components/payments/payment-status'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Metric } from '@/components/ui/metric'
 import { Pagination } from '@/components/ui/pagination'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { StatStrip } from '@/components/ui/stat-strip'
 import { formatDate, formatMoney } from '@/lib/format'
 import { can } from '@/lib/permissions'
+import { resolvePeriod } from '@/lib/period'
 import { paymentListParamsSchema } from '@/lib/schemas'
-import { listPayments } from '@/server/queries'
+import { getYears, listPayments } from '@/server/queries'
+import { first, type RawParams } from '@/server/report-params'
 import { requireAppContext } from '@/server/session'
 
-export const metadata: Metadata = { title: 'Pagos' }
-
-type SearchParams = Promise<Record<string, string | string[] | undefined>>
-
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+export const metadata: Metadata = { title: 'Cobros' }
 
 const STATUS = [
   ['all', 'Todos'],
@@ -29,72 +28,62 @@ const STATUS = [
   ['void', 'Anulados'],
 ] as const
 
-export default async function PaymentsPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const { org, businesses, scope } = await requireAppContext()
   const readable = businesses.filter((b) => can(b.permissions, 'payments.read'))
   if (readable.length === 0) notFound()
 
-  const raw = await searchParams
-  const f = paymentListParamsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, first(v)])))
+  const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, first(v)]))
+  const f = paymentListParamsSchema.parse(raw)
+  const period = resolvePeriod(raw, org.today, 'todo')
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
 
-  const page = await listPayments({
-    organizationId: org.id,
-    businessId: scoped?.id,
-    status: f.estado,
-    q: f.q,
-    from: f.desde,
-    to: f.hasta,
-    page: f.pagina,
-    pageSize: f.por,
-  })
+  const [page, years] = await Promise.all([
+    listPayments({
+      organizationId: org.id,
+      businessId: scoped?.id,
+      status: f.estado,
+      q: f.q,
+      from: period.from ?? undefined,
+      to: period.to ?? undefined,
+      page: f.pagina,
+      pageSize: f.por,
+    }),
+    getYears(org.id, org.today),
+  ])
 
   const canRecord = businesses.some((b) => b.active && can(b.permissions, 'payments.record'))
   const canAllocate = readable.some((b) => can(b.permissions, 'payments.allocate'))
-  const filtered = !!f.q || f.estado !== 'all' || !!f.desde || !!f.hasta
+  const filtered = !!f.q || f.estado !== 'all' || period.key !== 'todo'
   const byId = new Map(businesses.map((b) => [b.id, b]))
-  const period =
-    f.desde || f.hasta
-      ? `${f.desde ? formatDate(f.desde) : 'Desde el inicio'} – ${f.hasta ? formatDate(f.hasta) : 'hoy'}`
-      : 'Todo el historial'
 
   return (
     <div className="space-y-4">
+      <MoneyTabs current="/payments" payments reconcile={canAllocate} />
       {page.summary.length > 0 && (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {page.summary.map((s) => (
-            <Fragment key={s.currency}>
-              <Metric
-                label={`Cobrado · ${s.currency}`}
-                value={formatMoney(s.received, s.currency)}
-                hint={`${s.count} ${s.count === 1 ? 'cobro' : 'cobros'} · ${period}`}
-              />
-              <Metric
-                label={`Saldo a favor sin asignar · ${s.currency}`}
-                value={formatMoney(s.unallocated, s.currency)}
-                tone={Number(s.unallocated) > 0 ? 'warning' : undefined}
-              />
-            </Fragment>
-          ))}
-        </dl>
+        <StatStrip
+          stats={[
+            {
+              label: 'Cobrado',
+              amounts: page.summary.map((x) => ({ value: x.received, currency: x.currency })),
+              tone: 'text-success',
+            },
+            {
+              label: 'Sin asignar a facturas',
+              amounts: page.summary.map((x) => ({ value: x.unallocated, currency: x.currency })),
+              tone: page.summary.some((x) => Number(x.unallocated) > 0) ? 'text-expense' : undefined,
+            },
+          ]}
+        />
       )}
 
       <Panel>
         <PanelHeader
           icon={<HandCoins />}
-          title="Pagos"
-          description={
-            scoped ? `Cobros de ${scoped.name} por fecha de cobro` : `Cobros de todos los negocios de ${org.name}`
-          }
+          title="Cobros"
+          description={scoped ? scoped.name : 'Todos los negocios'}
           actions={
             <div className="flex flex-wrap gap-2">
-              {canAllocate && (
-                <Button asChild>
-                  <Link href="/payments/reconcile">
-                    <Scale /> Conciliación
-                  </Link>
-                </Button>
-              )}
               {canRecord && (
                 <Button asChild variant="primary">
                   <Link href="/payments/new">
@@ -109,8 +98,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
           <UrlFilters
             label="Buscar pagos"
             placeholder="Buscar por cliente, referencia o factura"
-            selects={[{ param: 'estado', label: 'Estado', options: STATUS }]}
-            dates="Fecha del cobro"
+            chips={{ param: 'estado', label: 'Estado', options: STATUS }}
+            period={{ value: period, years }}
           />
         </Suspense>
 
@@ -205,8 +194,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Sea
             params={{
               q: f.q || undefined,
               estado: f.estado === 'all' ? undefined : f.estado,
-              desde: f.desde,
-              hasta: f.hasta,
+              periodo: period.key === 'todo' ? undefined : period.key,
+              desde: period.key === 'rango' ? period.from! : undefined,
+              hasta: period.key === 'rango' ? period.to! : undefined,
               por: f.por === 25 ? undefined : String(f.por),
             }}
             page={page.page}

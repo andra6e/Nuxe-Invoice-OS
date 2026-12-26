@@ -17,7 +17,8 @@ import { useRouter } from 'next/navigation'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { setTheme } from '@/server/actions/context'
-import { NAV_MAIN, NAV_SETTINGS, type NavItem } from './nav'
+import { SETTINGS_LINKS } from '@/components/settings/settings-links'
+import { navItems, type NavKey } from './nav'
 
 type Command = { id: string; label: string; group: string; icon: LucideIcon; keywords?: string; run: () => void }
 
@@ -30,11 +31,14 @@ const normalize = (s: string) =>
 /** Paleta Ctrl/⌘+K: navegación y acciones rápidas. Solo ofrece destinos que existen y que el usuario puede abrir. */
 export function CommandPalette({
   visible,
+  settings,
   businesses,
   open,
   onOpenChange,
 }: {
-  visible: NavItem['key'][]
+  visible: NavKey[]
+  /** Rutas de configuración que la persona puede abrir. */
+  settings: string[]
   businesses: { slug: string; name: string; canEdit: boolean }[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -64,7 +68,7 @@ export function CommandPalette({
       onOpenChange(false)
       void setTheme(t)
     }
-    const pages = [...NAV_MAIN.filter((i) => visible.includes(i.key)), NAV_SETTINGS].map<Command>((i) => ({
+    const pages = navItems(visible).map<Command>((i) => ({
       id: i.href,
       label: i.label,
       group: 'Ir a',
@@ -84,7 +88,7 @@ export function CommandPalette({
             },
           ]
         : []),
-      ...(visible.includes('payments')
+      ...(visible.includes('movements')
         ? [
             {
               id: '/payments/new',
@@ -116,14 +120,14 @@ export function CommandPalette({
             },
           ]
         : []),
-      {
-        id: '/settings/organization',
-        label: 'Organización',
-        group: 'Ir a',
-        icon: NAV_SETTINGS.icon,
-        keywords: 'ajustes empresa',
-        run: go('/settings/organization'),
-      },
+      ...SETTINGS_LINKS.filter((l) => settings.includes(l.href)).map<Command>((l) => ({
+        id: l.href,
+        label: l.label,
+        group: 'Configuración',
+        icon: l.icon,
+        keywords: `ajustes ${l.hint}`,
+        run: go(l.href),
+      })),
     ]
     const biz = businesses
       .filter((b) => b.canEdit)
@@ -141,7 +145,7 @@ export function CommandPalette({
       { id: 't-system', label: 'Tema del sistema', group: 'Preferencias', icon: Monitor, run: theme('system') },
     ]
     return [...pages, ...extra, ...biz, ...themes]
-  }, [visible, businesses, router, onOpenChange])
+  }, [visible, settings, businesses, router, onOpenChange])
 
   const filtered = React.useMemo(() => {
     const q = normalize(query.trim())
@@ -175,9 +179,9 @@ export function CommandPalette({
       }}
     >
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[dlg-fade_140ms_ease-out]" />
+        <D.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-[dlg-fade_140ms_ease-out] data-[state=closed]:animate-[dlg-fade-out_120ms_forwards]" />
         <D.Content
-          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[16px] border border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[pop-in_160ms_var(--ease-out)]"
+          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[16px] border border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[palette-in_180ms_var(--ease-out)] data-[state=closed]:animate-[dlg-fade-out_120ms_forwards]"
           onKeyDown={onKeyDown}
         >
           <D.Title className="sr-only">Buscar y navegar</D.Title>
