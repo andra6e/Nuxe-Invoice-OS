@@ -86,18 +86,16 @@ describe('gastos y desembolsos', () => {
     // Ni saltándose la función: el trigger diferido lo impide.
     await expect(
       db.query(
-        `insert into public.expense_disbursements (organization_id, business_id, expense_id, amount, currency, payment_date)
-         values ($1, $2, $3, 50, 'USD', '2026-12-10')`,
+        `insert into public.expense_disbursements (organization_id, business_id, expense_id, amount, currency, amount_applied, payment_date)
+         values ($1, $2, $3, 50, 'USD', 50, '2026-12-10')`,
         [ctx.orgId, ctx.businessA, e.id],
       ),
     ).rejects.toThrow(/supera el importe del gasto/)
   })
 
-  it('D-030: el desembolso va en la moneda del gasto', async () => {
+  it('un desembolso en otra moneda exige una tasa (D-009)', async () => {
     const e = await record(finance, { amount: '2500', currency: 'HNL' })
-    await expect(disburse(finance, e.id, { amount: '100', currency: 'USD' })).rejects.toThrow(
-      /moneda del gasto \(HNL\)/,
-    )
+    await expect(disburse(finance, e.id, { amount: '100', currency: 'USD' })).rejects.toThrow(/indica la tasa/)
     await disburse(finance, e.id, { amount: '2500' })
     expect(await getExpense(e.id)).toMatchObject({ state: 'paid', currency: 'HNL' })
   })

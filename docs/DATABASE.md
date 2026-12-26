@@ -13,6 +13,7 @@ Migraciones en `supabase/migrations/`, aplicadas en staging (`jlqctjraeqcwgmxfrt
 
 **Diferencias con el diseño preliminar**
 - Las invitaciones guardan `business_ids uuid[]` y un solo rol para todos esos negocios. El acceso por negocio se ajusta después con `update_member_access`.
+- Migración `20261226000010_currency.sql` (Fase 6): `private.rate_on` (tasa a una fecha), `private.explicit_rate`, `private.money_ops` (núcleo de los reportes: una fila por hecho con su conversión), `get_fx_report`, `preview_rate_impact`; índice único `exchange_rates_one_override`.
 - `exchange_rates.source` es `manual` o `provider:<nombre>`. Corregir una tasa crea una fila nueva con `overrides_id` que apunta a la anterior.
 - `audit_logs.id` es `bigint identity`. Las acciones posibles son `insert`, `update`, `delete`, `void`, `reverse`, `accept` y `revoke`.
 
@@ -167,7 +168,7 @@ Ruta `<business_id>/<payments|expenses>/<uuid>.<pdf|png|jpg|webp>`, límite de 5
 | Tabla | Columnas principales | Restricciones |
 |---|---|---|
 | `expenses` | organization_id, business_id, vendor_id, category_id, cost_type (se copia de la categoría y puede cambiarse), client_id (gasto directo de un cliente), description, amount, currency, expense_date, due_date, status (`pending_review` \| `active` \| `void`), receipt_path, recurrence_id, related_payment_id (comisión de cobro, D-031), notes, idempotency_key, reviewed_*, void_* | `amount > 0`, `due_date >= expense_date`. Un gasto por recurrencia y fecha (índice único). El estado mostrado se deriva: Por revisar, Pendiente, Parcial, Pagado, Anulado |
-| `expense_disbursements` | organization_id, business_id, expense_id, amount, currency (= la del gasto en el MVP, D-030), payment_date (`<= hoy`), method_id, reference, receipt_path, status (`confirmed` \| `void`), idempotency_key, void_* | Suma confirmada ≤ `expenses.amount` (en la función con bloqueo y con trigger diferido, X13). Solo se desembolsa un gasto `active` |
+| `expense_disbursements` | organization_id, business_id, expense_id, amount, currency, amount_applied (en la moneda del gasto), exchange_rate_id, rate_used (D-057), payment_date (`<= hoy`), method_id, reference, receipt_path, status (`confirmed` \| `void`), idempotency_key, void_* | Suma confirmada ≤ `expenses.amount` (en la función con bloqueo y con trigger diferido, X13). Solo se desembolsa un gasto `active` |
 | `recurring_expenses` | organization_id, business_id, vendor_id, category_id, cost_type, client_id, description, amount, currency, frequency (`weekly`, `monthly`, `quarterly`, `yearly`), next_run_date, end_date, status (`active` \| `paused`), last_generated_id, notes | Columnas explícitas en lugar de plantilla jsonb. «Generar» crea gastos `pending_review` hasta hoy, sin duplicar y **sin desembolsos** |
 
 - Un gasto con desembolsos confirmados no se anula: primero se anulan sus pagos. Tampoco baja de lo pagado ni cambia de moneda.

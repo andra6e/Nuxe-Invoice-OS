@@ -251,3 +251,19 @@ El documento ahora muestra lo cobrado, que cambia con cada pago: un único archi
 ## D-053 · Varios períodos, contrato y condiciones por cliente · Adoptada (2026-12-26)
 - Una factura puede cubrir varios períodos: cada línea admite el suyo y, si no lo tiene, vale el de la factura. Si **todas** lo tienen, el de la factura es el tramo que los cubre. Los reportes por servicio usan el de cada línea (D-027).
 - `business_clients` guarda condiciones de pago y número de contrato por cliente **en cada negocio**. El editor los propone y no pisa lo escrito a mano. Solo se leen por función: el equipo no los ve.
+
+## D-054 · Conversión calculada, no guardada; tasas solo manuales · Adoptada (Fase 6, 2026-12-26)
+- La conversión a otra moneda se calcula al consultar, con la última tasa cuya fecha es ≤ la de la operación. Registrar la tasa de hoy no cambia ningún mes anterior.
+- Lo único que cambia una conversión pasada es una tasa registrada con fecha anterior o una corrección. Las dos exigen `fx.override`, quedan en auditoría y el formulario enseña antes a cuántas operaciones afecta (`preview_rate_impact`). El importe original y las tasas guardadas en cobros y pagos no cambian nunca (X15).
+- Alternativa descartada: congelar la conversión en cada operación. Una tasa mal escrita quedaría fijada en los reportes sin arreglo.
+- Una corrección conserva la fecha de la que sustituye, y cada tasa se corrige una sola vez.
+- **Sin proveedor automático:** elegirlo afecta al dinero y es del Owner. La entrada manual es el mecanismo configurado. Una tasa de más de 7 días respecto a la operación se muestra con su fecha como «no actualizada» (A10), pero se usa. `exchange_rates.source` ya admite `provider:<nombre>`.
+
+## D-055 · Una factura se convierte una vez, con la tasa de su emisión · Adoptada (Fase 6)
+En servicio y en emisión la factura vale lo mismo en la moneda del reporte. Si sus líneas tienen períodos distintos, el total (con descuento e impuestos) se reparte en proporción al total de cada línea por redondeo acumulado: la suma de las partes es exactamente el total, en su moneda y convertida.
+
+## D-056 · Diferencias de cambio aparte · Adoptada (Fase 6)
+Por cada asignación o pago de gasto: valor a la tasa del día del pago menos valor a la tasa del día del documento (al revés en gastos; positivo = a favor). Se informa por separado; no entra en ingresos, gastos ni resultado.
+
+## D-057 · Pagar un gasto en otra moneda · Adoptada (Fase 6, sustituye a D-030)
+`expense_disbursements` guarda lo que salió de caja (`amount`, `currency`) y lo que salda (`amount_applied`, en la moneda del gasto) con su tasa, igual que las asignaciones de cobros. La caja suma `amount`; el saldo del gasto, `amount_applied`. La tasa explícita se resuelve en `private.explicit_rate`, común a cobros y gastos. Los pagos anteriores se completaron con `amount_applied = amount`.

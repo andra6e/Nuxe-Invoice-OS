@@ -1,3 +1,4 @@
+import type { OpKind } from '@/lib/analytics'
 import type { InvoiceDocument } from '@/lib/invoice-document'
 import type { ClientStatus, ClientType, ServiceCategory, ServiceUnit } from '@/lib/catalog'
 import type { RoleKey } from '@/lib/permissions'
@@ -381,7 +382,7 @@ export type PaymentOptions = {
   currencies: CurrencyOption[]
   methods: PaymentMethod[]
   clients: { id: string; name: string; client_type: ClientType }[]
-  /** La última tasa de cada par (vacío sin fx.read). */
+  /** Tasas vigentes, de la más reciente a la más antigua (vacío sin fx.read). */
   rates: RateOption[]
   can: { allocate: boolean; manual_rate: boolean }
 }
@@ -514,7 +515,8 @@ export type ExpenseOptions = {
   vendors: { id: string; name: string }[]
   methods: PaymentMethod[]
   clients: { id: string; name: string }[]
-  can: { write: boolean; disburse: boolean; void: boolean }
+  rates: RateOption[]
+  can: { write: boolean; disburse: boolean; void: boolean; manual_rate: boolean }
 }
 
 export type ExpenseListItem = {
@@ -553,7 +555,12 @@ export type ExpensePage = {
 
 export type Disbursement = {
   id: string
+  /** Lo que salió de caja, en su moneda. */
   amount: string
+  currency: string
+  /** Lo que saldó del gasto, en la moneda del gasto. */
+  amount_applied: string
+  rate: { base: string; quote: string; rate: string; effective_date: string } | null
   payment_date: string
   method_name: string | null
   reference: string | null
@@ -616,4 +623,54 @@ export type RecurringExpense = {
   due: boolean
   finished: boolean
   can_edit: boolean
+}
+
+// ───────────────────────── Fase 6 · Monedas
+
+/** Reporte de get_fx_report: importes originales, conversión, tasas usadas y diferencias de cambio. */
+export type FxReport = {
+  currency: string
+  decimals: number
+  from: string | null
+  to: string | null
+  totals: {
+    kind: OpKind
+    currency: string
+    count: number
+    amount: string
+    converted: string
+    missing_count: number
+    missing_amount: string
+  }[]
+  consolidated: Partial<Record<OpKind, { converted: string; missing: number }>>
+  missing: { kind: OpKind; source_id: string; ref: string | null; date: string; currency: string; amount: string }[]
+  rates: {
+    currency: string
+    kind: string
+    rate: string
+    rate_date: string
+    operations: number
+    last_used: string
+    max_age_days: number
+  }[]
+  differences: {
+    /** Positiva = a favor. */
+    total: string
+    count: number
+    missing: number
+    items: {
+      kind: 'payment' | 'expense'
+      source_id: string
+      ref: string | null
+      doc_date: string
+      pay_date: string
+      doc_currency: string
+      doc_amount: string
+      pay_currency: string
+      pay_amount: string
+      booked: string | null
+      settled: string | null
+      difference: string | null
+    }[]
+  }
 }

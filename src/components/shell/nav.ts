@@ -89,6 +89,7 @@ export const PAGE_TITLES: [string, string][] = [
   ['/services', 'Servicios'],
   ['/businesses/', 'Negocio'],
   ['/businesses', 'Negocios'],
+  ['/analytics/currencies', 'Consolidación por moneda'],
   ['/settings/members', 'Equipo'],
   ['/settings/currencies', 'Monedas y tasas'],
   ['/settings/organization', 'Organización'],

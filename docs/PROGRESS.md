@@ -1,6 +1,8 @@
 # Progreso
 
-## Estado: Fases 4 y 5 entregadas, pendientes de aprobación (2026-12-26)
+> El estado por fase está en [`development/DEVELOPMENT_LOG.md`](development/DEVELOPMENT_LOG.md); este documento conserva el detalle histórico.
+
+## Fases 4 y 5 (2026-12-26)
 
 El estado oficial por fase está en [`development/DEVELOPMENT_LOG.md`](development/DEVELOPMENT_LOG.md); el detalle, en las fichas [PHASE_04](development/phases/PHASE_04.md) y [PHASE_05](development/phases/PHASE_05.md).
 

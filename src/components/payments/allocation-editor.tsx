@@ -1,41 +1,35 @@
 'use client'
 
 import { Wand2 } from 'lucide-react'
+import {
+  chosenRate,
+  defaultRate,
+  EMPTY_RATE,
+  RateField,
+  rateInput,
+  type RateChoice,
+} from '@/components/forms/rate-field'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input, NativeSelect } from '@/components/ui/field'
-import { formatDate, formatMoney, formatRate } from '@/lib/format'
+import { Input } from '@/components/ui/field'
+import { formatDate, formatMoney } from '@/lib/format'
 import { appliedAmount, compareAmounts, subtractAmounts, suggestSplit, sumAmounts } from '@/lib/payment-calc'
+import { ratesFor } from '@/lib/rates'
 import type { AllocationInput } from '@/lib/schemas'
 import type { CurrencyOption, OpenInvoice, RateOption } from '@/server/types'
 
 /** Una fila del reparto: cuánto del cobro va a una factura y, si la moneda es otra, con qué tasa. */
-export type AllocationDraft = {
-  invoiceId: string
-  selected: boolean
-  amount: string
-  /** Tasa registrada elegida, o «manual» para escribirla (requiere fx.override). */
-  rateId: string | 'manual' | null
-  rate: string
-  rateBase: string
-}
+export type AllocationDraft = RateChoice & { invoiceId: string; selected: boolean; amount: string }
 
 export const emptyDraft = (invoiceId: string): AllocationDraft => ({
   invoiceId,
   selected: false,
   amount: '',
-  rateId: null,
-  rate: '',
-  rateBase: '',
+  ...EMPTY_RATE,
 })
 
 export function decimalsOf(currencies: CurrencyOption[], code: string) {
   return currencies.find((c) => c.code === code)?.decimals ?? 2
-}
-
-/** Tasas registradas entre las dos monedas, en cualquier sentido. */
-export function ratesFor(rates: RateOption[], a: string, b: string) {
-  return rates.filter((r) => (r.base === a && r.quote === b) || (r.base === b && r.quote === a))
 }
 
 /** Lo que se envía a la base: solo las filas elegidas con importe. */
@@ -48,18 +42,9 @@ export function draftsToInput(drafts: AllocationDraft[], invoices: OpenInvoice[]
       return {
         invoice_id: d.invoiceId,
         amount: d.amount.trim(),
-        exchange_rate_id: cross && d.rateId && d.rateId !== 'manual' ? d.rateId : null,
-        rate: cross && d.rateId === 'manual' ? d.rate.trim() || null : null,
-        rate_base: cross && d.rateId === 'manual' ? d.rateBase || null : null,
+        ...rateInput(cross ? d : EMPTY_RATE),
       }
     })
-}
-
-/** Tasa efectiva de una fila (registrada o manual), para la vista previa. */
-function rateOf(d: AllocationDraft, rates: RateOption[]) {
-  if (d.rateId === 'manual') return { rate: d.rate, base: d.rateBase }
-  const r = rates.find((x) => x.id === d.rateId)
-  return r ? { rate: r.rate, base: r.base } : null
 }
 
 export function AllocationEditor({
@@ -67,6 +52,7 @@ export function AllocationEditor({
   drafts,
   onChange,
   currency,
+  date,
   available,
   currencies,
   rates,
@@ -78,6 +64,8 @@ export function AllocationEditor({
   onChange: (drafts: AllocationDraft[]) => void
   /** Moneda del cobro. */
   currency: string
+  /** Fecha del cobro: decide qué tasas se proponen. */
+  date: string
   /** Lo que queda del cobro por asignar (antes de este reparto). */
   available: string
   currencies: CurrencyOption[]
@@ -133,10 +121,10 @@ export function AllocationEditor({
         {invoices.map((inv) => {
           const d = drafts.find((x) => x.invoiceId === inv.id) ?? emptyDraft(inv.id)
           const cross = inv.currency !== currency
-          const options = cross ? ratesFor(rates, currency, inv.currency) : []
+          const options = cross ? ratesFor(rates, currency, inv.currency, date) : []
           const blocked = cross && options.length === 0 && !canManualRate
           const di = decimalsOf(currencies, inv.currency)
-          const r = cross ? rateOf(d, rates) : null
+          const r = cross ? chosenRate(d, rates) : null
           const applied =
             d.selected && d.amount
               ? appliedAmount({
@@ -169,8 +157,7 @@ export function AllocationEditor({
                       set(inv.id, {
                         selected,
                         amount: selected ? suggestion : '',
-                        rateId: selected && cross && !d.rateId ? (options[0]?.id ?? 'manual') : d.rateId,
-                        rateBase: d.rateBase || inv.currency,
+                        ...(selected && cross && !d.rateId ? defaultRate(rates, currency, inv.currency, date) : {}),
                       })
                     }}
                   />
@@ -211,63 +198,25 @@ export function AllocationEditor({
                 </p>
               )}
               {d.selected && cross && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs">
-                  <label htmlFor={`${idBase}-rate`} className="text-muted">
-                    Tasa
-                  </label>
-                  <NativeSelect
+                <div className="mt-2 pl-7">
+                  <RateField
                     id={`${idBase}-rate`}
-                    value={d.rateId ?? ''}
-                    onChange={(e) => set(inv.id, { rateId: e.target.value || null })}
-                    className="h-8 w-auto min-w-[220px] text-xs"
+                    from={currency}
+                    to={inv.currency}
+                    date={date}
+                    rates={rates}
+                    value={d}
+                    onChange={(patch) => set(inv.id, patch)}
+                    canManual={canManualRate}
                     disabled={disabled}
                   >
-                    {options.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        1 {o.base} = {formatRate(o.rate)} {o.quote} · {formatDate(o.effective_date)}
-                      </option>
-                    ))}
-                    {canManualRate && <option value="manual">Escribir otra tasa…</option>}
-                  </NativeSelect>
-                  {d.rateId === 'manual' && (
-                    <>
-                      <span className="text-muted">1</span>
-                      <NativeSelect
-                        aria-label="Moneda base de la tasa"
-                        value={d.rateBase || inv.currency}
-                        onChange={(e) => set(inv.id, { rateBase: e.target.value })}
-                        className="h-8 w-auto text-xs"
-                        disabled={disabled}
-                      >
-                        <option value={inv.currency}>{inv.currency}</option>
-                        <option value={currency}>{currency}</option>
-                      </NativeSelect>
-                      <span className="text-muted">=</span>
-                      <Input
-                        aria-label="Valor de la tasa"
-                        value={d.rate}
-                        onChange={(e) => set(inv.id, { rate: e.target.value })}
-                        inputMode="decimal"
-                        placeholder="26.45"
-                        className="num h-8 w-28 text-xs"
-                        disabled={disabled}
-                      />
-                      <span className="text-muted">
-                        {(d.rateBase || inv.currency) === currency ? inv.currency : currency}
+                    {applied && (
+                      <span className={over ? 'text-danger' : 'text-muted'}>
+                        → aplica <strong className="num">{formatMoney(applied, inv.currency)}</strong>
                       </span>
-                    </>
-                  )}
-                  {applied && (
-                    <span className={over ? 'text-danger' : 'text-muted'}>
-                      → aplica <strong className="num">{formatMoney(applied, inv.currency)}</strong>
-                    </span>
-                  )}
+                    )}
+                  </RateField>
                 </div>
-              )}
-              {d.selected && d.rateId === 'manual' && cross && (
-                <p className="mt-1 pl-7 text-xs text-subtle">
-                  La tasa queda registrada con la fecha del cobro y fuente manual.
-                </p>
               )}
               {over && (
                 <p role="alert" className="mt-1 pl-7 text-xs text-danger">

@@ -574,16 +574,19 @@ export type Database = {
       expense_disbursements: {
         Row: {
           amount: number
+          amount_applied: number
           business_id: string
           created_at: string
           created_by: string | null
           currency: string
+          exchange_rate_id: string | null
           expense_id: string
           id: string
           idempotency_key: string | null
           method_id: string | null
           organization_id: string
           payment_date: string
+          rate_used: number | null
           receipt_path: string | null
           reference: string | null
           status: string
@@ -594,16 +597,19 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          amount_applied: number
           business_id: string
           created_at?: string
           created_by?: string | null
           currency: string
+          exchange_rate_id?: string | null
           expense_id: string
           id?: string
           idempotency_key?: string | null
           method_id?: string | null
           organization_id: string
           payment_date: string
+          rate_used?: number | null
           receipt_path?: string | null
           reference?: string | null
           status?: string
@@ -613,16 +619,19 @@ export type Database = {
         }
         Update: {
           amount?: number
+          amount_applied?: number
           business_id?: string
           created_at?: string
           created_by?: string | null
           currency?: string
+          exchange_rate_id?: string | null
           expense_id?: string
           id?: string
           idempotency_key?: string | null
           method_id?: string | null
           organization_id?: string
           payment_date?: string
+          rate_used?: number | null
           receipt_path?: string | null
           reference?: string | null
           status?: string
@@ -651,6 +660,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'currencies'
             referencedColumns: ['code']
+          },
+          {
+            foreignKeyName: 'expense_disbursements_exchange_rate_id_fkey'
+            columns: ['exchange_rate_id']
+            isOneToOne: false
+            referencedRelation: 'exchange_rates'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'expense_disbursements_organization_id_business_id_fkey'
@@ -1986,6 +2002,7 @@ export type Database = {
       get_client_billing: { Args: { p_client: string }; Returns: Json }
       get_expense: { Args: { p_id: string }; Returns: Json }
       get_expense_options: { Args: { p_business: string }; Returns: Json }
+      get_fx_report: { Args: { p: Json }; Returns: Json }
       get_invoice: { Args: { p_id: string }; Returns: Json }
       get_invoice_balance: { Args: { p_id: string }; Returns: Json }
       get_invoice_options: { Args: { p_business: string }; Returns: Json }
@@ -2003,6 +2020,7 @@ export type Database = {
       list_recurring_expenses: { Args: { p: Json }; Returns: Json }
       list_services: { Args: { p: Json }; Returns: Json }
       me: { Args: Record<PropertyKey, never>; Returns: Json }
+      preview_rate_impact: { Args: { p: Json }; Returns: Json }
       public_invoice_by_token: {
         Args: { p_ip: string; p_token: string }
         Returns: Json

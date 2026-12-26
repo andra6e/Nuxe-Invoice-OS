@@ -101,6 +101,7 @@ function AllocateDialog({
             drafts={drafts}
             onChange={setDrafts}
             currency={payment.currency}
+            date={payment.payment_date}
             available={payment.unallocated}
             currencies={options.currencies}
             rates={options.rates}

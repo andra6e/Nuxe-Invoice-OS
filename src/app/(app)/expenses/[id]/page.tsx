@@ -8,7 +8,7 @@ import { COST_TYPE_LABEL, ExpenseStateBadge } from '@/components/expenses/expens
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
+import { formatDate, formatDateTime, formatMoney, formatRate } from '@/lib/format'
 import { getExpense, getExpenseOptions } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
@@ -74,11 +74,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
             )}
           </p>
         </div>
-        <ExpenseActions
-          expense={expense}
-          methods={options?.methods ?? []}
-          today={options?.today ?? expense.expense_date}
-        />
+        <ExpenseActions expense={expense} options={options} />
       </div>
 
       {expense.status === 'void' && (
@@ -126,6 +122,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                       {[d.method_name, d.reference].filter(Boolean).join(' · ') || 'Sin método'}
                       {d.status === 'void' && d.void_reason ? ` · Anulado: ${d.void_reason}` : ''}
                     </p>
+                    {d.rate && (
+                      <p className="num text-xs text-subtle">
+                        Salda {money(d.amount_applied)} · 1 {d.rate.base} = {formatRate(d.rate.rate)} {d.rate.quote} (
+                        {formatDate(d.rate.effective_date)})
+                      </p>
+                    )}
                   </div>
                   {d.has_receipt && (
                     <a
@@ -140,10 +142,10 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
                   )}
                   {d.status === 'void' && <Badge tone="muted">Anulado</Badge>}
                   <span className={`num ${d.status === 'void' ? 'text-subtle line-through' : 'text-fg'}`}>
-                    {money(d.amount)}
+                    {formatMoney(d.amount, d.currency)}
                   </span>
                   {d.status === 'confirmed' && expense.can.void_disbursement && (
-                    <VoidDisbursementButton disbursement={d} currency={expense.currency} />
+                    <VoidDisbursementButton disbursement={d} currency={d.currency} />
                   )}
                 </li>
               ))}

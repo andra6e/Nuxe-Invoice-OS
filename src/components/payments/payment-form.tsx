@@ -239,6 +239,7 @@ export function PaymentForm({
                 drafts={drafts}
                 onChange={setDrafts}
                 currency={currency}
+                date={date}
                 available={validAmount ? amount.trim() : '0'}
                 currencies={options.currencies}
                 rates={options.rates}

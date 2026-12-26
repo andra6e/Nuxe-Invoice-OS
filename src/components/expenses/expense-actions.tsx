@@ -4,25 +4,27 @@ import { Ban, Check, Paperclip, Pencil, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 import { useIdempotencyKey } from '@/components/forms/use-action-form'
+import { chosenRate, defaultRate, EMPTY_RATE, RateField, rateInput } from '@/components/forms/rate-field'
 import { ReceiptInput } from '@/components/forms/receipt-input'
 import { useRun } from '@/components/forms/use-run'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Field, FormError, Input, NativeSelect, Textarea } from '@/components/ui/field'
 import { formatMoney } from '@/lib/format'
+import { appliedAmount, compareAmounts } from '@/lib/payment-calc'
+import { ratesFor } from '@/lib/rates'
 import { confirmExpense, recordDisbursement, voidDisbursement, voidExpense } from '@/server/actions/expenses'
-import type { Disbursement, ExpenseDetail, PaymentMethod } from '@/server/types'
+import type { Disbursement, ExpenseDetail, ExpenseOptions } from '@/server/types'
 
 type Open = 'pay' | 'void' | 'confirm' | null
 
 export function ExpenseActions({
   expense,
-  methods,
-  today,
+  options,
 }: {
   expense: ExpenseDetail
-  methods: PaymentMethod[]
-  today: string
+  /** Solo si se puede pagar. */
+  options: ExpenseOptions | null
 }) {
   const [open, setOpen] = React.useState<Open>(null)
   const close = () => setOpen(null)
@@ -59,7 +61,7 @@ export function ExpenseActions({
           </Button>
         )}
       </div>
-      {open === 'pay' && <PayDialog expense={expense} methods={methods} today={today} onClose={close} />}
+      {open === 'pay' && options && <PayDialog expense={expense} options={options} onClose={close} />}
       {open === 'void' && <VoidExpenseDialog expense={expense} onClose={close} />}
       {open === 'confirm' && <ConfirmDialog expense={expense} onClose={close} />}
     </>
@@ -68,15 +70,14 @@ export function ExpenseActions({
 
 function PayDialog({
   expense,
-  methods,
-  today,
+  options,
   onClose,
 }: {
   expense: ExpenseDetail
-  methods: PaymentMethod[]
-  today: string
+  options: ExpenseOptions
   onClose: () => void
 }) {
+  const { methods, today, rates } = options
   const [key] = useIdempotencyKey()
   const { run, pending, error } = useRun()
   const [amount, setAmount] = React.useState(expense.pending)
@@ -84,11 +85,34 @@ function PayDialog({
   const [methodId, setMethodId] = React.useState(methods[0]?.id ?? '')
   const [reference, setReference] = React.useState('')
   const [receipt, setReceipt] = React.useState<string | null>(null)
+  const [currency, setCurrency] = React.useState(expense.currency)
+  const [rate, setRate] = React.useState(EMPTY_RATE)
+  const cross = currency !== expense.currency
+  // Solo se ofrecen las monedas que esta persona puede convertir: con tasa registrada o escribiéndola.
+  const currencies = options.currencies.filter(
+    (c) =>
+      c.code === expense.currency ||
+      options.can.manual_rate ||
+      ratesFor(rates, c.code, expense.currency, date).length > 0,
+  )
+  const chosen = chosenRate(rate, rates)
+  const applied = cross
+    ? appliedAmount({
+        amount,
+        paymentCurrency: currency,
+        paymentDecimals: options.currencies.find((c) => c.code === currency)?.decimals ?? 2,
+        invoiceCurrency: expense.currency,
+        invoiceDecimals: expense.decimals,
+        rate: chosen?.rate,
+        rateBase: chosen?.base,
+      })
+    : null
+  const over = applied !== null && compareAmounts(applied, expense.pending, expense.decimals) === 1
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title="Registrar pago"
-        description={`Quedan ${formatMoney(expense.pending, expense.currency)} por pagar. El pago va en ${expense.currency} y cuenta en la caja en su fecha.`}
+        description={`Quedan ${formatMoney(expense.pending, expense.currency)} por pagar. El pago cuenta en la caja en su fecha y en la moneda en que salió.`}
       >
         <form
           onSubmit={(e) => {
@@ -97,6 +121,8 @@ function PayDialog({
               () =>
                 recordDisbursement(expense.id, key, {
                   amount: amount.trim(),
+                  currency,
+                  ...rateInput(cross ? rate : EMPTY_RATE),
                   payment_date: date,
                   method_id: methodId || null,
                   reference,
@@ -109,7 +135,25 @@ function PayDialog({
         >
           <FormError message={error} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={`Importe (${expense.currency})`} htmlFor="disb-amount">
+            <Field label="Moneda del pago" htmlFor="disb-currency">
+              <NativeSelect
+                id="disb-currency"
+                value={currency}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setCurrency(next)
+                  setAmount(next === expense.currency ? expense.pending : '')
+                  setRate(next === expense.currency ? EMPTY_RATE : defaultRate(rates, next, expense.currency, date))
+                }}
+              >
+                {currencies.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} · {c.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label={`Importe (${currency})`} htmlFor="disb-amount">
               <Input
                 id="disb-amount"
                 value={amount}
@@ -143,6 +187,28 @@ function PayDialog({
               <Input id="disb-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} />
             </Field>
           </div>
+          {cross && (
+            <div className="rounded-xl border border-border bg-surface-2/40 px-3 py-2.5">
+              <RateField
+                id="disb-rate"
+                from={currency}
+                to={expense.currency}
+                date={date}
+                rates={rates}
+                value={rate}
+                onChange={(patch) => setRate((r) => ({ ...r, ...patch }))}
+                canManual={options.can.manual_rate}
+                disabled={pending}
+              >
+                {applied && (
+                  <span className={over ? 'text-danger' : 'text-muted'} role={over ? 'alert' : undefined}>
+                    → salda <strong className="num">{formatMoney(applied, expense.currency)}</strong>
+                    {over && ', más de lo pendiente'}
+                  </span>
+                )}
+              </RateField>
+            </div>
+          )}
           <Field label="Comprobante" htmlFor="disb-receipt">
             <ReceiptInput
               id="disb-receipt"
@@ -157,7 +223,12 @@ function PayDialog({
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" variant="primary" loading={pending} disabled={!amount.trim()}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={pending}
+              disabled={!amount.trim() || over || (cross && !applied)}
+            >
               Registrar pago
             </Button>
           </DialogFooter>

@@ -3,7 +3,8 @@ export type CurrencyCode = 'USD' | 'HNL' | 'EUR' | 'MXN' | (string & {})
 const moneyFormatters = new Map<string, Intl.NumberFormat>()
 
 /**
- * Formato de importes. Nunca se omite la moneda: USD → «$1,234.50», HNL → «L 1,234.50».
+ * Formato de importes. Nunca se omite la moneda: USD → «$1,234.50», HNL → «L 1,234.50», MXN → «MX$1,234.50»
+ * (el peso no se confunde con el dólar).
  * Recibe el importe como string o number tal como llega de Postgres (numeric).
  */
 export function formatMoney(
@@ -20,7 +21,7 @@ export function formatMoney(
     fmt = new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
-      currencyDisplay: 'narrowSymbol',
+      currencyDisplay: currency === 'MXN' ? 'symbol' : 'narrowSymbol',
       notation: opts?.compact ? 'compact' : 'standard',
       minimumFractionDigits: opts?.compact ? 0 : 2,
       maximumFractionDigits: opts?.compact ? 1 : 2,

@@ -172,10 +172,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
                     {
                       param: 'proveedor',
                       label: 'Proveedor',
-                      options: [
-                        ['', 'Todos los proveedores'] as const,
-                        ...vendors.map((v) => [v.id, v.name] as const),
-                      ],
+                      options: [['', 'Todos los proveedores'] as const, ...vendors.map((v) => [v.id, v.name] as const)],
                     },
                   ]
                 : []),

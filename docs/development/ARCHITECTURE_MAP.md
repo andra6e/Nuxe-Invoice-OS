@@ -34,6 +34,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Pagos | `payments`, `payments/new`, `payments/[id]`, `payments/reconcile`; panel en `invoices/[id]` | `payments/*` (`payment-form`, `allocation-editor`, `payment-actions`, `payment-status`), `businesses/finance-settings` | `actions/payments.ts`, `queries.ts`, `lib/payment-calc.ts` | `payments`, `payment_allocations`, `payment_methods`, `exchange_rates` (tasa manual) | 4 |
 | Gastos | `expenses`, `expenses/new`, `expenses/[id]`, `expenses/[id]/edit`, `expenses/vendors`, `expenses/recurring` | `expenses/*` (`expense-form`, `expense-actions`, `expense-status`, `vendors-manager`, `recurring-manager`, `generate-button`), `businesses/finance-settings` | `actions/expenses.ts`, `queries.ts` | `expenses`, `expense_disbursements`, `expense_categories`, `vendors`, `recurring_expenses` | 5 |
 | Comprobantes | `receipts` (POST), `receipts/[kind]/[id]` (GET) | `forms/receipt-input` | `lib/receipts.ts` | bucket `receipts` (políticas con `private.receipt_allowed`) | 4–5 |
+| Monedas y reportes | `analytics/currencies`, `settings/currencies` | `analytics/report-filters`, `forms/rate-field`, `settings/rates-manager` | `queries.ts`, `actions/currencies.ts`, `lib/{analytics,period,rates}.ts` | `exchange_rates` y, por `private.money_ops`, facturas, cobros y gastos | 6 |
 | Compartido | — | `ui/*` (incluye `ui/metric`), `forms/*` (incluye `use-run`, `url-filters`) | `server/errors.ts`, `server/types.ts`, `lib/*` | — | 1–5 |
 
 ## 3. Puente aplicación → base de datos
@@ -98,6 +99,10 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `saveExpenseCategory` | `src/server/actions/expenses.ts` | `public.save_expense_category` | `business.settings` | `expense_categories` |
 | `saveRecurringExpense` | `src/server/actions/expenses.ts` | `public.save_recurring_expense` | `expenses.write` | `recurring_expenses` |
 | `generateRecurringExpenses` | `src/server/actions/expenses.ts` | `public.generate_recurring_expenses` | `expenses.write` en cada negocio | `expenses`, `recurring_expenses` |
+| `getClientBilling` | `src/server/queries.ts` | `public.get_client_billing` | `invoices.write_draft` o lectura completa del cliente | — |
+| `saveClientBilling` | `src/server/actions/clients.ts` | `public.save_client_billing` | `clients.write` | `business_clients` |
+| `getFxReport` | `src/server/queries.ts` | `public.get_fx_report` | `analytics.read` | — |
+| `previewRateImpact` | `src/server/actions/currencies.ts` | `public.preview_rate_impact` | `fx.override` | — |
 
 `public.get_invoice_balance` existe (Fase 4) pero la app no la llama: el saldo llega dentro de `get_invoice` y `list_invoices`.
 
@@ -132,6 +137,8 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 - **Saldo:** `private.invoice_applied` suma las asignaciones activas (Fase 4). Saldo = total − aplicado; una prueba de propiedad lo comprueba tras secuencias aleatorias.
 - **Cobros (migración 7):** `record_payment` / `allocate_payment` bloquean el cobro y las facturas en orden fijo, convierten con la tasa elegida (o crean la manual) y rechazan todo si algo excede. `void_payment` revierte y anula. Vista previa: `src/lib/payment-calc.ts` (enteros, sin coma flotante).
 - **Gastos (migración 8):** devengado por `expense_date`, caja por `payment_date` del desembolso; `private.expense_state` deriva el estado mostrado; `generate_recurring_expenses` crea `pending_review` sin desembolsos.
+- **Reportes (migración 10):** `private.money_ops` devuelve una fila por hecho (servicio, emisión, cobro, gasto, pago de gasto) con importe original, conversión y tasa usada. Toda cifra de reporte sale de ahí.
+- **Paginación del documento:** `src/lib/paginate-document.ts`, la misma función en la vista previa y en Chromium.
 - Monedas y tasas (`set_exchange_rate`), precio sugerido de servicios y formato de importes en `src/lib/format.ts`.
 
 ## 6. Puntos centrales

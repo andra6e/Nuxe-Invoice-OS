@@ -114,12 +114,13 @@ Cada factura guarda por separado tres datos de fecha, y cada uno alimenta su pro
 
 1. Cada factura, pago, gasto y desembolso conserva su moneda y su importe originales.
 2. Cada negocio tiene una moneda base y la organización tiene una moneda de consolidación.
-3. Una tasa significa `1 base = rate quote` y tiene una fecha efectiva. Para convertir una operación se usa la última tasa con `effective_date ≤ fecha de la operación`. Si solo existe el par inverso, se usa `1 / rate` y se marca como derivada. Si hace falta un cruce, se calcula a través del USD y se marca como cruzada.
+3. Una tasa significa `1 base = rate quote` y tiene una fecha efectiva. Para convertir una operación se usa la última tasa con `effective_date ≤ fecha de la operación`. Vale la más reciente de los dos sentidos del par (a igual fecha, la directa); la inversa es `1 / rate` y se marca como derivada. Si no hay ninguna, se cruza a través del USD y se marca como cruzada, con la fecha de su tasa más antigua. Fecha de cada operación: emisión, fecha del gasto o fecha del pago (D-055).
 4. **Si no hay tasa para una operación, no se convierte ni se inventa.** La operación queda fuera del total convertido y el reporte muestra cuántas quedaron fuera y de qué importe.
 5. Las tasas son de solo inserción. Sobrescribir crea una tasa nueva `manual`, con el usuario y un enlace a la que reemplaza. Lo que ya usó una tasa (asignaciones) la conserva.
-6. Si el proveedor falla, se muestra la última tasa con su fecha: «Tasa del 2027-03-02 (no actualizada)».
+6. Una tasa de más de 7 días respecto a la operación se muestra con su fecha: «Tasa del 02 mar 2027 (no actualizada)». Hoy se registran a mano (D-054).
 7. Nunca se suman monedas distintas sin convertir. Toda cifra convertida lleva la etiqueta «Convertido a <moneda> con tasas de la fecha de cada operación».
 8. Redondeo a los decimales de la moneda de destino al final de cada conversión individual. Después se suma.
+9. Diferencia de cambio realizada: valor a la tasa del pago − valor a la tasa del documento (en gastos, al revés). Se informa aparte (D-056).
 
 ## 8. Lo que el sistema no hace
 

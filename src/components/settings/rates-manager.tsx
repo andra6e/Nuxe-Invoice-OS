@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Coins, History, Plus, RotateCcw } from 'lucide-react'
+import Link from 'next/link'
 import * as React from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useActionForm } from '@/components/forms/use-action-form'
@@ -12,8 +13,9 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Field, fieldAria, FormError, Input, NativeSelect } from '@/components/ui/field'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { formatDate, formatRate } from '@/lib/format'
+import { isStaleRate, rateAge } from '@/lib/rates'
 import { exchangeRateSchema, type ExchangeRateInput } from '@/lib/schemas'
-import { setExchangeRate } from '@/server/actions/currencies'
+import { previewRateImpact, setExchangeRate } from '@/server/actions/currencies'
 import type { Currency, ExchangeRate } from '@/server/types'
 
 type DialogState = { mode: 'new' } | { mode: 'override'; rate: ExchangeRate }
@@ -24,6 +26,7 @@ export function RatesManager({
   reportingCurrency,
   currencies,
   rates,
+  canReport,
   canOverride,
 }: {
   orgId: string
@@ -31,6 +34,7 @@ export function RatesManager({
   reportingCurrency: string
   currencies: Currency[]
   rates: ExchangeRate[]
+  canReport: boolean
   canOverride: boolean
 }) {
   const [dialog, setDialog] = React.useState<DialogState | null>(null)
@@ -71,13 +75,20 @@ export function RatesManager({
         <Panel>
           <PanelHeader
             title="Tasas vigentes"
-            description="La más reciente de cada par. Las facturas guardan la tasa del día en que se registran."
+            description="La más reciente de cada par. Cada operación usa la que estaba vigente en su fecha."
             actions={
-              canOverride && (
-                <Button variant="primary" size="sm" onClick={() => setDialog({ mode: 'new' })}>
-                  <Plus /> Registrar tasa
-                </Button>
-              )
+              <>
+                {canReport && (
+                  <Button size="sm" asChild>
+                    <Link href="/analytics/currencies">Consolidación</Link>
+                  </Button>
+                )}
+                {canOverride && (
+                  <Button variant="primary" size="sm" onClick={() => setDialog({ mode: 'new' })}>
+                    <Plus /> Registrar tasa
+                  </Button>
+                )}
+              </>
             }
           />
           {current.length === 0 ? (
@@ -96,6 +107,11 @@ export function RatesManager({
                   <p className="num mt-1 text-xl font-semibold tracking-[-0.01em] text-fg">
                     1 {r.base} = {symbol(r.quote)} {formatRate(r.rate)}
                   </p>
+                  {isStaleRate(r.effective_date, today) && (
+                    <p className="mt-0.5 text-xs text-expense">
+                      Tasa del {formatDate(r.effective_date)} (no actualizada, {rateAge(r.effective_date, today)} días)
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-subtle">
                     Desde {formatDate(r.effective_date)} ·{' '}
                     {r.source === 'manual' ? 'manual' : r.source.replace('provider:', '')}
@@ -226,6 +242,27 @@ function RateDialog({
   const e = form.formState.errors
   const base = useWatch({ control: form.control, name: 'base' })
   const quote = useWatch({ control: form.control, name: 'quote' })
+  const date = useWatch({ control: form.control, name: 'effective_date' })
+  const overrideId = override?.id ?? null
+
+  const impactKey = [base, quote, date].join('|')
+  const [preview, setPreview] = React.useState<{
+    key: string
+    data: Awaited<ReturnType<typeof previewRateImpact>>
+  } | null>(null)
+  const impact = preview?.key === impactKey ? preview.data : null
+  React.useEffect(() => {
+    let live = true
+    if (!base || !quote || base === quote || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+    const t = setTimeout(async () => {
+      const r = await previewRateImpact(orgId, { base, quote, effective_date: date, overrides_id: overrideId })
+      if (live) setPreview({ key: [base, quote, date].join('|'), data: r })
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [orgId, base, quote, date, overrideId])
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -309,6 +346,26 @@ function RateDialog({
           >
             <Input {...fieldAria('fx-note', e.note?.message, true)} {...form.register('note')} />
           </Field>
+          {impact && impact.changes + impact.gains > 0 && (
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-surface-2/40 px-3.5 py-2.5 text-xs text-muted"
+            >
+              En los reportes en {impact.currency}:{' '}
+              {impact.changes > 0 && (
+                <span className="text-expense">
+                  cambia la conversión de {impact.changes} {impact.changes === 1 ? 'operación' : 'operaciones'}
+                </span>
+              )}
+              {impact.changes > 0 && impact.gains > 0 && ' y '}
+              {impact.gains > 0 && (
+                <span className="text-success">
+                  {impact.gains} {impact.gains === 1 ? 'operación gana' : 'operaciones ganan'} conversión
+                </span>
+              )}
+              . Los importes originales y las tasas ya guardadas en cobros y pagos no cambian.
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar

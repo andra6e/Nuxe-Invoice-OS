@@ -444,6 +444,17 @@ export type ExpenseInput = z.input<typeof expenseSchema>
 
 export const disbursementSchema = z.object({
   amount: amountText,
+  /** Sin moneda = la del gasto. En otra, hace falta una tasa registrada o escrita; lo decide la base. */
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullish(),
+  exchange_rate_id: optionalId,
+  rate: optionalDecimal,
+  rate_base: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullish(),
   payment_date: day,
   method_id: optionalId,
   reference: optionalText(120),

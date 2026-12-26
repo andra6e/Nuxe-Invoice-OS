@@ -293,7 +293,8 @@ export function ExpenseForm({ options, expense }: { options: ExpenseOptions; exp
             <span>
               <span className="font-medium">Ya está pagado</span>
               <span className="block text-xs text-muted">
-                Registra el pago ahora; cuenta en la caja en su fecha de pago.
+                Registra el pago ahora; cuenta en la caja en su fecha de pago. Si pagaste en otra moneda, guárdalo y
+                registra el pago desde el detalle.
               </span>
             </span>
           </label>

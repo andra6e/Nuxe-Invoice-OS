@@ -19,6 +19,7 @@ export default async function CurrenciesPage() {
       reportingCurrency={org.reporting_currency}
       currencies={currencies}
       rates={rates}
+      canReport={businesses.some((b) => can(b.permissions, 'analytics.read'))}
       canOverride={isOwner || businesses.some((b) => can(b.permissions, 'fx.override'))}
     />
   )

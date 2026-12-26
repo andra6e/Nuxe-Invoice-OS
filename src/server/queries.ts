@@ -12,6 +12,7 @@ import type {
   ExpenseDetail,
   ExpenseOptions,
   ExpensePage,
+  FxReport,
   InvoiceDetail,
   InvoiceOptions,
   InvoicePage,
@@ -367,4 +368,29 @@ export async function getExpenseCategories(businessId: string): Promise<ExpenseC
     .order('name')
   if (error) throw new Error(`No se pudieron cargar las categorías: ${error.message}`)
   return data as ExpenseCategoryRow[]
+}
+
+// ───────────────────────── monedas (Fase 6)
+
+export type ReportQuery = {
+  organizationId: string
+  businessId?: string | null
+  from: string | null
+  to: string | null
+  currency: string
+}
+
+export async function getFxReport(q: ReportQuery): Promise<FxReport> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_fx_report', {
+    p: {
+      organization_id: q.organizationId,
+      business_id: q.businessId ?? null,
+      from: q.from,
+      to: q.to,
+      currency: q.currency,
+    },
+  })
+  if (error) throw new Error(`No se pudo cargar el reporte de monedas: ${error.message}`)
+  return data as unknown as FxReport
 }
