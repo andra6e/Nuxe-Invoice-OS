@@ -400,6 +400,14 @@ export const movementListParamsSchema = searchParamsSchema.extend({
   tipo: z.enum(['todos', 'entradas', 'salidas', 'anulados']).catch('todos'),
 })
 
+/** Búsqueda de la tabla de movimientos recientes del Resumen. */
+export const recentMovementsSchema = z.object({
+  q: z.string().trim().max(100),
+  tipo: z.enum(['todos', 'entradas', 'salidas', 'anulados']),
+  moneda: z.string().regex(/^[A-Z]{3}$/),
+  negocio: z.uuid().nullable(),
+})
+
 export const taxRateSchema = z.object({
   name: text(60).min(1, 'Ponle un nombre'),
   rate: z

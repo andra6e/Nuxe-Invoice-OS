@@ -55,7 +55,7 @@ export function UserMenu({
           {initials(label)}
         </span>
         {wide && (
-          <span aria-hidden className="hidden min-w-0 lg:block">
+          <span aria-hidden className="hidden min-w-0 xl:block">
             <span className="block truncate text-[13px] font-medium text-fg">{label}</span>
             <span className="block truncate text-xs text-subtle">{roleLabel(role)}</span>
           </span>

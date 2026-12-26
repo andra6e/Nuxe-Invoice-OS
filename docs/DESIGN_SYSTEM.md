@@ -6,30 +6,30 @@ Estado: **implementado en la Fase 1** a partir de la imagen de referencia (docum
 
 1. **Herramienta financiera, no escaparate.** Densidad compacta, jerarquía clara y cifras protagonistas.
 2. **El color significa algo.** Turquesa = ingresos y acción principal. Ámbar = gastos y alertas. Rojo = vencido y error. Verde = pagado. Violeta y azul = categorías. Nada de color decorativo.
-3. **Sin estética de IA.** Nada de glow, cristal esmerilado, degradados en superficies, emojis, tarjetas gigantes ni radios exagerados. Bordes finos en lugar de sombras.
+3. **Sin estética de IA.** Nada de cristal esmerilado en superficies, emojis, tarjetas gigantes ni radios exagerados. Bordes finos en lugar de sombras, salvo los paneles con profundidad del Resumen y de Análisis financiero (§2.5, D-096).
 4. **Las cifras se leen sin esfuerzo.** Números tabulares, moneda siempre visible y conversiones etiquetadas.
 5. **Nunca se muestra un dato inventado.** Los estados vacíos están diseñados, y un 0 real se distingue de «sin datos».
 
 ## 2. Tokens
 
 ### 2.1 Color: tema oscuro (por defecto), medido de la referencia
-Grafito neutro, sin tinte azul.
+Grafito neutro, sin tinte azul. `--surface` es el color de **todas** las tarjetas (D-100): no se repite en componentes ni se tiñe.
 
 | Token | Valor | Uso | Contraste sobre `--surface` |
 |---|---|---|---|
 | `--bg` / `--bg-rail` | `#121213` | Fondo y sidebar | — |
-| `--surface` | `#1B1B1D` | Paneles | — |
-| `--surface-2` / `-3` | `#222225` / `#29292D` | Inputs, hover, popovers | — |
-| `--border` / `-strong` | `#29292C` / `#3A3A3F` | Bordes de 1 px | — |
-| `--text` | `#F2F2F3` | Texto principal | 15.4 |
-| `--text-muted` | `#A4A4AA` | Secundario | 6.9 |
-| `--text-subtle` | `#8A8A91` | Ayudas y ejes | 5.0 |
-| `--accent` | `#2BD2C1` | Ingresos, foco, acento | 9.1 |
-| `--expense` | `#E9A23B` | Gastos y alertas | 7.9 |
-| `--violet` | `#8178F2` | Resultado y categorías | 4.8 |
-| `--blue` | `#3EA8DC` | Flujo y categorías | 6.4 |
-| `--success` | `#45D08A` | Pagado | 8.7 |
-| `--danger` | `#F06A6A` | Vencido y error | 5.7 |
+| `--surface` | `#1E1E1E` | Tarjetas y paneles | — |
+| `--surface-2` / `-3` | `#252525` / `#2C2C2D` | Inputs, hover, popovers | — |
+| `--border` / `-strong` | `#2D2D2E` / `#3D3D3F` | Bordes de 1 px | — |
+| `--text` | `#F2F2F3` | Texto principal | 14.9 |
+| `--text-muted` | `#A4A4AA` | Secundario | 6.7 |
+| `--text-subtle` | `#8F8F96` | Ayudas y ejes | 5.2 |
+| `--accent` | `#2BD2C1` | Ingresos, foco, acento | 8.8 |
+| `--expense` | `#E9A23B` | Gastos y alertas | 7.7 |
+| `--violet` | `#9088F5` | Resultado y categorías | 5.6 |
+| `--blue` | `#3EA8DC` | Flujo y categorías | 6.2 |
+| `--success` | `#45D08A` | Pagado | 8.5 |
+| `--danger` | `#F06A6A` | Vencido y error | 5.5 |
 | Botón principal | `#1A76AD → #176AA0`, texto blanco | Acción principal | 4.9 (D-035) |
 
 ### 2.2 Color: tema claro
@@ -51,7 +51,7 @@ El tema «Sistema» sigue `prefers-color-scheme` solo con CSS, sin parpadeo. La 
 **Validación:** todos los textos llegan a 4.5:1 o más en su fondo, medido con la fórmula WCAG 2.x.
 
 ### 2.3 Paleta de categorías (donut de gastos)
-Orden fijo: `--expense`, `--violet`, `--blue`, `#D4709B` (rosa apagado), `#8FA35A` (oliva), `#6C7A89` («Otros»). Como máximo 6 segmentos y el resto se agrupa en «Otros». El color de una categoría se mantiene estable entre períodos.
+`--exp-1` … `--exp-6`, en orden fijo: turquesa, ámbar, violeta, cian, naranja y azul, con pasos propios para cada tema. Validados entre vecinos (visión normal y daltonismo) sobre las dos superficies. Hasta seis categorías; con más, cinco y «Otras» en neutro, que al señalarla dice cuáles son.
 
 **Clientes (`--cat-1` … `--cat-7`):** un color por cliente en orden fijo, validado entre vecinos (visión normal y daltonismo) sobre las dos superficies. Más de siete clientes: seis y «Otros» en neutro. El nombre siempre va escrito junto a su parte; el color nunca es la única pista.
 
@@ -75,6 +75,7 @@ Orden fijo: `--expense`, `--violet`, `--blue`, `#D4709B` (rosa apagado), `#8FA35
 - Separación entre paneles: 16 px en escritorio y 12 px en móvil. Relleno interno: 16–20 px.
 - Radios (según la referencia): 10 px en controles e inputs, 6 px en badges, 16 px en paneles y tarjetas, 18 px en hojas móviles.
 - Elevación: en oscuro, borde de 1 px más `--surface-*`. Sombra solo en popovers y modales: `0 8px 24px rgba(0,0,0,.35)`.
+- **Profundidad (`.depth`, `Panel deep`):** el color de tarjeta sin degradado, borde de luz (`--edge-hi`/`--edge-lo`), sombra neutra `--depth-shadow` y trama de puntos en la esquina (`.depth-dots`). `.icon-box` es la placa de los iconos y `.tip` el aviso de los gráficos. **Nada de color sale de la tarjeta:** el fondo es uniforme (D-099). Al imprimir quedan planos.
 
 ### 2.6 Iconos
 Lucide, trazo de 1.5 px, 16 px en tablas y botones y 20 px en el sidebar (D-020).
@@ -94,7 +95,7 @@ El estado nunca se comunica solo con color: el badge siempre lleva texto.
 
 ## 3. Motion
 
-Dos capas separadas (D-089). La **funcional** explica un cambio, dura menos de un segundo y no se repite: valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*`, `--stagger`). La **ambiental** es solo la luz del Resumen: `components/motion/ambient.tsx` y el bloque «Capa ambiental» de `globals.css` (`--amb-*`).
+El movimiento explica un cambio, dura menos de un segundo y no se repite: valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*`, `--stagger`). No hay luz ni partículas de fondo (D-099).
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -112,10 +113,11 @@ Dos capas separadas (D-089). La **funcional** explica un cambio, dura menos de u
 - Los gráficos se trazan al llegar a ellos (`data-seen`) y pasan de un valor a otro al filtrar, solo entre los mismos meses. Con otro tramo se dibujan de nuevo: un punto nunca parece el importe de un mes que no es el suyo.
 - `Amount` anima del valor anterior al nuevo; con `intro` cuenta una vez desde cero. Termina siempre en el texto exacto de la base. Sin código, la cifra aparece a los 1.1 s.
 - Mientras llega un filtro, los paneles se atenúan; no se vacían.
-- **Entrada del Resumen:** controles, cuatro tarjetas, evolución, cifras compactas, clientes y movimientos. Se repite solo al volver a abrir la pantalla.
-- **Capa ambiental:** tres halos (29–43 s), 15 partículas de 2–3 px con opacidad máxima de 0.42, un destello por tarjeta cada 26 s a horas distintas y un halo que respira tras la dona y el último punto. Todo va detrás del contenido y sin recibir clics. En pantallas táctiles no hay partículas ni destellos y los halos quedan quietos. No existe al imprimir. Nunca representa una operación.
+- **Dona:** el segmento señalado crece y brilla, los demás se atenúan y el centro cambia con un fundido corto.
+- **Entrada del Resumen:** controles, cuatro tarjetas, flujo financiero, desglose de gastos y movimientos. Se repite solo al volver a abrir la pantalla.
+- El último punto de la línea late despacio dentro de su gráfico. Es lo único que se repite.
 - Una acción solo se muestra como hecha cuando el servidor la confirma.
-- `prefers-reduced-motion`: sin desplazamientos, trazados, contadores ni capa ambiental (comprobado: 0 animaciones en marcha).
+- `prefers-reduced-motion`: sin desplazamientos, trazados ni contadores (comprobado: 0 animaciones en marcha).
 
 ## 4. Puntos de corte
 
@@ -123,18 +125,23 @@ Dos capas separadas (D-089). La **funcional** explica un cambio, dura menos de u
 |---|---|
 | < 768 px (se prueba a 360 px) | Navegación inferior (Inicio, Facturas, botón «+», Pagos, Más); KPI apilados en carrusel de 2; formularios de una columna; tablas como lista de tarjetas; modales como hojas inferiores |
 | 768–1023 px | Sidebar de iconos; KPI 2 × 2; Flujo y Desglose apilados; tabla con columnas prioritarias y desplazamiento horizontal controlado |
-| ≥ 1024 px | Dashboard completo (§5) |
-| ≥ 1440 px | Ancho máximo del contenido: 1440 px, centrado |
+| ≥ 1024 px | Dashboard completo (§5), con el menú en iconos |
+| ≥ 1280 px | El menú se abre con sus nombres (208 px) |
+| ≥ 2430 px | Ancho máximo del contenido: 2200 px, centrado (D-098) |
+
+El Resumen y Análisis financiero se reparten con consultas de contenedor (`@container`): cuentan con el espacio que deja el menú.
 
 ## 5. Dashboard (`/overview`)
 
 **Vigente desde el rediseño del 2026-12-26.** El boceto y los apartados 5.1 a 5.6 son la propuesta inicial y quedan como referencia.
 
-1. Una sola fila de controles: base, período y moneda.
-2. Cuatro tarjetas: Generado, Facturado, Cobrado y Por cobrar (D-079).
-3. Evolución mensual y, a su lado, «Generado por cliente»: dona con el segmento elegido resaltado y lista ordenada.
-4. Cifras compactas: gastos, beneficio estimado, margen, flujo neto y gastos por pagar.
-5. Movimientos recientes.
+1. Una sola fila de controles: base, período y moneda. A la izquierda, lo que te deben y lo vencido.
+2. Cuatro tarjetas (D-096): Generado, Gastos, Beneficio neto y Flujo neto. Solo nombre, importe, medidor y variación (D-100). En Generado y Gastos el medidor compara con el período anterior; en las otras dos dice qué parte queda.
+3. **Flujo financiero** (65 %): ingresos y gastos por mes en curvas que pasan por cada dato sin inventar picos (`smoothPath`), con rangos 3M, 6M, 1A y Todo, y tabla.
+4. **Desglose de gastos** (35 %): dona sin leyenda (D-097) y tabla.
+5. **Movimientos recientes:** los diez últimos. Buscar y filtrar recorre todo el historial; ordenar solo reacomoda lo que se ve.
+
+**Análisis financiero** (`/analytics/financial`): Resultado, Facturación y caja, Pendiente y «Generado por cliente».
 
 ### Reportes: gráfico de entrada, tabla a un clic (D-090)
 `ChartPanel` muestra el gráfico y el botón «Tabla» con los mismos datos. La elección se recuerda por panel en el navegador (`useView`).
@@ -150,7 +157,7 @@ Dos capas separadas (D-089). La **funcional** explica un cambio, dura menos de u
 | Por moneda original | `BarList` apilada, un color fijo por moneda |
 | Detalle | `Columns` por mes (cada columna lleva a su mes) o por antigüedad; la lista de operaciones sigue debajo |
 
-La dona de gastos está en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
+La dona de gastos está en el Resumen y en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
 
 **Piezas compartidas:** `StatStrip` (sumas sobre una lista), `UrlFilters` y `PeriodPicker` (filtros en la URL), `Collapse`, `Amount`, `MovementTable`, `InvoiceTable`, `InvoiceLines`.
 

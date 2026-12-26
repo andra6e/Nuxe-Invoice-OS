@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 
 const TABS = [
   ['/analytics', 'Rendimiento'],
+  ['/analytics/financial', 'Análisis financiero'],
   ['/analytics/receivables', 'Cuentas por cobrar y pagar'],
   ['/analytics/detail', 'Detalle'],
   ['/analytics/currencies', 'Monedas'],

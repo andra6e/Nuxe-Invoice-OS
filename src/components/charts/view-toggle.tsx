@@ -10,23 +10,28 @@ export function ViewToggle({
   view,
   onChange,
   subject,
+  compact,
   className,
 }: {
   view: View
   onChange: (view: View) => void
   /** De qué panel es, para lectores de pantalla. */
   subject?: string
+  /** Solo el icono, con su nombre para lectores de pantalla. */
+  compact?: boolean
   className?: string
 }) {
   const table = view === 'table'
   return (
     <Button
-      size="sm"
+      size={compact ? 'icon-sm' : 'sm'}
       variant="ghost"
+      title={compact ? (table ? 'Ver gráfico' : 'Ver tabla') : undefined}
       className={cn('no-print', className)}
       onClick={() => onChange(table ? 'chart' : 'table')}
     >
-      {table ? <ChartPie aria-hidden /> : <Table2 aria-hidden />} {table ? 'Gráfico' : 'Tabla'}
+      {table ? <ChartPie aria-hidden /> : <Table2 aria-hidden />}{' '}
+      <span className={cn(compact && 'sr-only')}>{table ? 'Gráfico' : 'Tabla'}</span>
       {subject && <span className="sr-only">: {subject}</span>}
     </Button>
   )

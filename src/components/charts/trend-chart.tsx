@@ -1,48 +1,18 @@
 'use client'
 
-import { animate, useReducedMotion } from 'motion/react'
 import * as React from 'react'
 import { ViewToggle } from '@/components/charts/view-toggle'
-import { monthLabel, niceRange } from '@/lib/chart'
+import { monthLabel, niceRange, smoothPath } from '@/lib/chart'
 import { formatMoney } from '@/lib/format'
-import { DUR, EASE } from '@/lib/motion'
+import { useTween } from '@/lib/use-tween'
 import { useView } from '@/lib/use-view'
 import { cn } from '@/lib/utils'
 import type { SeriesPoint, TrendPoint } from '@/server/types'
 
-const PAD = { top: 14, right: 14, bottom: 26, left: 52 }
+const hues = { income: 'var(--line-in)', expense: 'var(--line-out)', net: 'var(--violet)' }
+const PAD = { top: 14, right: 14, bottom: 28, left: 54 }
 type Key = 'income' | 'expense' | 'net'
 type Point = SeriesPoint & Partial<TrendPoint>
-
-/**
- * Pasa de unos valores a otros al cambiar un filtro. Solo entre los mismos meses (`id`): con otro tramo se muestran los
- * nuevos directamente, para que un punto nunca parezca el importe de un mes que no es el suyo.
- */
-function useTween(values: number[], id: string) {
-  const reduced = useReducedMotion()
-  const signature = values.join()
-  const [shown, setShown] = React.useState({ id, values })
-  const from = React.useRef({ id, values })
-  React.useEffect(() => {
-    const to = signature.split(',').map(Number)
-    const start = from.current
-    const show = (values: number[]) => {
-      from.current = { id, values }
-      setShown(from.current)
-    }
-    if (reduced || start.id !== id || start.values.length !== to.length) {
-      show(to)
-      return
-    }
-    const run = animate(0, 1, {
-      duration: DUR.slow,
-      ease: EASE.out,
-      onUpdate: (t) => show(to.map((v, i) => start.values[i]! + (v - start.values[i]!) * t)),
-    })
-    return () => run.stop()
-  }, [signature, id, reduced])
-  return shown.id === id && shown.values.length === values.length ? shown.values : values
-}
 
 /**
  * Evolución mensual con un solo eje. Los importes llegan ya calculados como texto; aquí solo se convierten a número
@@ -55,6 +25,7 @@ export function TrendChart({
   height = 268,
   fill,
   view: viewId,
+  toggle = true,
 }: {
   points: Point[]
   currency: string
@@ -64,6 +35,8 @@ export function TrendChart({
   fill?: boolean
   /** Con qué nombre se recuerda si se ve como gráfico o como tabla. */
   view: string
+  /** Con su propio botón de tabla; sin él, lo pone quien lo usa. */
+  toggle?: boolean
 }) {
   const box = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(720)
@@ -87,9 +60,9 @@ export function TrendChart({
   }, [table, fill, height])
 
   const all = [
-    { key: 'income' as const, label: labels.income, color: 'var(--chart-in)' },
-    { key: 'expense' as const, label: labels.expense, color: 'var(--chart-out)' },
-    { key: 'net' as const, label: labels.result, color: 'var(--violet)' },
+    { key: 'income' as const, label: labels.income, color: hues.income },
+    { key: 'expense' as const, label: labels.expense, color: hues.expense },
+    { key: 'net' as const, label: labels.result, color: hues.net },
   ]
   const series = all.filter((s) => visible[s.key])
   const before = (p: Point, key: Key) =>
@@ -115,22 +88,17 @@ export function TrendChart({
   const plotH = H - PAD.top - PAD.bottom
   const x = (i: number) => PAD.left + (points.length === 1 ? inner / 2 : (inner * i) / (points.length - 1))
   const y = (v: number) => PAD.top + plotH * (1 - (v - min) / (max - min || 1))
+  /** Curva por los meses con dato; un mes sin dato corta la línea. */
   const line = (at: (i: number) => number | null) => {
-    let pen = false
-    return points
-      .map((_, i) => {
-        const v = at(i)
-        if (v === null) {
-          pen = false
-          return ''
-        }
-        const step = `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`
-        pen = true
-        return step
-      })
-      .join('')
+    const runs: [number, number][][] = [[]]
+    points.forEach((_, i) => {
+      const v = at(i)
+      if (v === null) runs.push([])
+      else runs.at(-1)!.push([x(i), y(v)])
+    })
+    return runs.map(smoothPath).join('')
   }
-  const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(inner / 46))))
+  const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(inner / 52))))
   const last = points.length - 1
   const point = active === null ? null : points[active]
   const money = (v: string) => formatMoney(v, currency)
@@ -152,7 +120,7 @@ export function TrendChart({
           >
             <span
               aria-hidden
-              className="h-0.5 w-3.5 rounded-full"
+              className="size-2.5 rounded-[3px]"
               style={{ background: visible[s.key] ? s.color : 'var(--border-strong)' }}
             />
             {s.label}
@@ -164,7 +132,7 @@ export function TrendChart({
             Año anterior
           </Chip>
         )}
-        <ViewToggle view={view} onChange={setView} className="ml-auto" />
+        {toggle && <ViewToggle view={view} onChange={setView} className="ml-auto" />}
       </div>
 
       {table ? (
@@ -200,6 +168,11 @@ export function TrendChart({
         </div>
       ) : (
         <div ref={box} className={cn('relative', fill && 'flex-1')} style={{ minHeight: height }}>
+          <span
+            aria-hidden
+            className="plot-dots"
+            style={{ left: PAD.left, right: PAD.right, top: PAD.top, bottom: PAD.bottom }}
+          />
           <svg
             width="100%"
             height={H}
@@ -221,9 +194,17 @@ export function TrendChart({
             }}
           >
             <defs>
-              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-in)" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="var(--chart-in)" stopOpacity="0.01" />
+              {(['income', 'expense'] as const).map((key) => (
+                <linearGradient key={key} id={`${gradient}-${key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={hues[key]} stopOpacity={key === 'income' ? 0.24 : 0.2} />
+                  <stop offset="70%" stopColor={hues[key]} stopOpacity="0.05" />
+                  <stop offset="100%" stopColor={hues[key]} stopOpacity="0" />
+                </linearGradient>
+              ))}
+              <linearGradient id={`${gradient}-cursor`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--text)" stopOpacity="0" />
+                <stop offset="30%" stopColor="var(--text)" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="var(--text)" stopOpacity="0.05" />
               </linearGradient>
             </defs>
             {ticks.map((t) => (
@@ -233,9 +214,10 @@ export function TrendChart({
                   x2={width - PAD.right}
                   y1={y(t)}
                   y2={y(t)}
-                  stroke={t === 0 && min < 0 ? 'var(--border-strong)' : 'var(--border)'}
+                  stroke={t === 0 ? 'var(--border-strong)' : 'var(--border)'}
+                  strokeOpacity={t === 0 ? 1 : 0.75}
                 />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" className="num fill-subtle text-[11px]">
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" className="num fill-subtle text-xs">
                   {formatMoney(t, currency, { compact: true })}
                 </text>
               </g>
@@ -245,33 +227,37 @@ export function TrendChart({
                 <text
                   key={p.month}
                   x={x(i)}
-                  y={H - 6}
+                  y={H - 7}
                   textAnchor={i === last && points.length > 1 ? 'end' : 'middle'}
-                  className={cn('text-[11px]', active === i ? 'fill-fg' : 'fill-subtle')}
+                  className={cn('text-xs', active === i ? 'fill-fg' : 'fill-subtle')}
                 >
                   {monthLabel(p.month, false)}
                   {(p.month.endsWith('-01') || points.length === 1) && ` ${p.month.slice(2, 4)}`}
                 </text>
               ) : null,
             )}
-            <line
-              x1="0"
-              x2="0"
-              y1={PAD.top}
-              y2={H - PAD.bottom}
-              stroke="var(--border-strong)"
+            <rect
+              x="-0.5"
+              width="1"
+              y={PAD.top}
+              height={plotH}
+              fill={`url(#${gradient}-cursor)`}
               className="transition-[transform,opacity] duration-150 ease-out"
               style={{ transform: `translateX(${x(active ?? last)}px)`, opacity: active === null ? 0 : 1 }}
             />
             {/* Al cambiar el tramo de meses, el gráfico se vuelve a dibujar: primero las líneas, después el área. */}
             <g key={span}>
-              {points.length > 1 && visible.income && (
-                <path
-                  d={`${line((i) => value('income', i))}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
-                  fill={`url(#${gradient})`}
-                  className="animate-[fade_900ms_ease-out_520ms_backwards]"
-                />
-              )}
+              {points.length > 1 &&
+                (['income', 'expense'] as const)
+                  .filter((key) => visible[key])
+                  .map((key) => (
+                    <path
+                      key={key}
+                      d={`${line((i) => value(key, i))}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
+                      fill={`url(#${gradient}-${key})`}
+                      className="animate-[fade_900ms_ease-out_520ms_backwards]"
+                    />
+                  ))}
               <g className="animate-[reveal_1.1s_var(--ease-chart)_120ms_backwards]">
                 {comparing &&
                   series.map((s) => (
@@ -299,6 +285,7 @@ export function TrendChart({
                     strokeLinejoin="round"
                     strokeLinecap="round"
                     className="animate-[fade_var(--dur-slow)_linear]"
+                    style={{ filter: `drop-shadow(0 3px 7px color-mix(in oklab, ${s.color} 45%, transparent))` }}
                   />
                 ))}
               </g>
@@ -319,9 +306,9 @@ export function TrendChart({
                       />
                     ))}
                   <circle
-                    r="4.5"
+                    r={active === null ? 4.5 : 5.5}
                     fill={s.color}
-                    stroke="var(--surface)"
+                    stroke={active === null ? 'var(--surface)' : 'var(--text)'}
                     strokeWidth="2"
                     className="animate-[fade_300ms_linear_900ms_backwards] transition-transform duration-150 ease-out"
                     style={{ transform: `translate(${x(active ?? last)}px, ${y(value(s.key, active ?? last))}px)` }}
@@ -333,33 +320,41 @@ export function TrendChart({
           {visible.income && active === null && (
             <span aria-hidden className="animate-[fade_600ms_linear_1s_backwards]">
               <span
-                className="breath size-9 bg-[var(--chart-in)]"
+                className="breath size-9 bg-[var(--line-in)]"
                 style={{ left: x(last) - 18, top: y(value('income', last)) - 18 }}
               />
             </span>
           )}
           {point && active !== null && (
             <div
-              className="glass pointer-events-none absolute top-2 left-0 z-10 w-[224px] animate-[dlg-fade_120ms_ease-out] rounded-xl px-3 py-2.5 text-xs transition-transform duration-150 ease-out"
+              className="tip pointer-events-none absolute top-1 left-0 z-10 w-[248px] animate-[dlg-fade_120ms_ease-out] rounded-[14px] px-3.5 py-3 text-xs transition-transform duration-150 ease-out"
               style={{
-                transform: `translateX(${Math.round(x(active) > width / 2 ? x(active) - 236 : x(active) + 12)}px)`,
+                transform: `translateX(${Math.round(Math.max(0, Math.min(width - 248, x(active) > width / 2 ? x(active) - 264 : x(active) + 16)))}px)`,
               }}
             >
-              <p className="mb-1.5 font-medium text-fg">{monthLabel(point.month)}</p>
-              {all.map((s) => (
-                <div key={s.key} className="py-0.5">
+              <p className="flex items-baseline justify-between gap-3 text-muted">
+                <span className="capitalize">{monthLabel(point.month)}</span>
+                <span className="truncate">{labels.result}</span>
+              </p>
+              <p className="num mt-0.5 mb-2 text-[21px] leading-7 font-medium tracking-[-0.02em] text-fg">
+                {money(point.net)}
+              </p>
+              {all.slice(0, 2).map((s) => (
+                <div key={s.key} className="py-[3px]">
                   <p className="flex items-center gap-2">
-                    <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: s.color }} />
-                    <span className="flex-1 text-muted">{s.label}</span>
-                    <span className="num font-medium text-fg">{money(point[s.key])}</span>
+                    <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: s.color }} />
+                    <span className="flex-1 truncate text-fg">{s.label}</span>
+                    <span className="num rounded-full border border-[var(--edge-hi)] bg-surface-3 px-2 py-px font-medium text-fg">
+                      {money(point[s.key])}
+                    </span>
                   </p>
                   {comparing && before(point, s.key) && (
-                    <p className="num text-right text-muted">Año anterior: {money(before(point, s.key)!)}</p>
+                    <p className="num mt-0.5 text-right text-muted">Año anterior: {money(before(point, s.key)!)}</p>
                   )}
                 </div>
               ))}
               {Number(point.drafts ?? 0) > 0 && (
-                <p className="num mt-1 border-t border-[var(--glass-edge)] pt-1.5 text-muted">
+                <p className="num mt-1 border-t border-[var(--edge-hi)] pt-1.5 text-muted">
                   {money(point.drafts!)} sin enviar
                 </p>
               )}

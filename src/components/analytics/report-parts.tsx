@@ -22,6 +22,7 @@ export function ReportHeader({
   clientName,
   csv,
   pathname,
+  extra,
 }: {
   params: ReportParams
   /** Con selector de base. */
@@ -31,14 +32,19 @@ export function ReportHeader({
   /** Consulta del CSV; sin ella no se ofrece. */
   csv?: string
   pathname: string
+  /** Un dato más junto al negocio y las fechas. */
+  extra?: React.ReactNode
 }) {
   const exportable = (p.business ? [p.business] : p.readable).every((b) => can(b.permissions, 'analytics.export'))
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted">
-            {p.business ? p.business.name : 'Todos los negocios'} · {rangeText(p.period)}
+          <p className="flex flex-wrap gap-x-4 text-[13px] text-muted">
+            <span>
+              {p.business ? p.business.name : 'Todos los negocios'} · {rangeText(p.period)}
+            </span>
+            {extra}
           </p>
           {/* En papel no hay filtros a la vista: ahí la base y la conversión van escritas. */}
           <p className="hidden text-xs text-muted print:block">
@@ -147,13 +153,31 @@ export function Delta({
   previous,
   currency,
   inverse,
+  brief,
 }: {
-  current: string
+  current: string | null
   previous: string | undefined
   currency: string
   inverse?: boolean
+  /** Solo el porcentaje: sin base para calcularlo queda un guion, nunca un 0 % inventado. */
+  brief?: boolean
 }) {
-  const pct = change(current, previous)
+  const pct = current === null ? null : change(current, previous)
+  const versus = brief ? (
+    <span className="truncate">
+      vs. <span className="@max-[210px]:hidden">período </span>anterior
+    </span>
+  ) : (
+    'vs. anterior'
+  )
+  if (pct === null && brief)
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <span aria-hidden>—</span>
+        <span className="sr-only">Sin variación</span>
+        {versus}
+      </span>
+    )
   if (pct === null)
     return (
       <span>
@@ -165,7 +189,7 @@ export function Delta({
   const good = pct === 0 ? null : pct > 0 !== !!inverse
   const Icon = pct < 0 ? ArrowDown : ArrowUp
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex min-w-0 items-center gap-1">
       <span
         className={cn(
           'num inline-flex items-center gap-0.5 font-medium whitespace-nowrap',
@@ -175,7 +199,7 @@ export function Delta({
         {pct !== 0 && <Icon className="size-3" aria-label={pct > 0 ? 'Sube' : 'Baja'} />}
         {Math.abs(pct).toLocaleString('en-US')} %
       </span>
-      vs. anterior
+      {versus}
     </span>
   )
 }

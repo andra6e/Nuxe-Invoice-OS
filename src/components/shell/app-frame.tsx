@@ -76,7 +76,7 @@ export function AppFrame({
               <div className="no-print border-b border-border px-4 py-2 sm:hidden">
                 <ScopeSwitcher businesses={businesses} scopeId={scopeId} />
               </div>
-              <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-28 md:px-6 md:pb-10">
+              <main className="mx-auto w-full max-w-[2200px] flex-1 px-4 pt-4 pb-28 md:px-6 md:pb-10">
                 <ViewTransition key={pathname} enter="vt-page" exit="vt-page" default="none">
                   <div>{children}</div>
                 </ViewTransition>

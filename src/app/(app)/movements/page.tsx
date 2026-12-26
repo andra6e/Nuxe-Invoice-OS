@@ -13,6 +13,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { Panel } from '@/components/ui/panel'
 import { StatStrip } from '@/components/ui/stat-strip'
 import { resolvePeriod } from '@/lib/period'
+import { MOVEMENT_KINDS } from '@/lib/movements'
 import { can } from '@/lib/permissions'
 import { movementListParamsSchema } from '@/lib/schemas'
 import { getYears, listMovements } from '@/server/queries'
@@ -21,7 +22,6 @@ import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Movimientos' }
 
-const KINDS = { todos: 'all', entradas: 'in', salidas: 'out', anulados: 'void' } as const
 const OPTIONS = [
   ['todos', 'Todos'],
   ['entradas', 'Entradas'],
@@ -45,7 +45,7 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
     listMovements({
       organization_id: org.id,
       business_id: scoped?.id ?? null,
-      kind: KINDS[f.tipo],
+      kind: MOVEMENT_KINDS[f.tipo],
       q: f.q || null,
       from: period.from,
       to: period.to,

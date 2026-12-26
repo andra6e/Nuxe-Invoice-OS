@@ -410,7 +410,7 @@ Para el Owner un borrador no es trabajo sin hacer: es una factura que todavía n
 ## D-088 · La app se llama Nuxe Financial OS y las facturas no dicen «borrador» · Adoptada (2026-12-26, pedido del Owner)
 Una factura que falta enviar se llama «Sin enviar», y su PDF sale sin marca de agua ni la palabra «borrador». El estado guardado sigue siendo `draft` y la base conserva sus mensajes: `dbErrorMessage` los dice con las palabras de la pantalla. La dirección web y los nombres técnicos no cambian.
 
-## D-089 · Movimiento ambiental y contadores en el Resumen · Adoptada (2026-12-26, pedido del Owner)
+## D-089 · Movimiento ambiental y contadores en el Resumen · Adoptada (2026-12-26, pedido del Owner); la capa ambiental, sustituida por D-099
 Sustituye dos reglas anteriores: «nada en bucle» y «una cifra nunca cuenta desde cero».
 - La capa ambiental se separa de la funcional y se limita al Resumen. Solo CSS, sin canvas ni dependencias nuevas.
 - El contador parte de cero una vez al abrir. Si la página tardó y la cifra ya se vio, no vuelve a cero.
@@ -447,3 +447,25 @@ Se llama a su API con `fetch`, sin dependencia nueva. La clave vive en Vercel y 
 
 ## D-095 · Facturas abre en el año en curso · Adoptada (2026-12-26, pedido del Owner)
 El año sale de la fecha de hoy en la zona de la organización, así que cambia solo el 1 de enero. Otro período se elige como siempre, y una búsqueda sigue recorriendo todo el historial.
+
+## D-096 · Resumen rediseñado según la imagen de referencia · Adoptada (2026-12-26, pedido del Owner)
+Sustituye la distribución de D-079. Cuatro tarjetas (Generado, Gastos, Beneficio neto y Flujo neto), flujo financiero junto al desglose de gastos y movimientos recientes.
+- **Ningún cálculo nuevo:** las cifras salen de las mismas funciones de la base; `lib/figures.ts` solo elige cuál se enseña.
+- **Nada se quitó:** Facturado, Cobrado, margen, gastos pagados, gastos por pagar y «Generado por cliente» están en Reportes › Análisis financiero. Lo que se debe sigue arriba del Resumen, en una línea.
+- **Rangos 3M, 6M, 1A y Todo:** la serie es mensual. Un «5D» o «1M» mostraría un solo punto o inventaría días.
+- **Profundidad:** los paneles del Resumen llevan sombra neutra, borde sutil y trama de puntos (D-099). Sustituye la regla «bordes en lugar de sombras» solo ahí y en Análisis financiero.
+- Los gráficos siguen siendo SVG propio, sin Recharts.
+
+## D-097 · Dona de gastos sin leyenda · Adoptada (2026-12-26, pedido del Owner)
+Cada segmento se explica al señalarlo, tocarlo o llegar con el teclado: aviso con nombre, importe y participación, el segmento se resalta y el centro pasa a decir la categoría. El aviso nunca sale del panel ni tapa el importe del centro. Como el color no puede ser la única pista, el botón de tabla enseña las mismas cifras escritas. En Reportes la dona conserva su lista ordenada.
+
+## D-098 · La app usa todo el ancho · Adoptada (2026-12-26, pedido del Owner)
+A 100 % de zoom sobraba espacio porque el contenido se cortaba en 1440 px y se centraba, con el menú abierto desde 1024 px. Ahora llega a 2200 px, el menú se abre desde 1280 px y es más estrecho, y el Resumen se reparte según el ancho de su contenedor, no el de la ventana. Sin `transform: scale` ni `zoom`.
+
+## D-099 · Fondo uniforme, sin luz ambiental · Adoptada (2026-12-26, pedido del Owner)
+Se eliminan los halos, las partículas y los destellos de D-089, el borde teñido de las tarjetas, el halo tras la dona y las sombras de color. El fondo es un solo gris carbón. La profundidad viene de sombras neutras y bordes sutiles. El color queda en cifras, medidores, iconos y gráficos. El contador de entrada se mantiene.
+
+## D-100 · Tarjetas `#1E1E1E` y KPI con cuatro datos · Adoptada (2026-12-26, pedido del Owner)
+- **Un solo color de tarjeta:** `--surface` = `#1E1E1E` en el tema oscuro, medido de la referencia. Lo usan todas las tarjetas, sin degradado ni tinte encima. El fondo sigue en `#121213`. El tema claro no cambia.
+- **Cada KPI lleva nombre, importe, medidor y variación, y nada más.** Lo que se retiró sigue en su sitio: sin enviar, en Facturas; número de gastos, en Gastos; margen, cobrado y con qué fecha se cuenta cada cifra, en Reportes › Análisis financiero.
+- Si no hay base para un porcentaje (sin datos antes, o un período anterior en negativo), queda un guion: nunca un 0 % inventado.

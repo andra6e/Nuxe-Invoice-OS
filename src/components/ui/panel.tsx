@@ -1,8 +1,14 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export function Panel({ className, ...props }: React.ComponentProps<'section'>) {
-  return <section className={cn('rounded-[16px] border border-border bg-surface', className)} {...props} />
+/** `deep`: superficie elevada, con luz en el borde y sombra. La usan el Resumen y el análisis financiero. */
+export function Panel({ className, deep, ...props }: React.ComponentProps<'section'> & { deep?: boolean }) {
+  return (
+    <section
+      className={cn(deep ? 'depth depth-dots' : 'rounded-[16px] border border-border bg-surface', className)}
+      {...props}
+    />
+  )
 }
 
 export function PanelHeader({
@@ -37,7 +43,7 @@ export function IconBox({ className, children }: { className?: string; children:
     <span
       aria-hidden
       className={cn(
-        'grid size-9 shrink-0 place-items-center rounded-[10px] border border-border bg-surface-2 text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.6]',
+        'icon-box grid size-9 shrink-0 place-items-center rounded-[10px] border border-border bg-surface-2 text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.6]',
         className,
       )}
     >

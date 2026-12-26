@@ -101,7 +101,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             <Meter
               value={f.margin.value === null ? null : Number(f.margin.value) / 100}
               color="var(--violet)"
-              className="my-[7px]"
+              className="my-[9px]"
             />
           </dd>
         </div>
@@ -173,6 +173,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           a.clients.some((c) => Number(c.income) > 0) && f.income.value !== null ? (
             <ShareChart
               wide
+              title={t.income}
               total={f.income.value}
               currency={currency}
               items={a.clients.map((c) => ({
@@ -241,6 +242,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               <ShareChart
                 palette="expense"
                 others="Otras"
+                title={t.expense}
                 total={f.expense.value}
                 currency={currency}
                 items={a.categories.map((c) => ({

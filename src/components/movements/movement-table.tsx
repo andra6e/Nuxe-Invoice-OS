@@ -2,15 +2,9 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { formatDate, formatMoney, formatRate } from '@/lib/format'
+import { movementHref, movementTitle } from '@/lib/movements'
 import { cn } from '@/lib/utils'
 import type { Movement } from '@/server/types'
-
-export const movementHref = (m: Pick<Movement, 'kind' | 'source_id'>) =>
-  m.kind === 'in' ? `/payments/${m.source_id}` : `/expenses/${m.source_id}`
-
-/** Quién pagó o a quién se le pagó; si no se sabe, qué fue. */
-export const movementTitle = (m: Movement) =>
-  m.kind === 'in' ? (m.client ?? 'Cobro') : (m.vendor ?? m.description ?? m.category ?? 'Gasto')
 
 /** Como se dice de viva voz: 26.10 lempiras por dólar, no 0.0383 dólares por lempira. */
 const rateText = (rate: string) => formatRate(Number(rate) < 1 ? (1 / Number(rate)).toFixed(4) : rate)
@@ -108,7 +102,7 @@ export function MovementTable({
                   <td className={cn(cell, 'max-w-[170px] truncate text-muted max-lg:hidden')}>{name(m.business_id)}</td>
                 )}
                 <td className={cn(cell, 'max-md:hidden')}>
-                  <Status m={m} />
+                  <MovementStatus m={m} />
                 </td>
                 <td className={cn(cell, 'num text-right whitespace-nowrap')}>
                   <span
@@ -137,7 +131,7 @@ export function MovementTable({
   )
 }
 
-function Status({ m }: { m: Movement }) {
+export function MovementStatus({ m }: { m: Movement }) {
   if (m.status === 'void') return <Badge tone="danger">Anulado</Badge>
   return <Badge tone={m.kind === 'in' ? 'success' : 'neutral'}>{m.kind === 'in' ? 'Cobrado' : 'Pagado'}</Badge>
 }

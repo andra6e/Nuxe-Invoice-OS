@@ -1,12 +1,10 @@
 'use client'
 
-import { ArrowRight, ArrowUpRight, ChartPie } from 'lucide-react'
+import { ArrowRight, ChartPie } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
-import { Donut, toSlices } from '@/components/charts/donut'
+import { Donut, toSlices, useSlice } from '@/components/charts/donut'
 import { hue } from '@/components/charts/palette'
-import { Motes } from '@/components/motion/ambient'
-import { Amount } from '@/components/ui/amount'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { Segmented } from '@/components/ui/segmented'
@@ -50,16 +48,15 @@ export function ClientBreakdown({
   const data = who === 'end' && end ? end : payer
   const { currency } = data
   const clients = data.clients.filter((c) => Number(c.amount) > 0)
-  const { slices, cut } = toSlices(clients.map((c) => ({ key: c.id, label: c.name, amount: c.amount, share: c.share })))
+  const { slices, cut } = toSlices(
+    clients.map((c) => ({ key: c.id, label: c.name, amount: c.amount, share: c.share, href: `/clients/${c.id}` })),
+  )
   const rest = clients.length - cut
-  const [active, setActive] = React.useState<string | null>(null)
-  // Sin nadie señalado se ilumina el cliente mayor.
-  const lit = slices.find((s) => s.key === active) ?? slices[0]
+  const state = useSlice()
   const diff = change(data.total, data.previous ?? undefined)
 
   return (
-    <Panel className="rise relative isolate flex flex-col" style={{ ['--i' as string]: 7 }}>
-      <Motes set="donut" className="bottom-auto h-[330px]" />
+    <Panel deep className="rise @container flex flex-col" style={{ ['--i' as string]: 4 }}>
       <PanelHeader
         icon={<ChartPie />}
         title={title}
@@ -78,53 +75,53 @@ export function ClientBreakdown({
           )
         }
       />
-      {!lit ? (
+      {slices.length === 0 ? (
         <EmptyState title="Nada en este período" className="flex-1 border-t border-border" />
       ) : (
         <>
-          <Donut slices={slices} lit={lit} currency={currency} onLight={setActive}>
-            <span className="rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-[11px] text-muted">
-              Total
-            </span>
-            <p className="num mt-1.5 text-[25px] leading-8 font-semibold tracking-[-0.02em] text-fg">
-              <Amount value={data.total} currency={currency} intro />
-            </p>
-            <p className="mx-auto max-w-[130px] text-[11px] leading-4 text-muted">
-              {diff === null ? (
-                'Sin datos comparables'
-              ) : (
-                <>
-                  <span className={cn('num font-medium', diff < 0 ? 'text-expense' : 'text-success')}>
-                    {pctText(diff)}
-                  </span>{' '}
-                  {diff < 0 ? 'menos' : 'más'} que {before}
-                </>
-              )}
-            </p>
-            <Link
-              href={detail}
-              className="pointer-events-auto mt-1 inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-accent hover:underline"
-            >
-              Ver detalles <ArrowUpRight className="size-3" aria-hidden />
-            </Link>
-          </Donut>
-          <ul className="rows-in border-t border-border px-2.5 py-2">
-            {clients.slice(0, cut).map((c, i) => (
-              <Row
-                key={c.id}
-                client={c}
-                fill={hue(i)}
+          <div className="grid grid-cols-1 border-t border-border @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+            <div className="flex p-3">
+              <Donut
+                slices={slices}
+                state={state}
                 currency={currency}
-                noun={noun}
-                on={lit.key === c.id}
-                onLight={setActive}
+                label={title}
+                center={{
+                  title: 'Total',
+                  amount: data.total,
+                  caption:
+                    diff === null ? (
+                      'Sin datos comparables'
+                    ) : (
+                      <>
+                        <span className={cn('font-medium', diff < 0 ? 'text-expense' : 'text-success')}>
+                          {pctText(diff)}
+                        </span>{' '}
+                        {diff < 0 ? 'menos' : 'más'} que {before}
+                      </>
+                    ),
+                  href: detail,
+                }}
               />
-            ))}
-          </ul>
+            </div>
+            <ul className="rows-in self-center px-2.5 py-2">
+              {clients.slice(0, cut).map((c, i) => (
+                <Row
+                  key={c.id}
+                  client={c}
+                  fill={hue(i)}
+                  currency={currency}
+                  noun={noun}
+                  on={state.active === c.id}
+                  onLight={state.over}
+                />
+              ))}
+            </ul>
+          </div>
           <Link
             href={href}
-            onPointerEnter={() => rest > 0 && setActive('otros')}
-            onPointerLeave={() => setActive(null)}
+            onPointerEnter={() => rest > 0 && state.over('otros')}
+            onPointerLeave={() => state.over(null)}
             className="group mt-auto flex h-11 items-center gap-2 border-t border-border px-5 text-[13px] font-medium text-muted transition-colors hover:text-fg"
           >
             Ver todos los clientes

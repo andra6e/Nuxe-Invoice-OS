@@ -107,7 +107,7 @@ Variables (`.env.example`, sin valores):
 - Invalidación por etiquetas después de cada operación financiera. Nunca se mezclan en caché datos de dos usuarios: las lecturas dependen de la sesión y no usan caché compartida.
 - Gráficos alimentados por funciones de agregado (`get_dashboard_metrics`, `get_cashflow_series`), nunca por listas de transacciones.
 - Paginación por cursor (`issue_date, id`) en el servidor. Índices de `DATABASE.md` §6.
-- Carga diferida de Recharts, del exportador PDF y de los editores grandes.
+- Gráficos en SVG propio, sin librería (D-096). Carga diferida del exportador PDF y de los editores grandes.
 - Metas medidas con `useReportWebVitals` y Vercel Speed Insights: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1. Son objetivos, no garantías.
 
 ## 7. Documentos

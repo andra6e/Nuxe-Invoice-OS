@@ -6,14 +6,15 @@
   color-scheme: dark;
   --bg: #121213;
   --bg-rail: #121213;
-  --surface: #1b1b1d;
-  --surface-2: #222225;
-  --surface-3: #29292d;
-  --border: #29292c;
-  --border-strong: #3a3a3f;
+  /* Fondo de todas las tarjetas, medido de la referencia. Un solo valor: ningún componente lo repite ni lo tiñe. */
+  --surface: #1e1e1e;
+  --surface-2: #252525;
+  --surface-3: #2c2c2d;
+  --border: #2d2d2e;
+  --border-strong: #3d3d3f;
   --text: #f2f2f3;
   --text-muted: #a4a4aa;
-  --text-subtle: #8a8a91;
+  --text-subtle: #8f8f96;
 
   --accent: #2bd2c1;
   --accent-fg: #062522;
@@ -43,6 +44,26 @@
   --cat-5: #e24d8b;
   --cat-6: #0aac23;
   --cat-7: #9887ef;
+  /* Las mismas series como línea fina: un paso más luminoso. */
+  --line-in: var(--accent);
+  --line-out: var(--expense);
+  /* Categorías de gasto (anillo del Resumen), en orden fijo. */
+  --exp-1: #12b5a5;
+  --exp-2: #c98a12;
+  --exp-3: #7668e8;
+  --exp-4: #1aa5d6;
+  --exp-5: #d9652f;
+  --exp-6: #4a7ff0;
+  /* Superficies elevadas: borde que recoge la luz de arriba y sombra amplia, sin color. */
+  --edge-hi: rgb(255 255 255 / 0.13);
+  --edge-lo: rgb(255 255 255 / 0.045);
+  --depth-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.5),
+    0 10px 20px -10px rgb(0 0 0 / 0.55), 0 30px 56px -24px rgb(0 0 0 / 0.85);
+  --plate-hi: #2b2b2f;
+  --plate-lo: #19191b;
+  --plate-shadow: rgb(0 0 0 / 0.6);
+  --groove: rgb(0 0 0 / 0.28);
   /* Cristal de los menús desplegados: translúcido, con desenfoque, brillo arriba y borde de luz. */
   --glass: rgb(44 44 52 / 0.42);
   --glass-solid: #2a2a2f;
@@ -64,21 +85,6 @@
   --ease-chart: cubic-bezier(0.22, 0.8, 0.24, 1);
   /* Separación entre elementos que entran en secuencia. */
   --stagger: 45ms;
-  /* Capa ambiental: ciclos largos que nunca coinciden. */
-  --amb-a: 34s;
-  --amb-b: 43s;
-  --amb-c: 29s;
-  --amb-sheen: 26s;
-  --amb-breath: 9s;
-  --amb-strength: 1;
-}
-[data-theme='light'] {
-  --amb-strength: 0.75;
-}
-@media (prefers-color-scheme: light) {
-  [data-theme='system'] {
-    --amb-strength: 0.75;
-  }
 }
 
 /* ─────────────── Tema claro */
@@ -121,6 +127,21 @@
   --cat-5: #ee7fac;
   --cat-6: #008a17;
   --cat-7: #6a4ce2;
+  --exp-1: #009484;
+  --exp-2: #c97f00;
+  --exp-3: #6a5ce0;
+  --exp-4: #0f8fc2;
+  --exp-5: #d9652f;
+  --exp-6: #3568dd;
+  --edge-hi: rgb(20 20 34 / 0.09);
+  --edge-lo: rgb(20 20 34 / 0.13);
+  --depth-shadow:
+    inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
+    0 28px 48px -28px rgb(20 20 34 / 0.2);
+  --plate-hi: #ffffff;
+  --plate-lo: #f2f2f5;
+  --plate-shadow: rgb(20 20 34 / 0.14);
+  --groove: rgb(20 20 34 / 0.045);
   --glass: rgb(255 255 255 / 0.55);
   --glass-solid: #ffffff;
   --glass-light: 1.08;
@@ -170,6 +191,21 @@
     --cat-5: #ee7fac;
     --cat-6: #008a17;
     --cat-7: #6a4ce2;
+    --exp-1: #009484;
+    --exp-2: #c97f00;
+    --exp-3: #6a5ce0;
+    --exp-4: #0f8fc2;
+    --exp-5: #d9652f;
+    --exp-6: #3568dd;
+    --edge-hi: rgb(20 20 34 / 0.09);
+    --edge-lo: rgb(20 20 34 / 0.13);
+    --depth-shadow:
+      inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
+      0 28px 48px -28px rgb(20 20 34 / 0.2);
+    --plate-hi: #ffffff;
+    --plate-lo: #f2f2f5;
+    --plate-shadow: rgb(20 20 34 / 0.14);
+    --groove: rgb(20 20 34 / 0.045);
     --glass: rgb(255 255 255 / 0.55);
     --glass-solid: #ffffff;
     --glass-light: 1.08;
@@ -261,22 +297,11 @@
     font-feature-settings: 'tnum' 1;
   }
 
-  /* Panel con tinte de color y trama de puntos en la esquina, como las tarjetas KPI de la referencia. */
+  /* Panel con trama de puntos en la esquina, como las tarjetas KPI de la referencia. El fondo no se tiñe. */
   .panel-tint {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-  }
-  .panel-tint::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(
-      120% 90% at 100% 0%,
-      color-mix(in oklab, var(--tint, var(--accent)) 16%, transparent),
-      transparent 62%
-    );
   }
   .panel-tint::after {
     content: '';
@@ -291,22 +316,80 @@
     mask-image: radial-gradient(90% 90% at 100% 0%, #000 10%, transparent 70%);
   }
 
-  /* Trama de puntos sutil para los fondos de gráficos. */
+  /* Trama de puntos sutil para los fondos. */
   .dot-grid {
     background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
     background-size: 12px 12px;
   }
 
+  /* Superficie elevada: el color de tarjeta tal cual, borde neutro de 1 px que recoge la luz y sombra sin color. */
+  .depth {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background:
+      linear-gradient(var(--surface), var(--surface)) padding-box,
+      linear-gradient(180deg, var(--edge-hi), var(--edge-lo) 60%) border-box,
+      linear-gradient(var(--surface), var(--surface)) border-box;
+    box-shadow: var(--depth-shadow);
+  }
+  /* Los puntos de la esquina toman el color de la tarjeta. */
+  .depth.panel-tint::after {
+    width: 48%;
+    height: 78%;
+    background-image: radial-gradient(color-mix(in oklab, var(--tint) 70%, var(--dot)) 0.9px, transparent 1.25px);
+    background-size: 8px 8px;
+    opacity: 0.5;
+  }
+  .depth-dots::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 3%;
+    width: min(38%, 320px);
+    height: 74px;
+    pointer-events: none;
+    background-image: radial-gradient(var(--dot) 0.9px, transparent 1.25px);
+    background-size: 9px 9px;
+    mask-image: radial-gradient(60% 100% at 60% 0%, #000 15%, transparent 78%);
+  }
+  .depth.lift:is(:hover, :focus-within) {
+    border-color: transparent;
+    box-shadow:
+      var(--depth-shadow),
+      0 18px 40px -22px var(--plate-shadow);
+  }
+  /* Etiqueta de los gráficos: gris carbón, elevada y opaca para leerse sobre cualquier color. */
+  .tip {
+    border: 1px solid var(--edge-hi);
+    background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+    box-shadow:
+      inset 0 1px 0 var(--edge-lo),
+      0 2px 6px rgb(0 0 0 / 0.22),
+      var(--shadow-pop);
+  }
+  /* Trama de puntos del fondo de un gráfico, más tenue hacia arriba. */
+  .plot-dots {
+    position: absolute;
+    pointer-events: none;
+    background-image: radial-gradient(var(--dot) 0.8px, transparent 1.1px);
+    background-size: 10px 10px;
+    opacity: 0.55;
+    mask-image: linear-gradient(transparent, #000 85%);
+  }
+
   /* Medidor «código de barras»: rayas finas, la parte llena con el color de la serie. */
   .meter {
     --meter-color: var(--accent);
-    height: 18px;
-    background: repeating-linear-gradient(90deg, var(--meter-off) 0 2px, transparent 2px 5px);
+    height: 14px;
+    background: repeating-linear-gradient(90deg, var(--meter-off) 0 2px, transparent 2px 4px);
   }
   .meter > span {
     display: block;
     height: 100%;
-    background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 5px);
+    background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 4px);
     animation: wipe-x var(--dur-chart) var(--ease-chart) backwards;
     animation-delay: calc(min(var(--i, 0), 10) * var(--stagger) + 120ms);
     transition: width var(--dur-slow) var(--ease-out);
@@ -380,8 +463,8 @@
       opacity var(--dur) linear;
   }
   .lift:is(:hover, :focus-within) {
-    border-color: color-mix(in oklab, var(--tint, var(--border-strong)) 38%, var(--border-strong));
-    box-shadow: 0 10px 34px -18px color-mix(in oklab, var(--tint, transparent) 55%, transparent);
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 30px -18px var(--plate-shadow);
   }
   @media (hover: hover) {
     .lift:hover {
@@ -393,6 +476,15 @@
   }
 }
 
+/* Pieza pequeña apoyada sobre una superficie elevada (iconos). Fuera de las capas para ganar a las utilidades. */
+.depth .icon-box {
+  border-color: var(--edge-hi);
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  box-shadow:
+    inset 0 1px 0 var(--edge-lo),
+    0 4px 10px -4px rgb(0 0 0 / 0.35);
+}
+
 /* ─────────────── Mientras llega un filtro, las cifras anteriores se atenúan: no desaparecen ni se mezclan. */
 main :is(section, dl) {
   transition: opacity var(--dur) linear;
@@ -402,85 +494,7 @@ main:has([role='group'][aria-busy='true']) :is(section, dl):not(:is(section, dl)
   transition-delay: 90ms;
 }
 
-/* ─────────────── Capa ambiental (solo el Resumen): detrás del contenido, sin recibir clics y solo con transform y
-   opacity. En pantallas táctiles queda quieta; con movimiento reducido y al imprimir, no existe. */
-.ambient {
-  position: absolute;
-  z-index: -1;
-  inset: -16px -24px auto;
-  height: 760px;
-  overflow: hidden;
-  pointer-events: none;
-  /* Nace por debajo de la barra superior, que es opaca: sin este degradado se vería el corte. */
-  mask-image: linear-gradient(transparent, #000 140px, #000 60%, transparent);
-}
-.halo {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--halo), transparent);
-  opacity: calc(var(--amb-strength) * 0.16);
-  will-change: transform;
-}
-.halo-a {
-  --halo: var(--accent);
-  left: 4%;
-  top: -110px;
-  width: 620px;
-  height: 420px;
-  animation: drift-a var(--amb-a) ease-in-out infinite alternate;
-}
-.halo-b {
-  --halo: var(--blue);
-  right: -60px;
-  top: 40px;
-  width: 560px;
-  height: 480px;
-  animation: drift-b var(--amb-b) ease-in-out infinite alternate;
-}
-.halo-c {
-  --halo: var(--accent);
-  left: 32%;
-  top: 300px;
-  width: 700px;
-  height: 420px;
-  opacity: calc(var(--amb-strength) * 0.1);
-  animation: drift-a var(--amb-c) ease-in-out -11s infinite alternate-reverse;
-}
-.motes {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-}
-.motes > span {
-  position: absolute;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
-  animation: mote 24s ease-in-out infinite;
-}
-/* Destello: cruza la tarjeta en un par de segundos y descansa el resto del ciclo. Cada tarjeta, a su hora. */
-.sheen {
-  position: absolute;
-  z-index: -1;
-  inset: 0 auto 0 0;
-  width: 45%;
-  pointer-events: none;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    color-mix(in oklab, var(--tint, #fff) 14%, transparent),
-    transparent
-  );
-  opacity: 0;
-  animation: sheen var(--amb-sheen) ease-in-out calc(var(--i, 0) * 5.7s + 2.5s) infinite;
-}
-/* El tinte de la esquina respira; la tarjeta no se mueve. */
-.breathe-tint::before {
-  transform-origin: 100% 0;
-  animation: tint calc(13s + var(--i, 0) * 2.3s) ease-in-out infinite alternate;
-}
-/* Halo que respira detrás de un gráfico, con el color de la parte iluminada. */
+/* Último dato de una línea: late despacio. Es parte del gráfico y no sale de su panel. */
 .breath {
   position: absolute;
   pointer-events: none;
@@ -488,22 +502,8 @@ main:has([role='group'][aria-busy='true']) :is(section, dl):not(:is(section, dl)
   opacity: 0.12;
   mask-image: radial-gradient(closest-side, #000, transparent);
   transition: background-color var(--dur-chart) linear;
-  animation: breath var(--amb-breath) ease-in-out infinite alternate;
+  animation: breath 9s ease-in-out infinite alternate;
 }
-@media (max-width: 767px), (pointer: coarse) {
-  .motes,
-  .sheen {
-    display: none;
-  }
-  .halo,
-  .breathe-tint::before {
-    animation: none;
-  }
-  .ambient {
-    inset-inline: -16px;
-  }
-}
-
 /* ─────────────── Menús desplegados: cristal líquido */
 .glass,
 select::picker(select) {
@@ -685,6 +685,12 @@ select optgroup {
     opacity: 0;
   }
 }
+@keyframes center-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.98);
+  }
+}
 @keyframes icon-in {
   from {
     opacity: 0;
@@ -703,61 +709,6 @@ select optgroup {
   }
   to {
     opacity: 0;
-  }
-}
-/* Ambiental */
-@keyframes drift-a {
-  to {
-    transform: translate3d(90px, 46px, 0) scale(1.12);
-  }
-}
-@keyframes drift-b {
-  to {
-    transform: translate3d(-120px, 70px, 0) scale(0.92);
-  }
-}
-@keyframes mote {
-  0%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-  35% {
-    opacity: 0.42;
-  }
-  60% {
-    opacity: 0.28;
-    transform: translate3d(var(--dx), var(--dy), 0);
-  }
-  80% {
-    opacity: 0;
-    transform: translate3d(calc(var(--dx) * 1.2), calc(var(--dy) * 1.3), 0);
-  }
-}
-@keyframes sheen {
-  0% {
-    opacity: 0;
-    transform: translateX(-110%);
-  }
-  3% {
-    opacity: 1;
-  }
-  9% {
-    opacity: 1;
-  }
-  12%,
-  100% {
-    opacity: 0;
-    transform: translateX(240%);
-  }
-}
-@keyframes tint {
-  from {
-    opacity: 0.8;
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.14);
   }
 }
 @keyframes breath {
@@ -818,14 +769,8 @@ select optgroup {
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
-  .motes,
-  .sheen {
-    display: none;
-  }
   .count-in,
-  .halo,
-  .breath,
-  .breathe-tint::before {
+  .breath {
     animation: none !important;
   }
 }
@@ -933,6 +878,21 @@ select optgroup {
     --cat-5: #ee7fac;
     --cat-6: #008a17;
     --cat-7: #6a4ce2;
+    --exp-1: #009484;
+    --exp-2: #c97f00;
+    --exp-3: #6a5ce0;
+    --exp-4: #0f8fc2;
+    --exp-5: #d9652f;
+    --exp-6: #3568dd;
+    --edge-hi: rgb(20 20 34 / 0.09);
+    --edge-lo: rgb(20 20 34 / 0.13);
+    --depth-shadow:
+      inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
+      0 28px 48px -28px rgb(20 20 34 / 0.2);
+    --plate-hi: #ffffff;
+    --plate-lo: #f2f2f5;
+    --plate-shadow: rgb(20 20 34 / 0.14);
+    --groove: rgb(20 20 34 / 0.045);
     --glass: rgb(255 255 255 / 0.55);
     --glass-solid: #ffffff;
     --glass-light: 1.08;
@@ -946,16 +906,14 @@ select optgroup {
   @page {
     margin: 14mm;
   }
-  /* En papel todo sale terminado: sin capa ambiental ni gráficos a medio dibujar. */
+  /* En papel todo sale terminado: sin gráficos a medio dibujar. */
   *,
   *::before,
   *::after {
     animation: none !important;
   }
-  .ambient,
-  .motes,
-  .sheen,
   .breath,
+  .plot-dots,
   .no-print,
   aside,
   nav {

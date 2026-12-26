@@ -8,6 +8,18 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Resumen rediseñado y uso de todo el ancho (2026-12-26)
+| Pedido del Owner | Resultado |
+|---|---|
+| Resumen fiel a la imagen de referencia | D-096 |
+| Dona sin leyenda, con aviso y centro dinámico | D-097 |
+| Aprovechar el ancho a 100 % de zoom | D-098 |
+| Indicadores secundarios y clientes, a Reportes | Pestaña Análisis financiero |
+| Quitar la luz de color del fondo | D-099 |
+| Tarjetas `#1E1E1E` y KPI con cuatro datos | D-100 |
+
+Sin migraciones ni cambios de cálculo. Comprobado en Chrome con datos inventados, de 390 a 1920 px, en oscuro y claro: cada segmento de la dona con ratón, teclado y toque simulado, rangos, tabla, búsqueda, filtros, orden, lempiras y un año vacío; 0 violaciones de axe, sin errores de consola ni desbordes. No probado: Safari, Firefox ni un teléfono real.
+
 ## Edición desde la tabla y facturas más simples (2026-12-26)
 | Pedido del Owner | Resultado |
 |---|---|

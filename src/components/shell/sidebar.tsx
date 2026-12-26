@@ -36,7 +36,7 @@ export function Sidebar({
   const group = (key: NavItem['group'], title: string) => (
     <div role="group" aria-label={title}>
       {!collapsed && (
-        <p aria-hidden className="mb-1 hidden px-3 text-[11px] font-medium text-subtle lg:block">
+        <p aria-hidden className="mb-1 hidden px-3 text-[11px] font-medium text-subtle xl:block">
           {title}
         </p>
       )}
@@ -58,7 +58,7 @@ export function Sidebar({
       className={cn(
         'sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r border-border bg-rail px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex',
         'transition-[width] duration-[260ms] ease-[var(--ease-out)] [view-transition-name:sidebar]',
-        !collapsed && 'lg:w-[224px]',
+        !collapsed && 'xl:w-[208px]',
       )}
     >
       <Link
@@ -67,7 +67,7 @@ export function Sidebar({
         className="mb-5 flex h-10 items-center gap-3 overflow-hidden rounded-xl pl-2.5"
       >
         <Logo />
-        {!collapsed && <Wordmark className="hidden w-24 lg:block" />}
+        {!collapsed && <Wordmark className="hidden w-24 xl:block" />}
       </Link>
       <nav
         aria-label="Principal"
@@ -82,7 +82,7 @@ export function Sidebar({
           onClick={toggle}
           aria-expanded={!collapsed}
           aria-label={collapsed ? 'Desplegar el menú' : 'Plegar el menú'}
-          className="hidden h-9 items-center gap-3 rounded-xl px-3.5 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-fg lg:flex"
+          className="hidden h-9 items-center gap-3 rounded-xl px-3.5 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-fg xl:flex"
         >
           {collapsed ? <ChevronsRight className="size-[18px]" /> : <ChevronsLeft className="size-[18px] shrink-0" />}
           {!collapsed && 'Plegar'}
@@ -119,7 +119,7 @@ function SideLink({ item, active, collapsed }: { item: NavItem; active: boolean;
         )}
         aria-hidden
       />
-      {!collapsed && <span className="relative hidden truncate lg:block">{item.label}</span>}
+      {!collapsed && <span className="relative hidden truncate xl:block">{item.label}</span>}
     </Link>
   )
   return collapsed ? <Tooltip content={item.label}>{link}</Tooltip> : link
