@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* ─────────────── Tokens · tema oscuro (por defecto). Referencia: docs/referencia/dashboard-referencia.png */
+/* ─────────────── Tokens · tema oscuro (por defecto). */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
