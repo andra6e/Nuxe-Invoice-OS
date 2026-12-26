@@ -5,6 +5,7 @@ import { ComparedWith, Delta, Notice, ReportHeader, ReportNotices } from '@/comp
 import { TrendChart } from '@/components/charts/trend-chart'
 import { ClientBreakdown } from '@/components/dashboard/client-breakdown'
 import { KpiCard } from '@/components/dashboard/kpi-card'
+import { AmbientBackdrop } from '@/components/motion/ambient'
 import { MovementTable } from '@/components/movements/movement-table'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
@@ -131,7 +132,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     {
       label: 'Beneficio estimado',
       value: g.count || spent ? estimate.result : null,
-      hint: Number(g.drafts) > 0 ? 'Generado con borradores − gastos' : 'Generado − gastos devengados',
+      hint: 'Generado − gastos devengados',
     },
     {
       label: 'Margen',
@@ -154,12 +155,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   ]
 
   return (
-    <div className="space-y-4">
-      <ReportHeader params={p} basis={basis} pathname="/overview" />
+    <div className="relative isolate space-y-4">
+      <AmbientBackdrop />
+      <div className="rise">
+        <ReportHeader params={p} basis={basis} pathname="/overview" />
+      </div>
       <ReportNotices metrics={a.metrics} undated={a.undated} basis={basis} currency={currency} />
       {service && g.missing > a.metrics.servicio.missing && (
         <Notice action={{ href: '/settings/currencies', label: 'Registrar tasa' }}>
-          Hay borradores sin tasa a {currency}: quedaron fuera de lo generado.
+          Hay facturas sin enviar sin tasa a {currency}: quedaron fuera de lo generado.
         </Notice>
       )}
 
@@ -175,7 +179,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           caption={g.count ? <Delta current={g.total} previous={g.previous ?? undefined} currency={currency} /> : none}
           note={Number(g.drafts) > 0 && `${money(g.drafts)} sin enviar`}
           href={kpi.servicio}
-          index={0}
+          index={1}
         />
         <KpiCard
           title="Facturado"
@@ -198,7 +202,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           }
           note={issued !== null && plural(emision.income_count, 'factura', 'facturas')}
           href={kpi.emision}
-          index={1}
+          index={2}
         />
         <KpiCard
           title="Cobrado"
@@ -221,7 +225,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           }
           note={collected !== null && plural(caja.income_count, 'cobro', 'cobros')}
           href={kpi.caja}
-          index={2}
+          index={3}
         />
         <KpiCard
           title="Por cobrar"
@@ -237,14 +241,13 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             receivable.overdue_count > 0 && <span className="text-expense">{money(receivable.overdue)} vencido</span>
           }
           href="/analytics/receivables"
-          index={3}
+          index={4}
         />
       </div>
       <ComparedWith params={p} a={a} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,430px)]">
         <ClientBreakdown
-          key={basis}
           title={`${labels.income} por cliente`}
           by={
             { servicio: 'Por período de servicio', emision: 'Por fecha de emisión', caja: 'Por fecha de pago' }[basis]
@@ -268,7 +271,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               }
             />
             {trend.some((s) => s.count > 0) ? (
-              <TrendChart points={trend} currency={currency} labels={labels} height={300} fill />
+              <TrendChart points={trend} currency={currency} labels={labels} height={300} fill view="resumen" />
             ) : (
               <EmptyState title="Sin operaciones en estos meses" className="border-t border-border" />
             )}
@@ -292,7 +295,13 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                   )}
                 </dt>
                 <dd className="num mt-0.5 text-lg font-semibold tracking-tight text-fg">
-                  {m.value === null ? '—' : m.percent ? `${m.value} %` : <Amount value={m.value} currency={currency} />}
+                  {m.value === null ? (
+                    '—'
+                  ) : m.percent ? (
+                    `${m.value} %`
+                  ) : (
+                    <Amount value={m.value} currency={currency} intro />
+                  )}
                 </dd>
                 <dd className="text-xs text-muted">{m.hint}</dd>
               </div>
@@ -302,7 +311,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       </div>
 
       {movements && (
-        <Panel className="rise overflow-hidden" style={{ ['--i' as string]: 7 }}>
+        <Panel className="rise overflow-hidden" style={{ ['--i' as string]: 9 }}>
           <PanelHeader
             icon={<History />}
             title="Movimientos recientes"

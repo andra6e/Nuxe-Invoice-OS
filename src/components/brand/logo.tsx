@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-export const APP_NAME = 'Sistema Financiero'
+export const APP_NAME = 'Nuxe Financial OS'
 
 /** Símbolo propio: una «F» de una sola pieza y un cuarto de moneda. Los iconos de la app salen de estos mismos trazos. */
 export const LOGO_PATHS = ['M5 27V13a8 8 0 0 1 8-8h14v4a5 5 0 0 1-5 5H14v13z', 'M17 17h10v2a8 8 0 0 1-8 8h-2z'] as const

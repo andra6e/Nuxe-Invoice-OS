@@ -366,7 +366,7 @@ export function importReportCsv({ reconciliation: r, issues }: CsvReport) {
       'Saldo en el origen',
       'Saldo en el sistema',
     ],
-    ...r.totals.map((x) => compare('Totales', x.status === 'issued' ? 'Emitidas' : 'Borradores', x)),
+    ...r.totals.map((x) => compare('Totales', x.status === 'issued' ? 'Emitidas' : 'Sin enviar', x)),
     ...r.expenses.map((x) => compare('Totales', 'Gastos', x)),
     ...r.differences.map((x) => compare('Facturas con diferencias', `${x.number ?? 'Sin número'} · ${x.client}`, x)),
     ...r.clients.map((x) => compare('Por cliente', x.client, x)),

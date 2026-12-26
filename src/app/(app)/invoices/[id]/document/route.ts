@@ -31,6 +31,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     },
     kind,
   )
-  const name = `${invoice.number ?? 'Borrador'} - ${invoice.document.client.name}`
+  const name = `${invoice.number ?? 'Factura'} - ${invoice.document.client.name}`
   return documentResponse(file, kind, name)
 }

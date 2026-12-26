@@ -406,3 +406,15 @@ Para el Owner un borrador no es trabajo sin hacer: es una factura que todavía n
 - «Por cobrar» = saldo de las emitidas + total de los borradores, en la lista, el Resumen, la ficha del cliente, «Quién te debe» y las exportaciones (migración 18, solo lecturas).
 - Sin vencimiento ni antigüedad: un borrador nunca aparece como vencido. «Facturado» sigue siendo solo lo emitido.
 - En pantalla se llama «Sin enviar». Para registrarle un cobro primero hay que emitirla.
+
+## D-088 · La app se llama Nuxe Financial OS y las facturas no dicen «borrador» · Adoptada (2026-12-26, pedido del Owner)
+Una factura que falta enviar se llama «Sin enviar», y su PDF sale sin marca de agua ni la palabra «borrador». El estado guardado sigue siendo `draft` y la base conserva sus mensajes: `dbErrorMessage` los dice con las palabras de la pantalla. La dirección web y los nombres técnicos no cambian.
+
+## D-089 · Movimiento ambiental y contadores en el Resumen · Adoptada (2026-12-26, pedido del Owner)
+Sustituye dos reglas anteriores: «nada en bucle» y «una cifra nunca cuenta desde cero».
+- La capa ambiental se separa de la funcional y se limita al Resumen. Solo CSS, sin canvas ni dependencias nuevas.
+- El contador parte de cero una vez al abrir. Si la página tardó y la cifra ya se vio, no vuelve a cero.
+- El movimiento nunca simula operaciones ni actividad.
+
+## D-090 · Reportes con gráficos de entrada y tabla siempre disponible · Adoptada (2026-12-26, pedido del Owner)
+Cada panel abre en gráfico y tiene la misma información en tabla. Si las facturas de un cliente están en otra moneda, su barra de deuda va entera con el saldo convertido por la base: no se estima el reparto.

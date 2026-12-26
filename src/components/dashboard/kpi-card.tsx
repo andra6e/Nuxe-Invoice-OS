@@ -1,9 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { Motes } from '@/components/motion/ambient'
 import { Amount } from '@/components/ui/amount'
 import { IconBox } from '@/components/ui/panel'
 import { Meter } from '@/components/ui/meter'
 import { cn } from '@/lib/utils'
+
+const MOTES = ['kpi0', 'kpi1', 'kpi2', 'kpi3'] as const
 
 /**
  * Tarjeta KPI de la referencia: título, icono, cifra, medidor de rayas y comparación.
@@ -41,11 +44,13 @@ export function KpiCard({
   return (
     <section
       className={cn(
-        'panel-tint rise lift relative flex flex-col gap-2.5 rounded-[16px] border border-border bg-surface px-4 py-3.5 md:gap-3 md:px-5 md:py-4',
+        'panel-tint breathe-tint rise lift relative flex flex-col gap-2.5 rounded-[16px] border border-border bg-surface px-4 py-3.5 md:gap-3 md:px-5 md:py-4',
         className,
       )}
       style={{ ['--tint' as string]: tint, ['--i' as string]: index }}
     >
+      <span aria-hidden className="sheen" />
+      <Motes set={MOTES[index % 4]!} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[14px] leading-5 font-medium text-fg">
@@ -60,7 +65,7 @@ export function KpiCard({
           </h2>
           <p className="truncate text-xs text-muted">{by}</p>
         </div>
-        <IconBox className="bg-surface-2/80 max-md:hidden">
+        <IconBox className="icon-in bg-surface-2/80 max-md:hidden">
           <Icon />
         </IconBox>
       </div>
@@ -70,7 +75,7 @@ export function KpiCard({
           value === null ? 'text-subtle' : 'text-fg',
         )}
       >
-        {value === null ? '—' : <Amount value={value} currency={currency} />}
+        {value === null ? '—' : <Amount value={value} currency={currency} intro />}
       </p>
       <Meter value={meter} color={tint} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted">

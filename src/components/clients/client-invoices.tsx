@@ -108,7 +108,7 @@ export async function ClientDeliveries({
       />
       <ul className="border-t border-border">
         {work.items.map((d) => {
-          const number = d.invoice_number ?? 'Borrador'
+          const number = d.invoice_number ?? 'Sin enviar'
           return (
             <li
               key={d.id}

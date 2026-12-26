@@ -51,7 +51,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="num text-xl font-semibold tracking-tight text-fg">{invoice.number ?? 'Borrador'}</h1>
+            <h1 className="num text-xl font-semibold tracking-tight text-fg">{invoice.number ?? 'Factura'}</h1>
             <InvoiceStatusBadge
               status={invoice.status}
               overdue={invoice.overdue}
@@ -101,7 +101,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 <>
                   <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
                     <div
-                      className="h-full origin-left animate-[meter-grow_var(--dur-chart)_var(--ease-chart)_both] rounded-full bg-success"
+                      className="h-full origin-left grow-x rounded-full bg-success"
                       style={{ width: `${Math.min(100, progress * 100)}%` }}
                     />
                   </div>

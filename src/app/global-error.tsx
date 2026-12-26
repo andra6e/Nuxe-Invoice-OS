@@ -7,7 +7,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
   return (
     <html lang="es" data-theme="dark">
       <body className="grid min-h-dvh place-items-center px-4 text-center">
-        <title>Error · Sistema Financiero</title>
+        <title>Error · Nuxe Financial OS</title>
         <main>
           <h1 className="text-lg font-medium text-fg">No se pudo abrir la aplicación</h1>
           <p className="mt-1 text-[13px] text-muted">

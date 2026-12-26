@@ -38,7 +38,7 @@ export async function saveInvoiceDraft(
     },
   })
   if (error) return fail(dbErrorMessage(error))
-  return done(data as unknown as { id: string; version: number }, 'Borrador guardado')
+  return done(data as unknown as { id: string; version: number }, 'Factura guardada')
 }
 
 /** Las facturas de un mes de la lista. Los permisos los comprueba list_invoices, como en la página. */
@@ -101,7 +101,7 @@ export async function deleteInvoiceDraft(invoiceId: string): Promise<ActionResul
   const supabase = await createClient()
   const { error } = await supabase.rpc('delete_invoice_draft', { p_id: invoiceId })
   if (error) return fail(dbErrorMessage(error))
-  return done(null, 'Borrador eliminado')
+  return done(null, 'Factura eliminada')
 }
 
 /** El token solo viaja en esta respuesta: la base guarda su hash y no se puede volver a mostrar. */

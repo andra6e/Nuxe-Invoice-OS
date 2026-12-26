@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="relative w-full max-w-[400px]">
         <div className="mb-6 flex items-center justify-center gap-2.5">
           <Logo className="size-9" />
-          <span className="text-[15px] font-medium text-fg">Sistema Financiero</span>
+          <span className="text-[15px] font-medium text-fg">Nuxe Financial OS</span>
         </div>
         {children}
       </main>

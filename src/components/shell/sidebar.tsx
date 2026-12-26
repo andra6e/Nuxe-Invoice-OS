@@ -63,7 +63,7 @@ export function Sidebar({
     >
       <Link
         href="/overview"
-        aria-label="Sistema Financiero: ir al resumen"
+        aria-label="Nuxe Financial OS: ir al resumen"
         className="mb-5 flex h-10 items-center gap-3 overflow-hidden rounded-xl pl-2.5"
       >
         <Logo />

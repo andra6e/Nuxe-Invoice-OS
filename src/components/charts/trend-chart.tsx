@@ -1,12 +1,12 @@
 'use client'
 
-import { ChartLine, Table2 } from 'lucide-react'
 import { animate, useReducedMotion } from 'motion/react'
 import * as React from 'react'
-import { Button } from '@/components/ui/button'
+import { ViewToggle } from '@/components/charts/view-toggle'
 import { monthLabel, niceRange } from '@/lib/chart'
 import { formatMoney } from '@/lib/format'
 import { DUR, EASE } from '@/lib/motion'
+import { useView } from '@/lib/use-view'
 import { cn } from '@/lib/utils'
 import type { SeriesPoint, TrendPoint } from '@/server/types'
 
@@ -14,31 +14,34 @@ const PAD = { top: 14, right: 14, bottom: 26, left: 52 }
 type Key = 'income' | 'expense' | 'net'
 type Point = SeriesPoint & Partial<TrendPoint>
 
-/** Pasa de unos valores a otros al cambiar un filtro. Si cambia la cantidad de puntos, se muestran directamente. */
-function useTween(values: number[]) {
+/**
+ * Pasa de unos valores a otros al cambiar un filtro. Solo entre los mismos meses (`id`): con otro tramo se muestran los
+ * nuevos directamente, para que un punto nunca parezca el importe de un mes que no es el suyo.
+ */
+function useTween(values: number[], id: string) {
   const reduced = useReducedMotion()
   const signature = values.join()
-  const [shown, setShown] = React.useState(values)
-  const from = React.useRef(values)
+  const [shown, setShown] = React.useState({ id, values })
+  const from = React.useRef({ id, values })
   React.useEffect(() => {
     const to = signature.split(',').map(Number)
     const start = from.current
-    if (reduced || start.length !== to.length) {
-      from.current = to
-      setShown(to)
+    const show = (values: number[]) => {
+      from.current = { id, values }
+      setShown(from.current)
+    }
+    if (reduced || start.id !== id || start.values.length !== to.length) {
+      show(to)
       return
     }
     const run = animate(0, 1, {
       duration: DUR.slow,
       ease: EASE.out,
-      onUpdate: (t) => {
-        from.current = to.map((v, i) => start[i]! + (v - start[i]!) * t)
-        setShown(from.current)
-      },
+      onUpdate: (t) => show(to.map((v, i) => start.values[i]! + (v - start.values[i]!) * t)),
     })
     return () => run.stop()
-  }, [signature, reduced])
-  return shown.length === values.length ? shown : values
+  }, [signature, id, reduced])
+  return shown.id === id && shown.values.length === values.length ? shown.values : values
 }
 
 /**
@@ -51,6 +54,7 @@ export function TrendChart({
   labels,
   height = 268,
   fill,
+  view: viewId,
 }: {
   points: Point[]
   currency: string
@@ -58,12 +62,15 @@ export function TrendChart({
   height?: number
   /** Crece hasta ocupar el alto del panel; `height` es el mínimo. */
   fill?: boolean
+  /** Con qué nombre se recuerda si se ve como gráfico o como tabla. */
+  view: string
 }) {
   const box = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(720)
   const [H, setH] = React.useState(height)
   const [active, setActive] = React.useState<number | null>(null)
-  const [table, setTable] = React.useState(false)
+  const [view, setView] = useView(viewId)
+  const table = view === 'table'
   const [visible, setVisible] = React.useState<Record<Key, boolean>>({ income: true, expense: true, net: false })
   const [compare, setCompare] = React.useState(false)
   const gradient = React.useId()
@@ -90,6 +97,8 @@ export function TrendChart({
   const comparable = points.some((p) => p.prev_income || p.prev_expense)
   const comparing = compare && comparable
 
+  const span = `${points[0]!.month}/${points.at(-1)!.month}`
+
   // Un solo arreglo con todo lo que se dibuja, para que las líneas y el eje cambien a la vez.
   const raw = all.flatMap((s) => points.map((p) => Number(p[s.key])))
   const used = [
@@ -97,7 +106,7 @@ export function TrendChart({
     ...(comparing ? series.flatMap((s) => points.map((p) => Number(before(p, s.key) ?? 0))) : []),
   ]
   const ticks = niceRange(Math.min(0, ...used), Math.max(0, ...used))
-  const smooth = useTween([...raw, ticks[0]!, ticks.at(-1) || 1])
+  const smooth = useTween([...raw, ticks[0]!, ticks.at(-1) || 1], span)
   const max = smooth.at(-1)!
   const min = smooth.at(-2)!
   const value = (key: Key, i: number) => smooth[all.findIndex((s) => s.key === key) * points.length + i]!
@@ -155,9 +164,7 @@ export function TrendChart({
             Año anterior
           </Chip>
         )}
-        <Button size="sm" variant="ghost" className="no-print ml-auto" onClick={() => setTable((t) => !t)}>
-          {table ? <ChartLine aria-hidden /> : <Table2 aria-hidden />} {table ? 'Gráfico' : 'Tabla'}
-        </Button>
+        <ViewToggle view={view} onChange={setView} className="ml-auto" />
       </div>
 
       {table ? (
@@ -176,7 +183,7 @@ export function TrendChart({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="rows-in divide-y divide-border">
               {[...points].reverse().map((p) => (
                 <tr key={p.month}>
                   <th scope="row" className="px-4 py-2 font-normal text-fg">
@@ -247,57 +254,90 @@ export function TrendChart({
                 </text>
               ) : null,
             )}
-            {active !== null && (
-              <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--border-strong)" />
-            )}
-            {/* Al cambiar el tramo de meses, las líneas se vuelven a descubrir. */}
-            <g
-              key={`${points[0]!.month}-${points.length}`}
-              className="animate-[reveal_var(--dur-chart)_var(--ease-chart)]"
-            >
+            <line
+              x1="0"
+              x2="0"
+              y1={PAD.top}
+              y2={H - PAD.bottom}
+              stroke="var(--border-strong)"
+              className="transition-[transform,opacity] duration-150 ease-out"
+              style={{ transform: `translateX(${x(active ?? last)}px)`, opacity: active === null ? 0 : 1 }}
+            />
+            {/* Al cambiar el tramo de meses, el gráfico se vuelve a dibujar: primero las líneas, después el área. */}
+            <g key={span}>
               {points.length > 1 && visible.income && (
                 <path
                   d={`${line((i) => value('income', i))}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
                   fill={`url(#${gradient})`}
+                  className="animate-[fade_900ms_ease-out_520ms_backwards]"
                 />
               )}
-              {comparing &&
-                series.map((s) => (
+              <g className="animate-[reveal_1.1s_var(--ease-chart)_120ms_backwards]">
+                {comparing &&
+                  series.map((s) => (
+                    <path
+                      key={s.key}
+                      d={line((i) => {
+                        const v = before(points[i]!, s.key)
+                        return v == null ? null : Number(v)
+                      })}
+                      fill="none"
+                      stroke={s.color}
+                      strokeOpacity="0.6"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 4"
+                      className="animate-[fade_var(--dur-slow)_linear]"
+                    />
+                  ))}
+                {series.map((s) => (
                   <path
                     key={s.key}
-                    d={line((i) => {
-                      const v = before(points[i]!, s.key)
-                      return v == null ? null : Number(v)
-                    })}
-                    fill="none"
-                    stroke={s.color}
-                    strokeOpacity="0.6"
-                    strokeWidth="1.5"
-                    strokeDasharray="4 4"
-                  />
-                ))}
-              {series.map((s) => (
-                <g key={s.key}>
-                  <path
                     d={line((i) => value(s.key, i))}
                     fill="none"
                     stroke={s.color}
                     strokeWidth="2"
                     strokeLinejoin="round"
                     strokeLinecap="round"
+                    className="animate-[fade_var(--dur-slow)_linear]"
                   />
+                ))}
+              </g>
+              {series.map((s) => (
+                <g key={s.key}>
+                  {/* Un punto por mes mientras haya sitio; aparecen cuando la línea ya pasó por ahí. */}
+                  {every === 1 &&
+                    points.length > 1 &&
+                    points.map((p, i) => (
+                      <circle
+                        key={p.month}
+                        cx={x(i)}
+                        cy={y(value(s.key, i))}
+                        r="2.25"
+                        fill={s.color}
+                        className="animate-[fade_260ms_linear_backwards]"
+                        style={{ animationDelay: `${280 + (i / last) * 620}ms` }}
+                      />
+                    ))}
                   <circle
-                    cx={x(active ?? last)}
-                    cy={y(value(s.key, active ?? last))}
                     r="4.5"
                     fill={s.color}
                     stroke="var(--surface)"
                     strokeWidth="2"
+                    className="animate-[fade_300ms_linear_900ms_backwards] transition-transform duration-150 ease-out"
+                    style={{ transform: `translate(${x(active ?? last)}px, ${y(value(s.key, active ?? last))}px)` }}
                   />
                 </g>
               ))}
             </g>
           </svg>
+          {visible.income && active === null && (
+            <span aria-hidden className="animate-[fade_600ms_linear_1s_backwards]">
+              <span
+                className="breath size-9 bg-[var(--chart-in)]"
+                style={{ left: x(last) - 18, top: y(value('income', last)) - 18 }}
+              />
+            </span>
+          )}
           {point && active !== null && (
             <div
               className="glass pointer-events-none absolute top-2 left-0 z-10 w-[224px] animate-[dlg-fade_120ms_ease-out] rounded-xl px-3 py-2.5 text-xs transition-transform duration-150 ease-out"

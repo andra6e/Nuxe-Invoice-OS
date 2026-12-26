@@ -49,7 +49,7 @@ export function AppFrame({
           <div className="flex min-h-dvh">
             <Sidebar visible={visible} user={user} collapsed={collapsed} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:border-b-0 md:bg-bg md:px-6 md:backdrop-blur-none">
+              <header className="no-print sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:border-b-0 md:bg-bg md:px-6 md:backdrop-blur-none">
                 <Link href="/overview" aria-label="Ir al resumen" className="md:hidden">
                   <Logo />
                 </Link>
@@ -73,7 +73,7 @@ export function AppFrame({
                   <UserMenu {...user} side="top" />
                 </div>
               </header>
-              <div className="border-b border-border px-4 py-2 sm:hidden">
+              <div className="no-print border-b border-border px-4 py-2 sm:hidden">
                 <ScopeSwitcher businesses={businesses} scopeId={scopeId} />
               </div>
               <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-28 md:px-6 md:pb-10">

@@ -27,7 +27,7 @@ export type InvoiceFileSource = {
 /**
  * Archivo de una factura emitida. Se guarda en Storage privado con su hash, una vez por cada versión: plantilla
  * más importe cobrado a esa fecha (D-052). Un cobro nuevo genera un archivo nuevo y el anterior se conserva.
- * Borradores y anuladas se generan al momento, con su marca de agua.
+ * Las que faltan por enviar y las anuladas se generan al momento.
  */
 export async function invoiceFile(source: InvoiceFileSource, kind: DocumentKind): Promise<Buffer> {
   const keep = source.state === 'issued' && source.snapshot_id && hasAdminKey()

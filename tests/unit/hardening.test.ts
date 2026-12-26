@@ -32,7 +32,7 @@ describe('cambios de la auditoría', () => {
       { field: 'current_snapshot_id', old: null, new: 'x' },
     ])
     expect(r.visible).toEqual([
-      { label: 'Estado', from: 'Borrador', to: 'Emitida' },
+      { label: 'Estado', from: 'Sin enviar', to: 'Emitida' },
       { label: 'Total', from: '100.00', to: '150.50' },
       { label: 'Tasa', from: '25.12345678', to: '25.00' },
     ])

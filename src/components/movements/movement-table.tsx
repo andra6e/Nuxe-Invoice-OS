@@ -66,7 +66,7 @@ export function MovementTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="rows-in divide-y divide-border">
           {items.map((m) => {
             const isIn = m.kind === 'in'
             const isVoid = m.status === 'void'

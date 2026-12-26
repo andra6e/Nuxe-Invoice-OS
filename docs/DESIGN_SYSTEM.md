@@ -94,7 +94,7 @@ El estado nunca se comunica solo con color: el badge siempre lleva texto.
 
 ## 3. Motion
 
-Valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*`). Son los mismos en ambos.
+Dos capas separadas (D-089). La **funcional** explica un cambio, dura menos de un segundo y no se repite: valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*`, `--stagger`). La **ambiental** es solo la luz del Resumen: `components/motion/ambient.tsx` y el bloque «Capa ambiental» de `globals.css` (`--amb-*`).
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -102,14 +102,20 @@ Valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*
 | `DUR.base` | 200 ms | Menús, filtros, avisos |
 | `DUR.slow` | 340 ms | Contenido que se pliega, diálogos |
 | `DUR.chart` | 720 ms | Trazado de gráficos y medidores |
+| `DUR.count` | 950 ms | Contador de entrada de las tarjetas |
+| `--stagger` | 45 ms | Separación entre elementos de una secuencia (`.rise` con `--i`) |
 | `SLIDE` | resorte de 320 ms | Indicador de menú, pestañas y segmentos |
 
 - Se animan `transform` y `opacity`. La altura solo en `Collapse`, un bloque a la vez.
 - Menús, diálogos y avisos entran y salen; la salida es más corta.
 - Listas: entran con desfase las primeras 24 filas; el resto aparece sin animar.
-- Los gráficos se trazan al entrar y pasan de un valor a otro al filtrar.
+- Los gráficos se trazan al llegar a ellos (`data-seen`) y pasan de un valor a otro al filtrar, solo entre los mismos meses. Con otro tramo se dibujan de nuevo: un punto nunca parece el importe de un mes que no es el suyo.
+- `Amount` anima del valor anterior al nuevo; con `intro` cuenta una vez desde cero. Termina siempre en el texto exacto de la base. Sin código, la cifra aparece a los 1.1 s.
+- Mientras llega un filtro, los paneles se atenúan; no se vacían.
+- **Entrada del Resumen:** controles, cuatro tarjetas, evolución, cifras compactas, clientes y movimientos. Se repite solo al volver a abrir la pantalla.
+- **Capa ambiental:** tres halos (29–43 s), 15 partículas de 2–3 px con opacidad máxima de 0.42, un destello por tarjeta cada 26 s a horas distintas y un halo que respira tras la dona y el último punto. Todo va detrás del contenido y sin recibir clics. En pantallas táctiles no hay partículas ni destellos y los halos quedan quietos. No existe al imprimir. Nunca representa una operación.
 - Una acción solo se muestra como hecha cuando el servidor la confirma.
-- `prefers-reduced-motion`: sin desplazamientos ni trazados (comprobado: 0 animaciones en marcha).
+- `prefers-reduced-motion`: sin desplazamientos, trazados, contadores ni capa ambiental (comprobado: 0 animaciones en marcha).
 
 ## 4. Puntos de corte
 
@@ -129,6 +135,20 @@ Valores en `src/lib/motion.ts` (Motion) y en `globals.css` (`--dur-*`, `--ease-*
 3. Evolución mensual y, a su lado, «Generado por cliente»: dona con el segmento elegido resaltado y lista ordenada.
 4. Cifras compactas: gastos, beneficio estimado, margen, flujo neto y gastos por pagar.
 5. Movimientos recientes.
+
+### Reportes: gráfico de entrada, tabla a un clic (D-090)
+`ChartPanel` muestra el gráfico y el botón «Tabla» con los mismos datos. La elección se recuerda por panel en el navegador (`useView`).
+
+| Panel | Gráfico |
+|---|---|
+| Cifras de Rendimiento | `Sparkline` de los mismos meses que la evolución |
+| Clientes y agencias, Gastos por categoría | `ShareChart`: dona y lista ordenada |
+| Por negocio | `BarList` agrupada: ingreso y gasto |
+| Servicios | `BarList` |
+| Quién te debe | `BarList` apilada: vencida, pendiente y sin enviar |
+| Antigüedad | `Columns` |
+| Por moneda original | `BarList` apilada, un color fijo por moneda |
+| Detalle | `Columns` por mes (cada columna lleva a su mes) o por antigüedad; la lista de operaciones sigue debajo |
 
 La dona de gastos está en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
 

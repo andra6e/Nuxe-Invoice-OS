@@ -163,8 +163,10 @@ describe('plantilla del documento', () => {
     expect(full).toContain('Período: 15 oct 2026 – 14 nov 2026')
   })
 
-  it('marca borradores y anuladas', () => {
-    expect(render(doc, 'draft')).toContain('BORRADOR')
+  it('marca las anuladas; una sin enviar no lleva marca ni la palabra «borrador»', () => {
+    const unsent = render({ ...doc, number: null }, 'draft')
+    expect(unsent).not.toMatch(/borrador/i)
+    expect(unsent).not.toContain('class="watermark"')
     expect(render(doc, 'void')).toContain('ANULADA')
     expect(html).not.toContain('class="watermark"')
   })

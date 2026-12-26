@@ -420,7 +420,7 @@ export function InvoiceEditor({
               <Link href={invoice ? `/invoices/${invoice.id}` : '/invoices'}>Cancelar</Link>
             </Button>
             <Button type="submit" variant="primary" loading={pending}>
-              Guardar borrador
+              Guardar
             </Button>
           </div>
         </form>

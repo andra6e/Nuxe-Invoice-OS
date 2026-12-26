@@ -125,7 +125,7 @@ export function renderInvoiceHtml(doc: InvoiceDocument, { state, payment, fontSr
   const currency = esc(doc.currency)
   const period = servicePeriodLabel(doc.service_period_start, doc.service_period_end)
   const isPositive = (value: string) => (parseDecimal(value, doc.decimals, 14) ?? 0n) > 0n
-  const title = doc.number ? `Factura ${doc.number}` : 'Borrador de factura'
+  const title = doc.number ? `Factura ${doc.number}` : 'Factura'
 
   const party = (label: string, name: string, details: (string | null | undefined)[]) =>
     `<div><p class="label">${label}</p><p class="party">${esc(name)}</p>${details
@@ -149,7 +149,7 @@ export function renderInvoiceHtml(doc: InvoiceDocument, { state, payment, fontSr
   ])
 
   const info: [string, string][] = [
-    ['Factura n.º', doc.number ?? 'Borrador'],
+    ['Factura n.º', doc.number ?? 'Al emitir'],
     ['Fecha', doc.issue_date ? formatDate(doc.issue_date) : 'Al emitir'],
     ['Vence', formatDate(doc.due_date, doc.issue_date && doc.number ? 'Sin vencimiento' : 'Al emitir')],
   ]
@@ -217,7 +217,7 @@ export function renderInvoiceHtml(doc: InvoiceDocument, { state, payment, fontSr
     })
     .join('')
 
-  const watermark = state === 'draft' ? 'BORRADOR' : state === 'void' ? 'ANULADA' : ''
+  const watermark = state === 'void' ? 'ANULADA' : ''
 
   return `<!doctype html>
 <html lang="es"${preview ? ' class="preview"' : ''}>
@@ -279,7 +279,7 @@ h2 { font-size: 11pt; line-height: 1.3; font-weight: 700; margin-bottom: 5pt; }
 .methods-row { display: grid; grid-template-columns: 5000fr 4752fr; padding: 5pt 0 6pt; border-top: 0.5pt solid #484848; font-size: 8.5pt; line-height: 1.34; }
 .methods-row > div { padding-right: 18pt; }
 h3 { font-size: inherit; line-height: inherit; font-weight: 700; }
-.watermark { position: absolute; top: 122mm; left: 0; right: 0; text-align: center; font-size: 78pt; line-height: 1; font-weight: 700; letter-spacing: 6pt; color: ${state === 'void' ? 'rgba(255,92,104,0.34)' : 'rgba(255,255,255,0.1)'}; transform: rotate(-24deg); pointer-events: none; }
+.watermark { position: absolute; top: 122mm; left: 0; right: 0; text-align: center; font-size: 78pt; line-height: 1; font-weight: 700; letter-spacing: 6pt; color: rgba(255,92,104,0.34); transform: rotate(-24deg); pointer-events: none; }
 @media screen {
   .preview, .preview body { background: transparent; }
   .preview #flow { background: #000; }
@@ -288,7 +288,7 @@ h3 { font-size: inherit; line-height: inherit; font-weight: 700; }
 </style>
 </head>
 <body>
-<template id="page-template"><article class="page"><header class="running"><span>Factura<span class="number"> ${esc(doc.number ?? 'en borrador')}</span></span><span>${esc(doc.business.name)}</span></header><div class="body"></div><footer class="foot"></footer>${watermark ? `<div class="watermark" aria-hidden="true">${watermark}</div>` : ''}</article></template>
+<template id="page-template"><article class="page"><header class="running"><span>Factura<span class="number"> ${esc(doc.number ?? '')}</span></span><span>${esc(doc.business.name)}</span></header><div class="body"></div><footer class="foot"></footer>${watermark ? `<div class="watermark" aria-hidden="true">${watermark}</div>` : ''}</article></template>
 <template id="table-template"><table class="items"><colgroup><col style="width:54.88%"><col style="width:9.23%"><col style="width:17.43%"><col style="width:18.46%"></colgroup><thead><tr><th>Detalle</th><th class="n">Cant.</th><th class="n">Precio (${currency})</th><th class="n">Importe (${currency})</th></tr></thead><tbody></tbody></table></template>
 <main id="pages"></main>
 <div id="flow">

@@ -188,7 +188,7 @@ function DeleteDialog({ invoice, onClose }: { invoice: InvoiceDetail; onClose: (
   const { run, pending, error } = useRun()
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Eliminar borrador" description="Todavía no tiene número. Queda constancia en la auditoría.">
+      <DialogContent title="Eliminar factura" description="Todavía no tiene número. Queda constancia en la auditoría.">
         <FormError message={error} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

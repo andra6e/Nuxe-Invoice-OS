@@ -5,6 +5,9 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ReportFilters } from '@/components/analytics/report-filters'
 import { rangeText } from '@/components/analytics/report-parts'
+import { BarList } from '@/components/charts/bar-list'
+import { ChartPanel } from '@/components/charts/chart-panel'
+import { hue } from '@/components/charts/palette'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -18,6 +21,8 @@ import { reportParams, type RawParams } from '@/server/report-params'
 
 export const metadata: Metadata = { title: 'Consolidación por moneda' }
 
+/** Color fijo de las monedas habituales, aunque en un período falte alguna. */
+const HUES = ['USD', 'HNL', 'EUR', 'MXN']
 const KINDS: OpKind[] = ['service', 'issue', 'cash_in', 'accrued', 'cash_out']
 
 export default async function CurrencyReportPage({ searchParams }: { searchParams: Promise<RawParams> }) {
@@ -32,6 +37,9 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
     currency,
   })
   const missing = KINDS.filter((k) => k !== 'service').reduce((n, k) => n + (r.consolidated[k]?.missing ?? 0), 0)
+  const codes = [...new Set([...HUES, ...r.totals.map((t) => t.currency)])].filter((c) =>
+    r.totals.some((t) => t.currency === c),
+  )
   const money = (v: string) => formatMoney(v, currency)
 
   return (
@@ -75,69 +83,92 @@ export default async function CurrencyReportPage({ searchParams }: { searchParam
         ))}
       </dl>
 
-      <Panel>
-        <PanelHeader
+      {r.totals.length === 0 ? (
+        <Panel>
+          <PanelHeader icon={<Coins />} title="Por moneda original" />
+          <EmptyState title="Sin operaciones en este período" className="border-t border-border" />
+        </Panel>
+      ) : (
+        <ChartPanel
+          view="monedas"
           icon={<Coins />}
           title="Por moneda original"
-          description="Cada importe en su moneda y lo que aporta al total convertido. Las bases no se suman entre sí."
+          description={`Lo que aporta cada moneda, en ${currency}. Las bases no se suman entre sí.`}
+          chart={
+            <BarList
+              currency={currency}
+              rows={KINDS.filter((k) => r.consolidated[k]).map((k) => {
+                const parts = r.totals.filter((t) => t.kind === k)
+                return {
+                  key: k,
+                  label: KIND_LABEL[k],
+                  value: money(r.consolidated[k]!.converted),
+                  note: parts.map((t) => `${formatMoney(t.amount, t.currency)} ${t.currency}`).join(' · '),
+                  parts: codes.map((code, i) => ({
+                    label: code,
+                    amount: parts.find((t) => t.currency === code)?.converted ?? '0',
+                    fill: hue(HUES.includes(code) ? HUES.indexOf(code) : HUES.length + i),
+                  })),
+                }
+              })}
+            />
+          }
+          table={
+            <div
+              className="overflow-x-auto border-t border-border"
+              tabIndex={0}
+              role="region"
+              aria-label="Exposición por moneda"
+            >
+              <table className="w-full min-w-[640px] text-left text-[13px]">
+                <thead className="text-xs text-subtle">
+                  <tr className="border-b border-border">
+                    <th scope="col" className="px-5 py-2.5 font-medium">
+                      Base
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                      Operaciones
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                      Importe original
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                      Sin tasa
+                    </th>
+                    <th scope="col" className="px-5 py-2.5 text-right font-medium">
+                      En {currency}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {KINDS.flatMap((k) =>
+                    r.totals
+                      .filter((t) => t.kind === k)
+                      .map((t) => (
+                        <tr key={`${k}-${t.currency}`}>
+                          <th scope="row" className="px-5 py-2.5 font-normal text-fg">
+                            {KIND_LABEL[k]}
+                          </th>
+                          <td className="num px-3 py-2.5 text-right text-muted">{t.count}</td>
+                          <td className="num px-3 py-2.5 text-right text-fg">
+                            {formatMoney(t.amount, t.currency)}{' '}
+                            <span className="font-mono text-xs text-subtle">{t.currency}</span>
+                          </td>
+                          <td className="num px-3 py-2.5 text-right text-expense">
+                            {t.missing_count > 0 ? formatMoney(t.missing_amount, t.currency) : ''}
+                          </td>
+                          <td className="num px-5 py-2.5 text-right font-medium text-fg">
+                            {t.missing_count === t.count ? '—' : money(t.converted)}
+                          </td>
+                        </tr>
+                      )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          }
         />
-        {r.totals.length === 0 ? (
-          <EmptyState title="Sin operaciones en este período" className="border-t border-border" />
-        ) : (
-          <div
-            className="overflow-x-auto border-t border-border"
-            tabIndex={0}
-            role="region"
-            aria-label="Exposición por moneda"
-          >
-            <table className="w-full min-w-[640px] text-left text-[13px]">
-              <thead className="text-xs text-subtle">
-                <tr className="border-b border-border">
-                  <th scope="col" className="px-5 py-2.5 font-medium">
-                    Base
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                    Operaciones
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                    Importe original
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                    Sin tasa
-                  </th>
-                  <th scope="col" className="px-5 py-2.5 text-right font-medium">
-                    En {currency}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {KINDS.flatMap((k) =>
-                  r.totals
-                    .filter((t) => t.kind === k)
-                    .map((t) => (
-                      <tr key={`${k}-${t.currency}`}>
-                        <th scope="row" className="px-5 py-2.5 font-normal text-fg">
-                          {KIND_LABEL[k]}
-                        </th>
-                        <td className="num px-3 py-2.5 text-right text-muted">{t.count}</td>
-                        <td className="num px-3 py-2.5 text-right text-fg">
-                          {formatMoney(t.amount, t.currency)}{' '}
-                          <span className="font-mono text-xs text-subtle">{t.currency}</span>
-                        </td>
-                        <td className="num px-3 py-2.5 text-right text-expense">
-                          {t.missing_count > 0 ? formatMoney(t.missing_amount, t.currency) : ''}
-                        </td>
-                        <td className="num px-5 py-2.5 text-right font-medium text-fg">
-                          {t.missing_count === t.count ? '—' : money(t.converted)}
-                        </td>
-                      </tr>
-                    )),
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+      )}
 
       <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>

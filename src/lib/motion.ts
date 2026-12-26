@@ -1,10 +1,16 @@
 /**
- * Movimiento de toda la aplicación. Los mismos valores están en globals.css (--dur-*, --ease-*) para lo que se anima
- * solo con CSS. Reglas: transform y opacity, entradas más largas que salidas, nada en bucle, y `MotionConfig
- * reducedMotion="user"` (AppFrame) más el bloque prefers-reduced-motion de globals.css apagan el desplazamiento.
+ * Movimiento de toda la aplicación, en dos capas:
+ *
+ * - Funcional: explica un cambio (entra, sale, crece, pasa de un valor a otro). Dura menos de un segundo y no se repite.
+ *   Sus valores están aquí y, para lo que se anima solo con CSS, en globals.css (--dur-*, --ease-*, --stagger).
+ * - Ambiental: luz y partículas del Resumen. Vive entera en globals.css («Capa ambiental») y components/motion/ambient:
+ *   ciclos largos y desfasados, solo transform y opacity, detrás del contenido y sin recibir clics.
+ *
+ * Las entradas duran más que las salidas. `MotionConfig reducedMotion="user"` (AppFrame) y el bloque
+ * prefers-reduced-motion de globals.css apagan los desplazamientos, los contadores y toda la capa ambiental.
  */
-export const DUR = { fast: 0.12, base: 0.2, slow: 0.34, chart: 0.72 } as const
-export const EASE = { out: [0.2, 0, 0, 1], inOut: [0.4, 0, 0.2, 1] } as const
+export const DUR = { fast: 0.12, base: 0.2, slow: 0.34, chart: 0.72, count: 0.95 } as const
+export const EASE = { out: [0.2, 0, 0, 1], inOut: [0.4, 0, 0.2, 1], count: [0.16, 0.84, 0.3, 1] } as const
 
 /** Indicador que se desliza entre opciones (menú, pestañas, controles segmentados). */
 export const SLIDE = { type: 'spring', duration: 0.32, bounce: 0.14 } as const

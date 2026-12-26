@@ -42,7 +42,7 @@ export function ImportActions({ report: r }: { report: ImportReport }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title="Deshacer la importación"
-          description="Sus facturas, cobros y gastos quedan anulados y salen de las listas y los reportes. Los borradores se eliminan y los clientes que nadie más usa se archivan. Después puedes volver a importar los mismos archivos."
+          description="Sus facturas, cobros y gastos quedan anulados y salen de las listas y los reportes. Las que estaban sin enviar se eliminan y los clientes que nadie más usa se archivan. Después puedes volver a importar los mismos archivos."
         >
           <form
             className="space-y-3"

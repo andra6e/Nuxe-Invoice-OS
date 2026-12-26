@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Sistema Financiero',
+    name: 'Nuxe Financial OS',
     short_name: 'Finanzas',
     description: 'Facturación, cobros y gastos',
     lang: 'es',

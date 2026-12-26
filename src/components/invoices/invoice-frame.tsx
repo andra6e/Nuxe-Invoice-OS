@@ -161,7 +161,7 @@ export function InvoiceFrame({
         <div className="mx-auto" style={{ width: PAGE_WIDTH * scale, height: height * scale }}>
           <iframe
             ref={frame}
-            title={doc.number ? `Factura ${doc.number}` : 'Borrador de factura'}
+            title={doc.number ? `Factura ${doc.number}` : 'Factura'}
             srcDoc={html}
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"
             onLoad={paginate}

@@ -101,7 +101,7 @@ export function ImportReport({ report: r }: { report: Report }) {
             rows={rec.totals.map((t) => ({
               ...t,
               key: t.status,
-              name: t.status === 'issued' ? 'Emitidas' : 'Borradores',
+              name: t.status === 'issued' ? 'Emitidas' : 'Sin enviar',
             }))}
           />
           {rec.differences.length > 0 && (

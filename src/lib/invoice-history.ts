@@ -28,7 +28,7 @@ export function invoiceHistory(invoice: Source, timeZone: string): InvoiceEvent[
     {
       key: 'created',
       at: invoice.created_at,
-      title: late ? 'Registrada en el sistema' : 'Borrador creado',
+      title: late ? 'Registrada en el sistema' : 'Factura creada',
       tone: 'neutral',
       order: late ? 5 : 0,
     },

@@ -62,6 +62,23 @@
   --dur-slow: 340ms;
   --dur-chart: 720ms;
   --ease-chart: cubic-bezier(0.22, 0.8, 0.24, 1);
+  /* Separación entre elementos que entran en secuencia. */
+  --stagger: 45ms;
+  /* Capa ambiental: ciclos largos que nunca coinciden. */
+  --amb-a: 34s;
+  --amb-b: 43s;
+  --amb-c: 29s;
+  --amb-sheen: 26s;
+  --amb-breath: 9s;
+  --amb-strength: 1;
+}
+[data-theme='light'] {
+  --amb-strength: 0.75;
+}
+@media (prefers-color-scheme: light) {
+  [data-theme='system'] {
+    --amb-strength: 0.75;
+  }
 }
 
 /* ─────────────── Tema claro */
@@ -290,24 +307,81 @@
     display: block;
     height: 100%;
     background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 5px);
-    animation: meter-grow var(--dur-chart) var(--ease-chart) both;
+    animation: wipe-x var(--dur-chart) var(--ease-chart) backwards;
+    animation-delay: calc(min(var(--i, 0), 10) * var(--stagger) + 120ms);
     transition: width var(--dur-slow) var(--ease-out);
   }
 
-  /* Entrada de tarjetas y filas: sube y aparece una sola vez. `--i` escalona los primeros elementos. */
+  /* Entrada de tarjetas y paneles: sube y aparece una sola vez. `--i` marca su turno en la secuencia. */
   .rise {
-    animation: rise var(--dur-slow) var(--ease-out) both;
-    animation-delay: calc(min(var(--i, 0), 10) * 32ms);
+    animation: rise var(--dur-slow) var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 10) * var(--stagger));
+  }
+  /* El icono llega un instante después que su tarjeta. */
+  .icon-in > svg {
+    animation: icon-in 420ms var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 10) * var(--stagger) + 160ms);
+  }
+  /* Cifra con contador de entrada (ui/amount): escondida hasta que llega el código, como mucho este tiempo. */
+  .count-in {
+    animation: count-wait 1ms linear 1100ms backwards;
+  }
+  /* Barras de los gráficos: crecen desde su base. */
+  .grow-x {
+    transform-origin: left;
+    animation: grow-x var(--dur-chart) var(--ease-chart) backwards;
+    animation-delay: calc(min(var(--i, 0), 10) * var(--stagger));
+  }
+  .grow-y {
+    transform-origin: bottom;
+    animation: grow-y var(--dur-chart) var(--ease-chart) backwards;
+    animation-delay: calc(min(var(--i, 0), 12) * 32ms);
+  }
+  /* Un gráfico que aún no se ha visto espera a que se llegue a él (charts/chart-panel). */
+  [data-seen='false'] * {
+    animation-play-state: paused;
+  }
+  /* Filas de una tabla: aparecen en orden; de la novena en adelante, juntas. */
+  .rows-in > :is(tr, li) {
+    animation: row-in var(--dur-slow) var(--ease-out) backwards;
+    animation-delay: 270ms;
+  }
+  .rows-in > :nth-child(1) {
+    animation-delay: 30ms;
+  }
+  .rows-in > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .rows-in > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .rows-in > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .rows-in > :nth-child(5) {
+    animation-delay: 150ms;
+  }
+  .rows-in > :nth-child(6) {
+    animation-delay: 180ms;
+  }
+  .rows-in > :nth-child(7) {
+    animation-delay: 210ms;
+  }
+  .rows-in > :nth-child(8) {
+    animation-delay: 240ms;
   }
   /* Tarjeta que lleva a su detalle: se eleva apenas y aclara el borde. */
   .lift {
     transition:
       transform var(--dur) var(--ease-out),
       border-color var(--dur) var(--ease-out),
-      background-color var(--dur) var(--ease-out);
+      background-color var(--dur) var(--ease-out),
+      box-shadow var(--dur-slow) var(--ease-out),
+      opacity var(--dur) linear;
   }
   .lift:is(:hover, :focus-within) {
-    border-color: var(--border-strong);
+    border-color: color-mix(in oklab, var(--tint, var(--border-strong)) 38%, var(--border-strong));
+    box-shadow: 0 10px 34px -18px color-mix(in oklab, var(--tint, transparent) 55%, transparent);
   }
   @media (hover: hover) {
     .lift:hover {
@@ -316,6 +390,117 @@
   }
   .lift:active {
     transform: scale(0.995);
+  }
+}
+
+/* ─────────────── Mientras llega un filtro, las cifras anteriores se atenúan: no desaparecen ni se mezclan. */
+main :is(section, dl) {
+  transition: opacity var(--dur) linear;
+}
+main:has([role='group'][aria-busy='true']) :is(section, dl):not(:is(section, dl) *) {
+  opacity: 0.55;
+  transition-delay: 90ms;
+}
+
+/* ─────────────── Capa ambiental (solo el Resumen): detrás del contenido, sin recibir clics y solo con transform y
+   opacity. En pantallas táctiles queda quieta; con movimiento reducido y al imprimir, no existe. */
+.ambient {
+  position: absolute;
+  z-index: -1;
+  inset: -16px -24px auto;
+  height: 760px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Nace por debajo de la barra superior, que es opaca: sin este degradado se vería el corte. */
+  mask-image: linear-gradient(transparent, #000 140px, #000 60%, transparent);
+}
+.halo {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--halo), transparent);
+  opacity: calc(var(--amb-strength) * 0.16);
+  will-change: transform;
+}
+.halo-a {
+  --halo: var(--accent);
+  left: 4%;
+  top: -110px;
+  width: 620px;
+  height: 420px;
+  animation: drift-a var(--amb-a) ease-in-out infinite alternate;
+}
+.halo-b {
+  --halo: var(--blue);
+  right: -60px;
+  top: 40px;
+  width: 560px;
+  height: 480px;
+  animation: drift-b var(--amb-b) ease-in-out infinite alternate;
+}
+.halo-c {
+  --halo: var(--accent);
+  left: 32%;
+  top: 300px;
+  width: 700px;
+  height: 420px;
+  opacity: calc(var(--amb-strength) * 0.1);
+  animation: drift-a var(--amb-c) ease-in-out -11s infinite alternate-reverse;
+}
+.motes {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.motes > span {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  animation: mote 24s ease-in-out infinite;
+}
+/* Destello: cruza la tarjeta en un par de segundos y descansa el resto del ciclo. Cada tarjeta, a su hora. */
+.sheen {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in oklab, var(--tint, #fff) 14%, transparent),
+    transparent
+  );
+  opacity: 0;
+  animation: sheen var(--amb-sheen) ease-in-out calc(var(--i, 0) * 5.7s + 2.5s) infinite;
+}
+/* El tinte de la esquina respira; la tarjeta no se mueve. */
+.breathe-tint::before {
+  transform-origin: 100% 0;
+  animation: tint calc(13s + var(--i, 0) * 2.3s) ease-in-out infinite alternate;
+}
+/* Halo que respira detrás de un gráfico, con el color de la parte iluminada. */
+.breath {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0.12;
+  mask-image: radial-gradient(closest-side, #000, transparent);
+  transition: background-color var(--dur-chart) linear;
+  animation: breath var(--amb-breath) ease-in-out infinite alternate;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .motes,
+  .sheen {
+    display: none;
+  }
+  .halo,
+  .breathe-tint::before {
+    animation: none;
+  }
+  .ambient {
+    inset-inline: -16px;
   }
 }
 
@@ -476,9 +661,109 @@ select optgroup {
     transform: translateY(8px);
   }
 }
-@keyframes meter-grow {
+@keyframes grow-x {
   from {
-    width: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* Descubre sin deformar: para rayas y trazos. */
+@keyframes wipe-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes count-wait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* Ambiental */
+@keyframes drift-a {
+  to {
+    transform: translate3d(90px, 46px, 0) scale(1.12);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-120px, 70px, 0) scale(0.92);
+  }
+}
+@keyframes mote {
+  0%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+  35% {
+    opacity: 0.42;
+  }
+  60% {
+    opacity: 0.28;
+    transform: translate3d(var(--dx), var(--dy), 0);
+  }
+  80% {
+    opacity: 0;
+    transform: translate3d(calc(var(--dx) * 1.2), calc(var(--dy) * 1.3), 0);
+  }
+}
+@keyframes sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+  3% {
+    opacity: 1;
+  }
+  9% {
+    opacity: 1;
+  }
+  12%,
+  100% {
+    opacity: 0;
+    transform: translateX(240%);
+  }
+}
+@keyframes tint {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+@keyframes breath {
+  to {
+    opacity: 0.26;
+    transform: scale(1.07);
   }
 }
 /* Trazo que se dibuja: el elemento lleva pathLength="1". */
@@ -527,8 +812,21 @@ select optgroup {
   ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    animation-play-state: running !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  .motes,
+  .sheen {
+    display: none;
+  }
+  .count-in,
+  .halo,
+  .breath,
+  .breathe-tint::before {
+    animation: none !important;
   }
 }
 
@@ -648,11 +946,19 @@ select optgroup {
   @page {
     margin: 14mm;
   }
+  /* En papel todo sale terminado: sin capa ambiental ni gráficos a medio dibujar. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+  .ambient,
+  .motes,
+  .sheen,
+  .breath,
   .no-print,
   aside,
-  nav,
-  header:has(> button[aria-label^='Buscar']),
-  header:has(> button[aria-label^='Buscar']) + div {
+  nav {
     display: none !important;
   }
   main {

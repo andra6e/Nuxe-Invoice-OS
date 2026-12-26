@@ -1,4 +1,4 @@
-# Sistema Financiero 2027
+# Nuxe Financial OS
 
 Facturación, cobros, gastos y reportes de Nuxe Productions y Estrategia de Contenido. Next.js 16 + Supabase + Vercel, en planes gratuitos.
 

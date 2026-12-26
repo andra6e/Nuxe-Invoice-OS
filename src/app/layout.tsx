@@ -11,9 +11,9 @@ const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'], dis
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'], display: 'swap' })
 
 export const metadata: Metadata = {
-  title: { default: 'Sistema Financiero', template: '%s · Sistema Financiero' },
+  title: { default: 'Nuxe Financial OS', template: '%s · Nuxe Financial OS' },
   description: 'Facturación, cobros y gastos',
-  applicationName: 'Sistema Financiero',
+  applicationName: 'Nuxe Financial OS',
   appleWebApp: { capable: true, title: 'Finanzas', statusBarStyle: 'black' },
   formatDetection: { telephone: false, email: false, address: false },
   robots: { index: false, follow: false },

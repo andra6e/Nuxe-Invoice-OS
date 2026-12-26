@@ -8,6 +8,15 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Gráficos en Reportes y movimiento del Resumen (2026-12-26)
+| Pedido del Owner | Resultado |
+|---|---|
+| Quitar «borrador» y nombre nuevo | D-088 |
+| Reportes con gráficos y opción de tabla | D-090, DESIGN_SYSTEM §5 |
+| Movimiento del Resumen | D-089, DESIGN_SYSTEM §3 |
+
+Sin migraciones ni cambios de cálculo. Comprobado en Chrome con datos inventados, a 1440 y 390 px, en oscuro y claro: contador que termina en el importe exacto, cambio de período, tabla recordada, impresión, movimiento reducido con 0 animaciones, 0 violaciones de axe en 7 pantallas, sin errores de consola ni desbordes. En reposo, el Resumen usa un 1.5 % del hilo principal. No probado: Safari, Firefox ni un teléfono real.
+
 ## Borradores en «Por cobrar» (2026-12-26)
 Regla del Owner: un borrador es trabajo hecho que falta enviar, así que se debe (D-087). La pantalla lo llama «Sin enviar». Migración 18: redefine dos lecturas; ninguna tabla ni registro cambia. Pruebas: 402/402.
 

@@ -82,7 +82,7 @@ export default async function DeliverablesPage({ searchParams }: { searchParams:
                   <span className="block text-subtle">{period ?? 'Sin período'}</span>
                 </p>
                 <div className="flex items-center gap-2">
-                  <Badge>{d.invoice_number ?? 'Borrador'}</Badge>
+                  <Badge>{d.invoice_number ?? 'Sin enviar'}</Badge>
                   {d.drive_url && (
                     <a
                       href={d.drive_url}

@@ -3,9 +3,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Notice, ReportHeader } from '@/components/analytics/report-parts'
+import { BarList, type BarPart } from '@/components/charts/bar-list'
+import { ChartPanel } from '@/components/charts/chart-panel'
+import { Columns } from '@/components/charts/columns'
 import { Button } from '@/components/ui/button'
 import { Metric } from '@/components/ui/metric'
-import { Panel, PanelHeader } from '@/components/ui/panel'
 import { BUCKET_LABEL } from '@/lib/analytics'
 import { formatDate, formatMoney } from '@/lib/format'
 import { getAnalytics, getDebtors } from '@/server/queries'
@@ -68,6 +70,8 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
       <Debtors rows={debtors} currency={p.currency} at={a.at} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Aging
+          view="antiguedad-cobrar"
+          index={5}
           title="Antigüedad de lo que te deben"
           icon={<HandCoins />}
           summary={receivable}
@@ -76,6 +80,8 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
           href={`/analytics/detail?${p.query({ tipo: 'receivable' })}`}
         />
         <Aging
+          view="antiguedad-pagar"
+          index={6}
           title="Antigüedad de lo que debes"
           icon={<Receipt />}
           summary={payable}
@@ -92,37 +98,80 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
 function Debtors({ rows, currency, at }: { rows: Debtor[]; currency: string; at: string }) {
   if (rows.length === 0) return null
   return (
-    <Panel>
-      <PanelHeader icon={<Users />} title="Quién te debe" description={`Al ${formatDate(at)}`} />
-      <ul className="divide-y divide-border border-t border-border">
-        {rows.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-[13px]">
-            <Link href={`/clients/${c.id}`} className="min-w-0 basis-40 truncate font-medium text-fg hover:underline">
-              {c.name}
-            </Link>
-            <ul className="order-last flex min-w-0 basis-full flex-wrap gap-1.5 sm:order-none sm:flex-1 sm:basis-0">
-              {c.invoices.map((i) => (
-                <li key={i.id}>
-                  <Link
-                    href={`/invoices/${i.id}`}
-                    className="num inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg"
-                  >
-                    {i.number && `${i.number} · `}
-                    {formatMoney(i.balance, i.currency)} ·{' '}
-                    {i.number === null ? 'sin enviar' : i.days > 0 ? `${i.days} días` : 'por vencer'}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <span className="num ml-auto text-[15px] font-semibold text-fg">{formatMoney(c.amount, currency)}</span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+    <ChartPanel
+      view="deudores"
+      icon={<Users />}
+      title="Quién te debe"
+      description={`Al ${formatDate(at)}`}
+      index={4}
+      chart={
+        <BarList
+          currency={currency}
+          noun="clientes"
+          rows={rows.map((c) => ({
+            key: c.id,
+            label: c.name,
+            href: `/clients/${c.id}`,
+            note: `${c.invoices.length} ${c.invoices.length === 1 ? 'factura' : 'facturas'}`,
+            value: formatMoney(c.amount, currency),
+            parts: debtParts(c, currency, at),
+          }))}
+        />
+      }
+      table={<DebtorList rows={rows} currency={currency} />}
+    />
+  )
+}
+
+/** La deuda partida por lo que hay que hacer con ella. Con saldos en otra moneda no se inventa el reparto: barra única. */
+function debtParts(c: Debtor, currency: string, at: string): BarPart[] {
+  if (c.invoices.some((i) => i.currency !== currency))
+    return [{ label: 'Saldo convertido', amount: c.amount, fill: 'var(--blue)' }]
+  const sum = (match: (i: Debtor['invoices'][number]) => boolean) =>
+    c.invoices
+      .filter(match)
+      .reduce((n, i) => n + Number(i.balance), 0)
+      .toFixed(2)
+  const late = (i: Debtor['invoices'][number]) => !!i.number && !!i.due_date && i.due_date < at
+  return [
+    { label: 'Vencida', amount: sum(late), fill: 'var(--danger)' },
+    { label: 'Pendiente', amount: sum((i) => !!i.number && !late(i)), fill: 'var(--chart-in)' },
+    { label: 'Sin enviar', amount: sum((i) => !i.number), fill: 'var(--border-strong)' },
+  ]
+}
+
+function DebtorList({ rows, currency }: { rows: Debtor[]; currency: string }) {
+  return (
+    <ul className="rows-in divide-y divide-border border-t border-border">
+      {rows.map((c) => (
+        <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-[13px]">
+          <Link href={`/clients/${c.id}`} className="min-w-0 basis-40 truncate font-medium text-fg hover:underline">
+            {c.name}
+          </Link>
+          <ul className="order-last flex min-w-0 basis-full flex-wrap gap-1.5 sm:order-none sm:flex-1 sm:basis-0">
+            {c.invoices.map((i) => (
+              <li key={i.id}>
+                <Link
+                  href={`/invoices/${i.id}`}
+                  className="num inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg"
+                >
+                  {i.number && `${i.number} · `}
+                  {formatMoney(i.balance, i.currency)} ·{' '}
+                  {i.number === null ? 'sin enviar' : i.days > 0 ? `${i.days} días` : 'por vencer'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <span className="num ml-auto text-[15px] font-semibold text-fg">{formatMoney(c.amount, currency)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 function Aging({
+  view,
+  index,
   title,
   icon,
   summary,
@@ -130,6 +179,8 @@ function Aging({
   currency,
   href,
 }: {
+  view: string
+  index: number
   title: string
   icon: React.ReactNode
   summary: OpenSummary
@@ -137,39 +188,61 @@ function Aging({
   currency: string
   href: string
 }) {
-  const max = Math.max(...summary.buckets.map((b) => Number(b.amount)), 0)
+  const label = (b: OpenSummary['buckets'][number]) => BUCKET_LABEL[b.bucket] ?? b.bucket
+  const docs = (n: number) => `${n} ${n === 1 ? 'documento' : 'documentos'}`
   return (
-    <Panel>
-      <PanelHeader
-        icon={icon}
-        title={title}
-        description="Días desde el vencimiento o la emisión"
-        actions={
-          <Button size="sm" className="no-print" asChild>
-            <Link href={href}>Ver documentos</Link>
-          </Button>
-        }
-      />
-      <ul className="space-y-3 px-5 pb-5 text-[13px]">
-        {summary.buckets.map((b) => (
-          <li key={b.bucket} className="grid grid-cols-[108px_1fr_auto] items-center gap-3">
-            <span className="text-muted">{BUCKET_LABEL[b.bucket]}</span>
-            <span aria-hidden className="h-3">
-              <span
-                className="block h-full rounded-r-[4px]"
-                style={{
-                  width: max ? `${(Number(b.amount) / max) * 100}%` : 0,
-                  minWidth: Number(b.amount) > 0 ? 3 : 0,
-                  background: color,
-                }}
-              />
-            </span>
-            <span className="num text-right text-fg">
-              {formatMoney(b.amount, currency)} <span className="text-xs text-subtle">({b.count})</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+    <ChartPanel
+      view={view}
+      icon={icon}
+      title={title}
+      description="Días desde el vencimiento o la emisión"
+      index={index}
+      actions={
+        <Button size="sm" className="no-print" asChild>
+          <Link href={href}>Ver documentos</Link>
+        </Button>
+      }
+      chart={
+        <Columns
+          currency={currency}
+          fill={color}
+          items={summary.buckets.map((b) => ({
+            key: b.bucket,
+            label: label(b).replace('Más de 90 días', '+90').replace(' días', ''),
+            title: label(b),
+            amount: b.amount,
+            note: b.count ? docs(b.count) : undefined,
+          }))}
+        />
+      }
+      table={
+        <table className="w-full border-t border-border text-left text-[13px]">
+          <thead className="text-xs text-subtle">
+            <tr className="border-b border-border">
+              <th scope="col" className="px-5 py-2.5 font-medium">
+                Antigüedad
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                Documentos
+              </th>
+              <th scope="col" className="px-5 py-2.5 text-right font-medium">
+                Saldo
+              </th>
+            </tr>
+          </thead>
+          <tbody className="rows-in divide-y divide-border">
+            {summary.buckets.map((b) => (
+              <tr key={b.bucket}>
+                <th scope="row" className="px-5 py-2.5 font-normal text-fg">
+                  {label(b)}
+                </th>
+                <td className="num px-3 py-2.5 text-right text-muted">{b.count}</td>
+                <td className="num px-5 py-2.5 text-right text-fg">{formatMoney(b.amount, currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      }
+    />
   )
 }

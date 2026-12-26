@@ -96,7 +96,7 @@ const FIELD_LABEL: Record<string, string> = {
 const VALUE_LABEL: Record<string, string> = {
   true: 'Sí',
   false: 'No',
-  draft: 'Borrador',
+  draft: 'Sin enviar',
   issued: 'Emitida',
   void: 'Anulado',
   confirmed: 'Confirmado',
