@@ -1,0 +1,324 @@
+'use client'
+
+import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowRight, Coins, History, Plus, RotateCcw } from 'lucide-react'
+import * as React from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { useActionForm } from '@/components/forms/use-action-form'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Field, fieldAria, FormError, Input, NativeSelect } from '@/components/ui/field'
+import { Panel, PanelHeader } from '@/components/ui/panel'
+import { formatDate, formatRate } from '@/lib/format'
+import { exchangeRateSchema, type ExchangeRateInput } from '@/lib/schemas'
+import { setExchangeRate } from '@/server/actions/currencies'
+import type { Currency, ExchangeRate } from '@/server/types'
+
+type DialogState = { mode: 'new' } | { mode: 'override'; rate: ExchangeRate }
+
+export function RatesManager({
+  orgId,
+  today,
+  reportingCurrency,
+  currencies,
+  rates,
+  canOverride,
+}: {
+  orgId: string
+  today: string
+  reportingCurrency: string
+  currencies: Currency[]
+  rates: ExchangeRate[]
+  canOverride: boolean
+}) {
+  const [dialog, setDialog] = React.useState<DialogState | null>(null)
+  const overridden = React.useMemo(() => new Set(rates.map((r) => r.overrides_id).filter(Boolean)), [rates])
+
+  // Tasa vigente por par: la de fecha más reciente que nadie sobrescribió.
+  const current = React.useMemo(() => {
+    const map = new Map<string, ExchangeRate>()
+    for (const r of rates) {
+      if (overridden.has(r.id)) continue
+      const key = `${r.base}-${r.quote}`
+      if (!map.has(key)) map.set(key, r)
+    }
+    return [...map.values()]
+  }, [rates, overridden])
+
+  const symbol = (code: string) => currencies.find((c) => c.code === code)?.symbol ?? code
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <Panel>
+          <PanelHeader icon={<Coins />} title="Monedas activas" description={`Consolidación en ${reportingCurrency}`} />
+          <ul className="divide-y divide-border border-t border-border">
+            {currencies.map((c) => (
+              <li key={c.code} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
+                <span className="grid h-7 w-11 place-items-center rounded-md border border-border bg-surface-2 font-mono text-xs text-fg">
+                  {c.code}
+                </span>
+                <span className="flex-1 text-fg">{c.name}</span>
+                <span className="num text-muted">{c.symbol}</span>
+                {c.code === reportingCurrency && <Badge tone="accent">Principal</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Tasas vigentes"
+            description="La más reciente de cada par. Las facturas guardan la tasa del día en que se registran."
+            actions={
+              canOverride && (
+                <Button variant="primary" size="sm" onClick={() => setDialog({ mode: 'new' })}>
+                  <Plus /> Registrar tasa
+                </Button>
+              )
+            }
+          />
+          {current.length === 0 ? (
+            <EmptyState
+              title="Sin tasas registradas"
+              description="Registra la tasa USD → HNL para que lo cobrado en lempiras se convierta en los reportes. No se inventa ninguna tasa."
+              className="border-t border-border"
+            />
+          ) : (
+            <ul className="grid gap-3 border-t border-border p-5 sm:grid-cols-2">
+              {current.map((r) => (
+                <li key={r.id} className="rounded-xl border border-border bg-surface-2/40 px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                    {r.base} <ArrowRight className="size-3" aria-hidden /> {r.quote}
+                  </p>
+                  <p className="num mt-1 text-xl font-semibold tracking-[-0.01em] text-fg">
+                    1 {r.base} = {symbol(r.quote)} {formatRate(r.rate)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-subtle">
+                    Desde {formatDate(r.effective_date)} ·{' '}
+                    {r.source === 'manual' ? 'manual' : r.source.replace('provider:', '')}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      <Panel>
+        <PanelHeader
+          icon={<History />}
+          title="Historial"
+          description="Las tasas nunca se editan: corregir una crea otra que la sustituye"
+        />
+        {rates.length === 0 ? (
+          <p className="border-t border-border px-5 py-8 text-center text-[13px] text-muted">Aún no hay historial.</p>
+        ) : (
+          <div className="overflow-x-auto border-t border-border">
+            <table className="w-full min-w-[620px] text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted">
+                  <th scope="col" className="px-5 py-2.5 font-medium">
+                    Fecha efectiva
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Par
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                    Tasa
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Nota
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-5 py-2.5">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rates.map((r) => {
+                  const replaced = overridden.has(r.id)
+                  return (
+                    <tr key={r.id} className={replaced ? 'text-subtle' : 'text-fg'}>
+                      <td className="num px-5 py-2.5">{formatDate(r.effective_date)}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs">
+                        {r.base} → {r.quote}
+                      </td>
+                      <td className={`num px-3 py-2.5 text-right ${replaced ? 'line-through' : ''}`}>
+                        {formatRate(r.rate)}
+                      </td>
+                      <td className="max-w-[220px] truncate px-3 py-2.5 text-muted">{r.note ?? '—'}</td>
+                      <td className="px-3 py-2.5">
+                        {replaced ? (
+                          <Badge tone="muted">Sustituida</Badge>
+                        ) : r.overrides_id ? (
+                          <Badge tone="warning">Corrección</Badge>
+                        ) : (
+                          <Badge>Registrada</Badge>
+                        )}
+                      </td>
+                      <td className="px-5 py-2.5 text-right">
+                        {canOverride && !replaced && (
+                          <Button size="sm" variant="ghost" onClick={() => setDialog({ mode: 'override', rate: r })}>
+                            <RotateCcw /> Corregir
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      {dialog && (
+        <RateDialog
+          key={dialog.mode === 'override' ? dialog.rate.id : 'new'}
+          orgId={orgId}
+          today={today}
+          currencies={currencies}
+          reportingCurrency={reportingCurrency}
+          state={dialog}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function RateDialog({
+  orgId,
+  today,
+  currencies,
+  reportingCurrency,
+  state,
+  onClose,
+}: {
+  orgId: string
+  today: string
+  currencies: Currency[]
+  reportingCurrency: string
+  state: DialogState
+  onClose: () => void
+}) {
+  const override = state.mode === 'override' ? state.rate : null
+  const fallbackQuote =
+    currencies.find((c) => c.code === 'HNL')?.code ?? currencies.find((c) => c.code !== reportingCurrency)?.code ?? ''
+  const form = useForm<ExchangeRateInput>({
+    resolver: zodResolver(exchangeRateSchema) as never,
+    defaultValues: {
+      base: override?.base ?? reportingCurrency,
+      quote: override?.quote ?? fallbackQuote,
+      rate: override ? String(override.rate) : '',
+      effective_date: override?.effective_date ?? today,
+      note: '',
+      overrides_id: override?.id ?? '',
+    },
+  })
+  const { onSubmit, pending, formError } = useActionForm(form, (v) => setExchangeRate(orgId, v), { onSuccess: onClose })
+  const e = form.formState.errors
+  const base = useWatch({ control: form.control, name: 'base' })
+  const quote = useWatch({ control: form.control, name: 'quote' })
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        title={override ? 'Corregir tasa' : 'Registrar tasa'}
+        description={
+          override
+            ? `Sustituye la tasa ${override.base} → ${override.quote} del ${formatDate(override.effective_date)}. La anterior queda en el historial.`
+            : 'Tasa del día según tu banco o la fuente que uses.'
+        }
+      >
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <FormError message={formError} />
+          {override ? (
+            <dl className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-2/40 px-4 py-3 text-[13px]">
+              <div>
+                <dt className="text-xs text-muted">Par</dt>
+                <dd className="font-mono text-fg">
+                  {override.base} → {override.quote}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Fecha efectiva</dt>
+                <dd className="num text-fg">{formatDate(override.effective_date)}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs text-muted">Tasa actual</dt>
+                <dd className="num text-fg line-through decoration-subtle">{formatRate(override.rate)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="De" htmlFor="fx-base" error={e.base?.message}>
+                <NativeSelect {...fieldAria('fx-base', e.base?.message)} {...form.register('base')}>
+                  {currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="A" htmlFor="fx-quote" error={e.quote?.message}>
+                <NativeSelect {...fieldAria('fx-quote', e.quote?.message)} {...form.register('quote')}>
+                  {currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field
+                label="Fecha efectiva"
+                htmlFor="fx-date"
+                error={e.effective_date?.message}
+                className="col-span-2 sm:col-span-1"
+              >
+                <Input
+                  {...fieldAria('fx-date', e.effective_date?.message)}
+                  {...form.register('effective_date')}
+                  type="date"
+                  max={today}
+                />
+              </Field>
+            </div>
+          )}
+          <Field label={`1 ${base || '—'} equivale a (${quote || '—'})`} htmlFor="fx-rate" error={e.rate?.message}>
+            <Input
+              {...fieldAria('fx-rate', e.rate?.message)}
+              {...form.register('rate')}
+              inputMode="decimal"
+              placeholder="26.2500"
+              className="num"
+              autoFocus
+            />
+          </Field>
+          <Field
+            label="Nota (opcional)"
+            htmlFor="fx-note"
+            hint="Fuente o motivo, por ejemplo «BCH, venta»"
+            error={e.note?.message}
+          >
+            <Input {...fieldAria('fx-note', e.note?.message, true)} {...form.register('note')} />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" loading={pending}>
+              {override ? 'Guardar corrección' : 'Registrar'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

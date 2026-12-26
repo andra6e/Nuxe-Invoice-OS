@@ -1,0 +1,25 @@
+# Qué NO entra en el grafo de Graphify (se suma a .gitignore).
+# Secretos: ningún archivo de entorno, ni siquiera el de ejemplo.
+.env*
+
+# Herramientas y salidas generadas
+node_modules/
+.next/
+.claude/
+graphify-out/
+package-lock.json
+next-env.d.ts
+*.tsbuildinfo
+
+# Datos reales
+data/
+imports/
+
+# Fichas de fases que aún no empiezan: son plan, no sistema.
+# Al iniciar una fase, borra su línea.
+docs/development/phases/PHASE_06.md
+docs/development/phases/PHASE_07.md
+docs/development/phases/PHASE_08.md
+docs/development/phases/PHASE_09.md
+docs/development/phases/PHASE_10.md
+docs/development/phases/PHASE_11.md

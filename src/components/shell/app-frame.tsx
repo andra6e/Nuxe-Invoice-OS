@@ -1,0 +1,111 @@
+'use client'
+
+import { Search } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import * as React from 'react'
+import { ViewTransition } from 'react'
+import { Toaster } from '@/components/ui/toast'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { CommandPalette } from './command-palette'
+import { isActive, mobileItems, pageTitle, type NavItem } from './nav'
+import { ScopeSwitcher, type ScopeOption } from './scope-switcher'
+import { Logo, Sidebar } from './sidebar'
+import { UserMenu, type UserMenuProps } from './user-menu'
+
+export type AppFrameProps = {
+  visible: NavItem['key'][]
+  user: UserMenuProps
+  businesses: (ScopeOption & { slug: string; canEdit: boolean })[]
+  scopeId: string | null
+  orgName: string
+  children: React.ReactNode
+}
+
+export function AppFrame({ visible, user, businesses, scopeId, orgName, children }: AppFrameProps) {
+  const pathname = usePathname()
+  const [paletteOpen, setPaletteOpen] = React.useState(false)
+  const title = pageTitle(pathname)
+
+  return (
+    <TooltipProvider delayDuration={250}>
+      <Toaster>
+        <div className="flex min-h-dvh">
+          <Sidebar visible={visible} user={user} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-bg/85 px-4 backdrop-blur-md md:border-b-0 md:bg-bg md:px-6 md:backdrop-blur-none">
+              <Link href="/overview" aria-label="Ir al resumen" className="md:hidden">
+                <Logo className="size-8" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[19px] font-medium leading-7 tracking-[-0.01em] text-fg">{title}</h1>
+                <p className="hidden truncate text-xs text-subtle sm:block md:hidden">{orgName}</p>
+              </div>
+              <div className="hidden sm:block">
+                <ScopeSwitcher businesses={businesses} scopeId={scopeId} />
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="flex h-9 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-muted md:w-64"
+                aria-label="Buscar (Ctrl+K)"
+              >
+                <Search className="size-4" aria-hidden />
+                <span className="hidden flex-1 text-left md:inline">Buscar</span>
+                <kbd className="hidden rounded-md border border-border px-1.5 text-[11px] md:inline">Ctrl K</kbd>
+              </button>
+              <div className="md:hidden">
+                <UserMenu {...user} side="top" />
+              </div>
+            </header>
+            <div className="border-b border-border px-4 py-2 sm:hidden">
+              <ScopeSwitcher businesses={businesses} scopeId={scopeId} />
+            </div>
+            <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-28 md:px-6 md:pb-10">
+              <ViewTransition key={pathname} enter="vt-page" exit="vt-page" default="none">
+                <div>{children}</div>
+              </ViewTransition>
+            </main>
+          </div>
+        </div>
+        <MobileNav visible={visible} pathname={pathname} />
+        <CommandPalette
+          visible={visible}
+          businesses={businesses.map((b) => ({ slug: b.slug, name: b.name, canEdit: b.canEdit }))}
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+        />
+      </Toaster>
+    </TooltipProvider>
+  )
+}
+
+function MobileNav({ visible, pathname }: { visible: NavItem['key'][]; pathname: string }) {
+  const items = mobileItems(visible)
+  return (
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-rail/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden [view-transition-name:mobile-nav]"
+    >
+      {items.map((item) => {
+        const active = isActive(item, pathname, items)
+        const Icon = item.icon
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition-colors',
+              active ? 'text-fg' : 'text-subtle',
+            )}
+          >
+            <Icon className={cn('size-5 stroke-[1.6]', active && 'text-accent')} aria-hidden />
+            {item.label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

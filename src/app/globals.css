@@ -1,0 +1,305 @@
+@import 'tailwindcss';
+
+/* ─────────────── Tokens · tema oscuro (por defecto). Referencia: docs/referencia/dashboard-referencia.png */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121213;
+  --bg-rail: #121213;
+  --surface: #1b1b1d;
+  --surface-2: #222225;
+  --surface-3: #29292d;
+  --border: #29292c;
+  --border-strong: #3a3a3f;
+  --text: #f2f2f3;
+  --text-muted: #a4a4aa;
+  --text-subtle: #8a8a91;
+
+  --accent: #2bd2c1;
+  --accent-fg: #062522;
+  --accent-soft: rgb(43 210 193 / 0.12);
+  --primary-from: #1a76ad;
+  --primary-to: #176aa0;
+  --primary-fg: #ffffff;
+  --expense: #e9a23b;
+  --expense-soft: rgb(233 162 59 / 0.12);
+  --violet: #8178f2;
+  --violet-soft: rgb(129 120 242 / 0.14);
+  --blue: #3ea8dc;
+  --blue-soft: rgb(62 168 220 / 0.13);
+  --success: #45d08a;
+  --success-soft: rgb(69 208 138 / 0.12);
+  --danger: #f06a6a;
+  --danger-soft: rgb(240 106 106 / 0.12);
+
+  --meter-off: #36363b;
+  --dot: rgb(255 255 255 / 0.11);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+/* ─────────────── Tema claro */
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f3f4;
+  --bg-rail: #f3f3f4;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #ececee;
+  --border: #e3e3e6;
+  --border-strong: #d0d0d5;
+  --text: #17171a;
+  --text-muted: #5c5c63;
+  --text-subtle: #6b6b72;
+
+  --accent: #0a776d;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(14 138 127 / 0.1);
+  --primary-from: #1a76ad;
+  --primary-to: #155f90;
+  --primary-fg: #ffffff;
+  --expense: #955706;
+  --expense-soft: rgb(176 104 10 / 0.1);
+  --violet: #5a4fd4;
+  --violet-soft: rgb(90 79 212 / 0.1);
+  --blue: #186d9b;
+  --blue-soft: rgb(28 124 176 / 0.1);
+  --success: #167446;
+  --success-soft: rgb(28 135 83 / 0.1);
+  --danger: #c4303b;
+  --danger-soft: rgb(196 48 59 / 0.09);
+
+  --meter-off: #dcdce0;
+  --dot: rgb(0 0 0 / 0.09);
+  --shadow-pop: 0 12px 32px rgb(20 20 30 / 0.14);
+}
+
+/* «Sistema» sigue al sistema operativo sin JavaScript. */
+@media (prefers-color-scheme: light) {
+  [data-theme='system'] {
+    color-scheme: light;
+    --bg: #f3f3f4;
+    --bg-rail: #f3f3f4;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --surface-3: #ececee;
+    --border: #e3e3e6;
+    --border-strong: #d0d0d5;
+    --text: #17171a;
+    --text-muted: #5c5c63;
+    --text-subtle: #6b6b72;
+    --accent: #0a776d;
+    --accent-fg: #ffffff;
+    --accent-soft: rgb(14 138 127 / 0.1);
+    --primary-from: #1a76ad;
+    --primary-to: #155f90;
+    --expense: #955706;
+    --expense-soft: rgb(176 104 10 / 0.1);
+    --violet: #5a4fd4;
+    --violet-soft: rgb(90 79 212 / 0.1);
+    --blue: #186d9b;
+    --blue-soft: rgb(28 124 176 / 0.1);
+    --success: #167446;
+    --success-soft: rgb(28 135 83 / 0.1);
+    --danger: #c4303b;
+    --danger-soft: rgb(196 48 59 / 0.09);
+    --meter-off: #dcdce0;
+    --dot: rgb(0 0 0 / 0.09);
+    --shadow-pop: 0 12px 32px rgb(20 20 30 / 0.14);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-rail: var(--bg-rail);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-expense: var(--expense);
+  --color-expense-soft: var(--expense-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-control: 10px;
+  --radius-panel: 16px;
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    background: var(--bg);
+    transition:
+      background-color 180ms var(--ease-in-out),
+      color 180ms var(--ease-in-out);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* Cifras siempre tabulares. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Panel con tinte de color y trama de puntos en la esquina, como las tarjetas KPI de la referencia. */
+  .panel-tint {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .panel-tint::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in oklab, var(--tint, var(--accent)) 16%, transparent),
+      transparent 62%
+    );
+  }
+  .panel-tint::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 55%;
+    height: 70%;
+    z-index: -1;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+    background-size: 9px 9px;
+    mask-image: radial-gradient(90% 90% at 100% 0%, #000 10%, transparent 70%);
+  }
+
+  /* Trama de puntos sutil para los fondos de gráficos. */
+  .dot-grid {
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+    background-size: 12px 12px;
+  }
+
+  /* Medidor «código de barras»: rayas finas, la parte llena con el color de la serie. */
+  .meter {
+    --meter-color: var(--accent);
+    height: 18px;
+    background: repeating-linear-gradient(90deg, var(--meter-off) 0 2px, transparent 2px 5px);
+  }
+  .meter > span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 5px);
+    transition: width 400ms var(--ease-out);
+  }
+}
+
+/* ─────────────── Transición entre rutas (ViewTransition de React) */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.vt-page) {
+  animation: 120ms var(--ease-in-out) both vt-fade-out;
+}
+::view-transition-new(.vt-page) {
+  animation: 220ms 60ms var(--ease-out) both vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes dlg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dlg-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+}
+@keyframes dlg-sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+}

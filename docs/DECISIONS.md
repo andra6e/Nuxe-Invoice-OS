@@ -1,0 +1,235 @@
+# Decisiones y supuestos
+
+Cada decisión tiene un estado:
+
+- **Adoptada**: decisión menor o técnica, tomada con la opción segura.
+- **Propuesta**: requiere la confirmación del Owner antes de la fase que la usa.
+- **Pendiente**: afecta dinero, permisos, privacidad o estructura. Sin respuesta no se implementa.
+
+Las preguntas abiertas están al final (P1 a P6).
+
+---
+
+## D-001 · Sistema nuevo, separado de la v1 · Adoptada (confirmada por el Owner, 2026-12-25)
+El esquema de la v1 no admite multi-negocio, asignaciones de pago, tasas históricas ni gasto devengado (diagnóstico de la Fase 0, documento privado). El sistema nuevo se construye en esta carpeta, con un proyecto de Supabase nuevo. La v1 sigue en servicio hasta el corte (Fase 10). Sus datos se importan con conciliación, sin modificar ni borrar la v1. Se descarta migrar el esquema de producción sobre la marcha porque cambia claves y reglas de saldo con 111 facturas reales dentro.
+
+## D-002 · Stack · Adoptada
+Next.js 16 (App Router) + React 19 + TypeScript estricto; Tailwind CSS 4 + shadcn/ui con estilos propios; Motion; Recharts; TanStack Table y TanStack Query; React Hook Form + Zod; Supabase (Postgres, Auth, Storage); Vercel. No hay backend aparte: la lógica crítica vive en funciones SQL transaccionales y en Server Actions. Next.js 16 cambia APIs: antes de escribir cada módulo se lee `node_modules/next/dist/docs/`.
+
+## D-003 · Escrituras financieras solo por funciones SQL · Adoptada
+`authenticated` no tiene `insert`, `update` ni `delete` sobre las tablas financieras. Toda escritura pasa por funciones del esquema `public` (expuestas como RPC) con `SECURITY DEFINER` y `search_path = ''`. Cada función comprueba primero el permiso con `private.require_permission(business_id, permiso)`, recalcula importes y escribe la auditoría. Los ayudantes viven en `private`, que no se expone en la API. Motivo: con varios roles, una política RLS de escritura no basta para impedir que alguien inserte un pago saltándose la validación del saldo.
+
+## D-004 · Lecturas con RLS · Adoptada
+Las tablas tienen RLS de `select` por organización, negocio y relación cliente-usuario. Las vistas usan `security_invoker = on`. Los agregados del dashboard salen de funciones `stable` que respetan las mismas reglas. El portal no lee tablas: usa funciones `portal_*` que devuelven una lista cerrada de campos.
+
+## D-005 · Clientes a nivel de organización · Adoptada
+Un cliente (persona, empresa o agencia) existe una sola vez por organización. `business_clients` lo vincula con los negocios que trabajan con él. Así una agencia puede ser cliente de los dos negocios sin duplicarse, y un Finance Manager del negocio A no ve los clientes que solo tiene B. Esto concilia las dos indicaciones del prompt («Business tiene muchos clients» y `clients.organization_id`).
+
+## D-006 · Numeración de facturas · Adoptada (prefijos decididos en P4)
+- El número se asigna **al emitir**, no al crear el borrador. Un borrador eliminado no deja huecos ni números reutilizables.
+- Secuencia por negocio (`invoice_sequences`), con bloqueo de fila dentro de la transacción de emisión.
+- `unique (business_id, invoice_number)`. Una factura anulada conserva su número y el número no vuelve a usarse.
+- Formato: `<prefijo>-<número con al menos 3 dígitos>`.
+- **Prefijos (Owner, 2026-12-25):**
+  - **Nuxe Productions** sigue con `INV-` sin reiniciar. Al 2026-12-25 el último número de la v1 es **INV-176** (111 facturas, todas en formato `INV-###`). La v1 sigue en uso, así que la secuencia arrancará en el último número que tenga la v1 al momento del corte (Fase 10), más uno.
+  - **Estrategia de Contenido** usa `EC-` y empieza en `EC-001`.
+  - Los dos negocios están creados en staging con moneda base USD.
+
+## D-007 · Dinero y cantidades · Adoptada
+- Importes en `numeric(18,4)`, redondeados por las funciones a los decimales de la moneda (`currencies.decimal_places`: 2 en USD, HNL, EUR y MXN). Un `check` impide guardar más decimales de los que admite la moneda.
+- Cantidades en `numeric(12,3)`. Tasas en `numeric(20,10)`.
+- Redondeo: `round()` de Postgres sobre `numeric` (mitad lejos de cero), por línea y luego por impuesto. Nunca `float` ni `real`. En TypeScript el dinero viaja como `string` y se formatea con `Intl.NumberFormat`. En el navegador no se hacen cálculos autoritativos, solo una vista previa marcada como tal.
+
+## D-008 · Fechas · Adoptada
+- Fechas de negocio (emisión, vencimiento, período de servicio, cobro, gasto, desembolso) en `date`. Instantes (creado, emitido, anulado) en `timestamptz`.
+- «Hoy» se calcula en la zona de la organización (`organizations.timezone`, por defecto `America/Tegucigalpa`), nunca en la del servidor.
+- No se permiten cobros ni desembolsos con fecha futura.
+
+## D-009 · Multidivisa desde la Fase 1 · Adoptada
+Los cobros en HNL de facturas en USD son del día a día. Por eso las tablas `currencies` y `exchange_rates` existen desde la Fase 1, y `payment_allocations` guarda las dos cantidades: lo que se toma del pago (en su moneda) y lo que se aplica a la factura (en la suya), con la tasa usada. Si las monedas coinciden, las dos cantidades deben ser iguales. Si no coinciden, la tasa es obligatoria y queda guardada. El proveedor automático, la sobrescritura y la consolidación completa llegan en la Fase 6. Hasta entonces, la tasa la escribe un usuario autorizado y queda registrada como `manual`.
+
+## D-010 · Estados de factura · Adoptada
+Se guarda solo `draft | issued | void`. Lo que se muestra se deriva del saldo y las fechas: Borrador, Pendiente, Parcial, Pagada, Vencida (que puede combinarse con Parcial) y Anulada. Las reglas están en `FINANCIAL_RULES.md` §3.
+
+## D-011 · Anular en vez de borrar · Adoptada
+Facturas emitidas, pagos confirmados, asignaciones y gastos con desembolsos no se borran: se anulan con motivo obligatorio, usuario y fecha, y queda auditoría. Un borrador de factura sí puede eliminarse porque no es un documento emitido; aun así, la eliminación queda en `audit_logs`.
+
+## D-012 · Planes gratuitos y backups · Adoptada (Owner, 2026-12-25)
+Se usan los planes gratuitos de Vercel (Hobby) y Supabase (Free). Proyecto nuevo: `sistema-financiero-2027` (`jlqctjraeqcwgmxfrtfr`, us-east-1), creado el 2026-12-25. El plan gratuito no ofrece backups descargables ni PITR, y pausa el proyecto tras una semana sin actividad. Por eso: volcados `pg_dump` periódicos guardados fuera de Supabase, restauración de prueba documentada en la Fase 9 y aviso en la guía de que un proyecto pausado debe reactivarse desde el panel.
+
+## D-013 · Pruebas · Adoptada
+- Vitest para unidades y para la base: PGlite con las migraciones reales y los roles de Supabase simulados, el mismo patrón que tiene la v1 con 32 pruebas en verde.
+- Playwright para los flujos de extremo a extremo.
+- Antes de cada publicación, la suite de aislamiento se ejecuta también contra el proyecto de staging en Supabase.
+- `lint`, `typecheck`, `test` y `build` al cerrar cada fase, con los resultados reales en `PROGRESS.md`.
+
+## D-014 · PDF y PNG · Adoptada en local (Fase 3); pendiente en Vercel
+Una sola plantilla HTML de la factura, renderizada desde el snapshot: la vista web, el PDF y el PNG salen del mismo origen y no se separan con el tiempo. Opción principal: Chromium sin servidor (`puppeteer-core` + `@sparticuz/chromium`) en una función de Vercel. Alternativa si el tamaño o el arranque en frío no cumplen: `@react-pdf/renderer` para el PDF y `satori` para el PNG, con una prueba de igualdad visual. Los archivos generados se guardan en Storage privado con su hash. La v1 tiene además una plantilla Word (`plantillas/factura.docx`); seguir exportando a Word queda como pregunta menor para la Fase 3.
+
+Prueba técnica (2026-12-25): `puppeteer-core` + `@sparticuz/chromium` genera PDF y PNG desde la misma plantilla; verificado en local con el Chrome instalado. Falta comprobar tamaño y arranque en frío en Vercel. Un borrador o una anulada se generan al momento con marca de agua; el primer archivo de una emitida se guarda y se reutiliza. La exportación a Word no se hace.
+
+## D-015 · RBAC · Adoptada
+Hay un catálogo de permisos (`permissions`), cuatro roles de sistema (`roles`) y sus asignaciones (`role_permissions`), sembrados por migración. En el MVP no se crean roles a medida. Owner tiene alcance de organización. Finance Manager y Team Member tienen alcance por negocio (`business_members`). Client Viewer tiene alcance por cliente (`client_users`). La matriz está en `PERMISSIONS.md`.
+
+## D-016 · Acciones sensibles solo para el Owner por defecto · Adoptada
+Anular facturas o pagos, gestionar miembros, cambiar la secuencia de numeración y ver la auditoría son acciones solo del Owner. El Owner puede conceder a un Finance Manager, de forma explícita, el permiso de anular. Es la opción segura mientras no se decida otra cosa.
+
+## D-017 · Pago que excede el saldo · Adoptada
+Nunca se aplica más que el saldo de una factura. Lo que sobra queda como importe **no asignado** del pago: es un crédito a favor del cliente, visible en Conciliación, y puede asignarse después a otra factura del mismo negocio. No se crean saldos negativos.
+
+## D-018 · Enlaces públicos · Adoptada
+El token tiene 32 bytes aleatorios (`gen_random_bytes`) en base64url. En la base solo se guarda su SHA-256. El enlace caduca a los 30 días por defecto (configurable), es revocable y registra el último acceso. El token se muestra una sola vez: para volver a compartir se genera uno nuevo. Solo abre facturas emitidas y no anuladas. Cabeceras `Referrer-Policy: no-referrer` y `X-Robots-Tag: noindex`. Hay límite de peticiones por IP.
+
+## D-019 · Dirección visual · Adoptada (imagen de referencia recibida, 2026-12-25)
+Se sigue el prompt maestro: dark-first en grafito, acento turquesa para los ingresos y la acción principal, ámbar para los gastos y las alertas, violeta y azul para las categorías, y modo claro completo. Con lo aprendido de las versiones rechazadas de la v1 (por «verse muy IA», por brillos y por paneles muy redondeados): nada de glow, cristal ni degradados en superficies; radio máximo de 10 px; bordes finos en lugar de sombras; el color se usa para dar significado, no como decoración. La imagen `docs/referencia/dashboard-referencia.png` es la referencia principal de composición, jerarquía y estilo: tarjetas KPI con barra de franjas e icono en recuadro, un leve tinte punteado de color en la esquina de cada tarjeta, líneas con área degradada, donut grueso y botón principal azul cian. Cuando la imagen y estas reglas chocan, gana la imagen: los radios son los suyos (14–16 px en paneles) y los tintes se mantienen sutiles.
+
+## D-020 · Iconos · Adoptada
+Lucide en todo el producto, con trazo de 1.5 px y tamaños de 16 y 20 px. Sin emojis como iconos.
+
+## D-021 · Idempotencia · Adoptada
+Toda operación que crea dinero (emitir, registrar un pago, asignar, desembolsar, anular) recibe un `idempotency_key` (UUID generado en el cliente al abrir el formulario). La tabla `private.idempotency_keys` guarda usuario, operación, hash de la petición y resultado. Con la misma clave y la misma petición se devuelve el resultado original. Con la misma clave y otra petición se rechaza.
+
+## D-022 · Auditoría · Adoptada
+Triggers en las tablas financieras y administrativas escriben en `audit_logs` la acción, el actor, la entidad, los valores anteriores y nuevos, el motivo y el `request_id`. `audit_logs` es solo de inserción: nadie tiene permiso de `update` ni `delete`, tampoco el Owner desde la app.
+
+## D-023 · Impuestos · Adoptada
+Tasas de impuesto configurables por negocio (`tax_rates`), 0 por defecto, como hoy en la v1. La factura guarda el nombre y el porcentaje usados. La app no declara cumplimiento fiscal hondureño: un aviso en Ajustes indica que debe revisarlo un profesional antes del uso oficial.
+
+## D-024 · PWA y datos sin conexión · Adoptada
+Manifest y service worker. Solo se guardan en caché los recursos estáticos. Los datos financieros siempre van a la red (`network-only`). Al cerrar sesión se vacían las cachés y el almacenamiento del cliente. Sin modo sin conexión para datos en el MVP.
+
+## D-025 · Idioma · Adoptada
+Interfaz, mensajes de error y documentación en español. Tablas, columnas y código en inglés, como en el modelo del prompt maestro. Formato de números y fechas según `profiles.locale` (por defecto `es-HN`). Lenguaje contable neutro: cobro, saldo, emitida, resultado operativo.
+
+## D-026 · Estructura de carpetas · Adoptada
+La del §6.1 del prompt maestro (`src/app`, `src/modules`, `src/server`, `supabase/migrations`, etc.), detallada en `ARCHITECTURE.md` §4.
+
+## D-027 · Reconocimiento de ingresos y bases de reporte · Adoptada (Owner, 2026-12-25)
+- La base principal es el **período de servicio**: la factura cuenta como producción en el mes en que termina su período, y si no tiene período, en el mes de su fecha de emisión.
+- La fecha de emisión y la fecha de cada pago se guardan y se reportan aparte.
+- Habrá tres vistas que nunca se mezclan: **período de servicio** (producción), **facturación emitida** y **flujo de caja** (dinero recibido, por fecha de cada pago). Detalle en `FINANCIAL_RULES.md` §5.
+
+## D-028 · Finanzas personales · Adoptada (Owner, 2026-12-25)
+El sistema nuevo es aparte: no incluye finanzas personales. Siguen en la v1.
+
+## D-029 · Team Member · Adoptada
+Por defecto ve, en sus negocios asignados, los clientes (solo nombre y tipo), el catálogo de servicios sin precios y una vista de entregables: líneas de factura con servicio, cantidad, cliente final y enlace de Drive, **sin importes**. No ve pagos, gastos, saldos, márgenes ni analítica.
+
+## D-032 · Monedas · Adoptada (Owner, 2026-12-25)
+El USD es la moneda principal: moneda de consolidación de la organización y moneda base de los dos negocios. El HNL (lempira) está activo para facturas, cobros y gastos. EUR y MXN se siembran activos, como pide el prompt, y pueden desactivarse en Ajustes.
+
+## D-030 · Gastos sin moneda cruzada en el MVP · Adoptada
+Un desembolso va en la moneda del gasto. Pagar un gasto en otra moneda queda para la Fase 6, con la misma estructura de tasa explícita que las asignaciones de pago.
+
+## D-031 · Comisiones de cobro · Adoptada (Fase 4)
+Cuando PayPal o Binance descuentan una comisión, el pago se registra por el importe bruto aplicado a la factura y la comisión se registra como gasto vinculado al pago (`expenses.related_payment_id`). Así la factura queda saldada y el costo aparece en los márgenes.
+- La comisión usa la categoría del sistema `payment_fees` («Comisiones de cobro»), va en la moneda del cobro y con su fecha, y puede marcarse como pagada en el acto (desembolso con el mismo método).
+- Se registra desde el detalle del cobro («Registrar comisión»). Su categoría y su moneda no se cambian después.
+
+## D-033 · Avisos del asesor de seguridad de Supabase · Aceptados (Fase 1)
+El asesor de seguridad del proyecto nuevo da dos tipos de aviso, los dos intencionales:
+- **INFO `rls_enabled_no_policy` en `invitations`.** La tabla tiene RLS y ninguna política a propósito: nadie la lee con la sesión del navegador. Se crea, revoca y acepta solo por RPC, y la vista previa usa la clave secreta en el servidor.
+- **WARN `SECURITY DEFINER` ejecutable por `authenticated`** en las funciones RPC (10 en la Fase 1 y 16 desde la Fase 2). Es el diseño de D-003: toda escritura pasa por estas funciones. Cada una fija `search_path = ''` y comprueba la sesión y el permiso en su primera línea. Una prueba (`tests/db/security.test.ts`) fija la lista exacta de funciones ejecutables (hoy 23: 16 RPC y 7 ayudantes de RLS) y falla si aparece otra.
+
+`anon` no puede ejecutar ninguna función ni tiene privilegios sobre tablas, y esto también está probado.
+
+## D-034 · Aceptación de invitaciones · Adoptada (Fase 1)
+- La persona invitada abre `/invitacion/<token>`. El servidor consulta la vista previa con la clave secreta (`invitation_preview` solo la ejecuta `service_role`).
+- **Si no tiene cuenta**, se crea con `auth.admin.createUser`, usando **el correo guardado en la invitación**, nunca uno enviado por el navegador. Después se inicia sesión y se llama a `accept_invitation`, que vuelve a comprobar que el correo coincida.
+- **Si ya tiene cuenta**, entra con su contraseña y acepta.
+- El token solo se muestra una vez al crearlo, porque en la base queda únicamente su SHA-256. La página responde `noindex` y `Referrer-Policy: no-referrer`.
+
+## D-035 · Desviaciones de la referencia visual por accesibilidad · Adoptada (Fase 1)
+- El botón principal de la referencia (azul claro con texto blanco) tenía un contraste de 2.5:1. Se oscureció el degradado a `#1A76AD → #176AA0` (4.9:1 o más).
+- El texto terciario y cuatro colores del tema claro se ajustaron para llegar a WCAG AA (4.5:1 en texto). Los valores medidos están en `DESIGN_SYSTEM.md` §2.
+- El resto de la referencia se mantiene: paneles grafito, tarjetas KPI con tinte y trama de puntos, medidores de rayas, radios de 16 px y acento turquesa.
+
+## D-036 · Dashboard sin datos inventados · Adoptada (Fase 1)
+Hasta que existan facturas, pagos y gastos (Fases 3 a 5), el Resumen muestra:
+- la estructura de la referencia con `—` y mensajes de estado vacío;
+- ninguna serie, porcentaje ni comparación simulada;
+- ningún control sin efecto (rangos 5D/1M…, Exportar, Compartir), que se agregan con la Fase 7.
+
+Para el Owner aparece además una lista de puesta en marcha calculada con datos reales.
+
+---
+
+## Preguntas abiertas
+
+| Id | Pregunta | Por qué bloquea | Recomendación |
+|---|---|---|---|
+| P1 ✅ Sí, sistema aparte | ¿Se construye el sistema nuevo aparte, con un Supabase nuevo, y la v1 sigue en uso hasta el corte? | Estructura de todo el proyecto y riesgo sobre los datos reales | Sí (D-001) |
+| P2 ✅ Fuera del sistema nuevo | ¿Qué pasa con las finanzas personales de la v1? | Alcance, privacidad (no deben verlas Finance Manager ni Team Member) y si la v1 puede apagarse | Mantenerlas en la v1 por ahora y decidir después de la Fase 7 si entran como módulo privado del Owner |
+| P3 ✅ Período de servicio, con emisión y caja aparte (D-027) | Para el resultado operativo, ¿una factura cuenta en el mes de su período de servicio o en el de su fecha de emisión? | Cambia las cifras de dinero del dashboard y los reportes | Período de servicio, por la fecha de fin del período, y la fecha de emisión si no hay período |
+| P4 ✅ `INV-` continúa y Estrategia usa `EC-` (D-006). Datos de emisor: se completan en Ajustes del negocio | ¿Nuxe Productions sigue con `INV-` desde su último número? ¿Qué prefijo, moneda base y datos de emisor tendrá Estrategia de Contenido? ¿Es la misma persona o empresa que emite? | Numeración legal y documentos emitidos | Nuxe continúa `INV-` sin reiniciar. Estrategia con prefijo propio (por ejemplo `EC-`), en USD |
+| P5 ✅ Planes gratuitos | ¿Plan de pago de Supabase para producción o plan gratuito con volcados propios? | Recuperación ante pérdida de datos financieros | Plan de pago en producción (precio vigente por confirmar) y volcados mensuales adicionales fuera de Supabase |
+| P6 ✅ Imagen recibida | Adjuntar la imagen de referencia y confirmar el acento turquesa frente a la paleta monocroma aprobada en la v1 | Dirección visual del dashboard | Seguir el prompt maestro (D-019) |
+
+## D-037 · Datos de clientes y precios por columnas · Adoptada (Fase 2)
+- `authenticated` solo puede leer directamente las columnas básicas:
+  - de `clients`: id, organización, nombre, tipo, estado y fechas;
+  - de `services`: todo excepto `default_price` y `currency`.
+- La ficha completa y los precios salen solo por `get_client`, `list_clients` y `list_services`. Estas funciones los incluyen únicamente si el usuario tiene `clients.read` o `services.read` en el negocio.
+- Así, un Team Member no puede pedir `select email from clients` ni con la API directa (probado).
+- La búsqueda por correo o RTN solo cubre las filas cuya ficha completa ve el usuario, para no revelar datos por deducción.
+- `save_service` rechaza cambios de precio o moneda de quien no tiene `services.read`.
+
+## D-038 · Catálogo inicial de servicios · Adoptada (Fase 2)
+- Cada negocio, los actuales y los que se creen después, empieza con los 11 servicios del §4.2: Reel, TikTok, Short, Podcast, Video largo, Anuncio, Auditoría, Estrategia mensual, Consultoría, Planificación y Asesoría.
+- Van **sin precio sugerido** (no se inventan) y en la moneda base del negocio. Unidad y categoría razonables, editables: por ejemplo Consultoría por hora y Asesoría por sesión.
+- Cada negocio desactiva lo que no vende; nada se borra.
+
+## D-039 · Clientes finales de agencias · Adoptada (Fase 2)
+- Un cliente final es una ficha normal de la organización: no se duplica aunque trabaje con varias agencias.
+- Al vincularlo a una agencia, queda también en los negocios de la agencia donde el usuario puede escribir clientes, para que sus facturas lo encuentren.
+- Desactivar un vínculo lo conserva en el historial. El tipo de un cliente con vínculos no puede cambiar de agencia a otro tipo, ni al revés (trigger).
+
+## D-040 · Graphify como mapa técnico permanente · Adoptada (Owner, 2026-12-25)
+- Graphify (`graphifyy` 0.9.132, extra `sql`) mantiene un grafo del repositorio en `graphify-out/`, configurado para Claude Code solo en este proyecto (`graphify claude install --project`).
+- Cada fase termina actualizando el grafo y su ficha en `docs/development/phases/` (protocolo en `docs/development/GRAPHIFY_GUIDE.md`).
+- Se versionan `graphify-out/graph.json` y `GRAPH_REPORT.md`; la caché y el resto se regeneran.
+- No se usa ningún proveedor externo de IA (ni Gemini) para leer el proyecto: el código se analiza localmente y los documentos, con la sesión de Claude Code.
+- El grafo no detecta las llamadas `.rpc()`; ese puente se mantiene a mano en `docs/development/ARCHITECTURE_MAP.md`.
+
+## D-041 · El enlace público solo lo abre el servidor · Adoptada (Fase 3)
+`public_invoice_by_token` se concede solo a `service_role`, no a `anon` como decía el diseño inicial. Así la función no se puede llamar desde fuera con la clave publicable, el límite de intentos usa la IP que ve el servidor y `anon` sigue sin ejecutar nada (X02). Coste: el servidor necesita `SUPABASE_SECRET_KEY`.
+
+## D-042 · Entregables por función, no por vista · Adoptada (Fase 3)
+`list_deliverables` sustituye a la vista `v_deliverables`: el Team Member no tiene ninguna política de lectura sobre las tablas de facturas, y la función devuelve una lista cerrada de columnas sin importes.
+
+## D-043 · Reglas de la factura · Adoptada (Fase 3)
+- El borrador lleva `version`: guardar o emitir con una versión vieja se rechaza.
+- Para emitir se exige al menos una línea y un total mayor que cero.
+- El período de servicio es opcional, pero va completo (inicio y fin). El editor no lo rellena solo: ofrece «Este mes» y «Mes anterior» y avisa si falta.
+- Cada línea guarda el nombre y la unidad del servicio de ese momento.
+- `discount_total` es informativo: descuentos de línea más descuento general.
+- Las líneas de un borrador se reemplazan al guardar; no se auditan una a una (las emitidas quedan en el snapshot).
+
+## D-044 · Reglas de los cobros · Adoptada (Fase 4)
+- Un cobro solo se aplica a facturas **emitidas del mismo negocio y del mismo cliente**. Pagar la factura de otro cliente (por ejemplo, una agencia que paga por un cliente final) se registra a nombre del cliente de la factura.
+- Si las monedas difieren hay que elegir una tasa registrada o escribirla a mano. La tasa manual exige `fx.override` y crea una fila `exchange_rates` de origen manual en la fecha del cobro: toda asignación en otra moneda apunta a una tasa guardada (D-009, X11). El importe aplicado se redondea a los decimales de la factura, alejándose de cero; la vista previa del navegador usa el mismo cálculo con enteros, pero el valor que vale es el de la base.
+- Lo no asignado es saldo a favor del cliente. Se aplica después desde el cobro («Aplicar saldo») o desde Pagos › Conciliación.
+- Anular un cobro revierte antes todas sus asignaciones. Una factura con asignaciones activas no se anula: hay que revertirlas primero.
+- Repartir sugiere de la factura más antigua a la más nueva; nunca supera el importe del cobro ni el saldo de cada factura (prueba de propiedad).
+
+## D-045 · Comprobantes por ruta del servidor · Adoptada (Fase 4)
+- Las Server Actions aceptan 1 MB por defecto; un comprobante puede pesar más. La app sube por `POST /receipts` (límite 4 MB, por debajo de los 4,5 MB de Vercel; el bucket admite 5 MB). Rechaza peticiones de otro sitio y comprueba el tipo por los primeros bytes (PDF, PNG, JPG, WebP), no por el nombre.
+- La subida usa la sesión del usuario: la política de Storage decide (`private.receipt_allowed`). La lectura pasa por `GET /receipts/[kind]/[id]`, que lee la ruta con RLS y redirige a una URL firmada de 60 s, sin caché y sin `Referer`.
+- Un archivo subido de un formulario que luego se abandona queda huérfano en el bucket. Se acepta en el MVP; la limpieza periódica queda para la Fase 9.
+- Editar un gasto nunca borra su comprobante: se conserva o se sustituye por otro.
+
+## D-046 · Estados y correcciones de los gastos · Adoptada (Fase 5)
+- `status`: `pending_review` (generado por una recurrencia, no cuenta en ningún total), `active` y `void`. Lo que se muestra (Por revisar, Pendiente, Parcial, Pagado, Anulado) se deriva de los desembolsos confirmados.
+- Un gasto con pagos no se anula: primero se anulan sus pagos, cada uno con motivo. Anular un pago de gasto exige `expenses.void`, igual que anular el gasto.
+- Con pagos, el importe no baja de lo pagado y la moneda no cambia. Lo pagado nunca supera el gasto (X13), en la función y con un trigger diferido.
+
+## D-047 · Recurrencias de gastos con generación manual · Adoptada (Fase 5)
+- `recurring_expenses` usa columnas explícitas (categoría, proveedor, importe, moneda, frecuencia, próxima fecha, fin) en lugar de una plantilla jsonb: se validan con las mismas FK y reglas que un gasto.
+- No hay tarea programada en el plan gratuito. El botón «Generar» (Gastos o Recurrentes) crea los gastos vencidos hasta hoy como `pending_review`. Un índice único `(recurrence_id, expense_date)` impide duplicados aunque se pulse dos veces. Nunca crea desembolsos.
+- Una recurrencia se pausa o se reanuda; no se borra.
+
+## D-048 · Barra móvil con Pagos · Adoptada (Fase 4)
+La barra inferior queda en Resumen, Facturas, Pagos, Clientes y Ajustes (máximo 5). Servicios sale de la barra móvil y se abre desde el menú lateral o la paleta de comandos (Ctrl K). Cobrar es más frecuente que editar el catálogo.
+
+## D-049 · Tipos de la base regenerados desde staging · Adoptada (Fase 5)
+Durante la Fase 4 se añadieron a `src/types/database.ts` las entradas nuevas a partir de las columnas de staging. Al cerrar la Fase 5, con todas las migraciones aplicadas, el archivo se regeneró entero con el generador oficial (`generate_typescript_types`) y vuelve a cumplir la regla de `ARCHITECTURE.md`: no se edita a mano.

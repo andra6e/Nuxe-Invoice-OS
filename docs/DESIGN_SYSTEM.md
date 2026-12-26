@@ -1,0 +1,193 @@
+# Design system inicial y especificación del dashboard · Fase 0
+
+Estado: **implementado en la Fase 1** a partir de la imagen de referencia (documento privado). Los tokens reales viven en `src/app/globals.css`; esta tabla los resume. Las secciones de motion, breakpoints y especificación del dashboard siguen vigentes como guía de las fases siguientes.
+
+## 1. Principios
+
+1. **Herramienta financiera, no escaparate.** Densidad compacta, jerarquía clara y cifras protagonistas.
+2. **El color significa algo.** Turquesa = ingresos y acción principal. Ámbar = gastos y alertas. Rojo = vencido y error. Verde = pagado. Violeta y azul = categorías. Nada de color decorativo.
+3. **Sin estética de IA.** Nada de glow, cristal esmerilado, degradados en superficies, emojis, tarjetas gigantes ni radios exagerados. Bordes finos en lugar de sombras.
+4. **Las cifras se leen sin esfuerzo.** Números tabulares, moneda siempre visible y conversiones etiquetadas.
+5. **Nunca se muestra un dato inventado.** Los estados vacíos están diseñados, y un 0 real se distingue de «sin datos».
+
+## 2. Tokens
+
+### 2.1 Color: tema oscuro (por defecto), medido de la referencia
+Grafito neutro, sin tinte azul.
+
+| Token | Valor | Uso | Contraste sobre `--surface` |
+|---|---|---|---|
+| `--bg` / `--bg-rail` | `#121213` | Fondo y sidebar | — |
+| `--surface` | `#1B1B1D` | Paneles | — |
+| `--surface-2` / `-3` | `#222225` / `#29292D` | Inputs, hover, popovers | — |
+| `--border` / `-strong` | `#29292C` / `#3A3A3F` | Bordes de 1 px | — |
+| `--text` | `#F2F2F3` | Texto principal | 15.4 |
+| `--text-muted` | `#A4A4AA` | Secundario | 6.9 |
+| `--text-subtle` | `#8A8A91` | Ayudas y ejes | 5.0 |
+| `--accent` | `#2BD2C1` | Ingresos, foco, acento | 9.1 |
+| `--expense` | `#E9A23B` | Gastos y alertas | 7.9 |
+| `--violet` | `#8178F2` | Resultado y categorías | 4.8 |
+| `--blue` | `#3EA8DC` | Flujo y categorías | 6.4 |
+| `--success` | `#45D08A` | Pagado | 8.7 |
+| `--danger` | `#F06A6A` | Vencido y error | 5.7 |
+| Botón principal | `#1A76AD → #176AA0`, texto blanco | Acción principal | 4.9 (D-035) |
+
+### 2.2 Color: tema claro
+
+| Token | Valor | Contraste sobre blanco |
+|---|---|---|
+| `--bg` / `--surface` | `#F3F3F4` / `#FFFFFF` | — |
+| `--text` / `--text-muted` / `--text-subtle` | `#17171A` / `#5C5C63` / `#6B6B72` | 17.9 / 6.6 / 5.3 |
+| `--accent` | `#0A776D` | 5.4 |
+| `--expense` | `#955706` | 5.8 |
+| `--violet` | `#5A4FD4` | 6.0 |
+| `--blue` | `#186D9B` | 5.7 |
+| `--success` | `#167446` | 5.8 |
+| `--danger` | `#C4303B` | 5.5 |
+| Botón principal | `#1A76AD → #155F90` | 4.9 |
+
+El tema «Sistema» sigue `prefers-color-scheme` solo con CSS, sin parpadeo. La elección se guarda en una cookie y en el perfil.
+
+**Validación:** todos los textos llegan a 4.5:1 o más en su fondo, medido con la fórmula WCAG 2.x.
+
+### 2.3 Paleta de categorías (donut de gastos)
+Orden fijo: `--expense`, `--violet`, `--blue`, `#D4709B` (rosa apagado), `#8FA35A` (oliva), `#6C7A89` («Otros»). Como máximo 6 segmentos y el resto se agrupa en «Otros». El color de una categoría se mantiene estable entre períodos.
+
+### 2.4 Tipografía
+- **Geist Sans** para la interfaz y **Geist Mono** para identificadores (números de factura y referencias). Se cargan con `next/font`, con subconjunto latino y `display: swap`.
+- Cifras con `font-variant-numeric: tabular-nums`.
+
+| Estilo | Tamaño / interlineado | Peso |
+|---|---|---|
+| KPI | 28 / 32 | 600 |
+| Título de página | 20 / 28 | 600 |
+| Título de panel | 14 / 20 | 600 |
+| Cuerpo | 14 / 20 | 400 |
+| Tabla | 13 / 18 | 400 (importes 500) |
+| Etiqueta / eje | 12 / 16 | 500 |
+
+### 2.5 Espaciado, radios y elevación
+- Escala de 4 px: 4, 8, 12, 16, 20, 24, 32, 40.
+- Separación entre paneles: 16 px en escritorio y 12 px en móvil. Relleno interno: 16–20 px.
+- Radios (según la referencia): 10 px en controles e inputs, 6 px en badges, 16 px en paneles y tarjetas, 18 px en hojas móviles.
+- Elevación: en oscuro, borde de 1 px más `--surface-*`. Sombra solo en popovers y modales: `0 8px 24px rgba(0,0,0,.35)`.
+
+### 2.6 Iconos
+Lucide, trazo de 1.5 px, 16 px en tablas y botones y 20 px en el sidebar (D-020).
+
+### 2.7 Badges de estado
+
+| Estado | Estilo |
+|---|---|
+| Borrador | Texto `--text-muted`, borde `--border-strong` |
+| Pendiente | Texto `--text`, punto `--text-muted` |
+| Parcial | Texto y punto `--accent` sobre `--accent-soft` |
+| Pagada | Texto y punto `--success` sobre fondo suave |
+| Vencida | Texto y punto `--danger`. Se combina: «Vencida · Parcial» |
+| Anulada | Texto `--text-subtle` tachado, sin fondo |
+
+El estado nunca se comunica solo con color: el badge siempre lleva texto.
+
+## 3. Motion
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--dur-micro` | 140 ms | Hover, pressed, checkbox, tooltip |
+| `--dur-std` | 220 ms | Dropdown, tabs, filtros, transición de ruta |
+| `--dur-panel` | 300 ms | Drawer, sidebar, hoja móvil, modal |
+| `--ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | Entradas |
+| `--ease-in-out` | `cubic-bezier(0.4, 0, 0.2, 1)` | Cambios de estado |
+
+- Solo se animan `transform` y `opacity`. Nada de sombras animadas, blur pesado, animaciones por fila en tablas grandes ni layout thrashing.
+- Ruta: fundido con un desplazamiento de 4 px usando `ViewTransition` de React. Nunca bloquea la navegación.
+- Modal: opacidad más escala de 0.98 a 1. Se cierra con Escape y con clic fuera, salvo en formularios con cambios sin guardar.
+- Botones con estados reposo, hover, pressed (escala 0.98), loading (spinner, mismo ancho), disabled y success (check durante 1.2 s).
+- Gráficos: entrada de 400 ms una sola vez y nunca al reordenar o filtrar. Tooltip inmediato.
+- Skeletons con las dimensiones finales reservadas (CLS ≈ 0) y un brillo lento opcional.
+- Cambio de tema: transición de color de 180 ms.
+- `prefers-reduced-motion: reduce`: las duraciones bajan a 0 y se conservan los cambios de opacidad instantáneos.
+
+## 4. Puntos de corte
+
+| Ancho | Diseño |
+|---|---|
+| < 768 px (se prueba a 360 px) | Navegación inferior (Inicio, Facturas, botón «+», Pagos, Más); KPI apilados en carrusel de 2; formularios de una columna; tablas como lista de tarjetas; modales como hojas inferiores |
+| 768–1023 px | Sidebar de iconos; KPI 2 × 2; Flujo y Desglose apilados; tabla con columnas prioritarias y desplazamiento horizontal controlado |
+| ≥ 1024 px | Dashboard completo (§5) |
+| ≥ 1440 px | Ancho máximo del contenido: 1440 px, centrado |
+
+## 5. Especificación del dashboard (`/overview`, escritorio de 1440 px)
+
+```
+┌──┬──────────────────────────────────────────────────────────────────────┐
+│  │ Resumen   [Negocio ▾ Consolidado] [Este mes ▾] [USD ▾]  ⌕ Buscar  ⤓ ⤴ │ 56 px
+│S ├────────────────┬────────────────┬────────────────┬────────────────────┤
+│i │ Cobrado        │ Gastos         │ Resultado oper.│ Flujo neto         │ 120 px
+│d │ $ 4,820.00     │ $ 1,240.00     │ $ 3,410.00     │ $ 3,580.00         │
+│e │ ▲ 12 % vs ant. │ ▼ 4 %          │ estimado       │ ▲ 9 %              │
+│b │ ▁▂▃▅▆ (spark)  │ devengado      │                │                    │
+│a ├────────────────┴────────────────┴───────────┬────┴────────────────────┤
+│r │ Flujo financiero      5D 1M 3M 1Y All [📅] │ Desglose de gastos      │ 340 px
+│  │ ── Ingresos (turquesa)  ── Gastos (ámbar)  │      (donut)            │
+│64│  [línea temporal, tooltip detallado]       │ Software    $420  34 %  │
+│px│  Caja | Devengado                          │ Colaborad.  $380  31 %  │
+│  ├────────────────────────────────────────────┴─────────────────────────┤
+│  │ Transacciones recientes   ⌕  [Tipo ▾] [Estado ▾] [Categoría ▾]       │
+│  │ ID        Descripción          Fecha     Categoría   Importe  Estado │
+│  │ PAY-0142  Acme · INV-174       12 ene    Cobro      +$375.00  Aplic. │
+│  │ ...                                         ‹ 1 2 3 › · 10 por pág.  │
+└──┴──────────────────────────────────────────────────────────────────────┘
+```
+(Los importes del boceto ilustran el formato, no son datos.)
+
+### 5.1 Sidebar
+- 64 px, `--bg-rail`, con el logotipo de la organización arriba.
+- Iconos con tooltip: Resumen, Facturas, Clientes, Pagos, Gastos, Analítica. Abajo: Negocios, Ajustes y el avatar.
+- Estado activo: barra de 2 px en `--accent` a la izquierda, icono en `--text` y fondo `--surface-2`. La barra se desliza entre elementos en 220 ms.
+- Contadores discretos (por ejemplo, facturas vencidas) en un punto `--danger`.
+
+### 5.2 Topbar
+- Título de la página.
+- **Selector de negocio**: Consolidado, Nuxe Productions, Estrategia de Contenido. Cada negocio con su punto de color de marca.
+- **Período**: Este mes, Mes anterior, Trimestre, Año, Personalizado.
+- **Moneda de visualización**. Cuando hay conversión aparece un icono de información con la etiqueta del §7.7 de las reglas financieras.
+- Búsqueda global (Ctrl/Cmd K): facturas, clientes, pagos y gastos.
+- Exportar (CSV o PDF de la vista, con sus filtros) y Compartir (solo donde aplica, por ejemplo en una factura).
+- Los filtros se guardan en la URL (`?b=nuxe&p=2027-01&c=USD`), así que la vista se puede compartir y se restaura al recargar.
+
+### 5.3 Tarjetas KPI (cuatro)
+
+| Tarjeta | Valor | Microindicador | Clic abre |
+|---|---|---|---|
+| Cobrado | Cobros del período (caja) | Sparkline diaria más «Facturado: X» | Pagos filtrados |
+| Gastos | Gasto devengado | «Pagado: X» | Gastos filtrados |
+| Resultado operativo | Ingresos reconocidos − gasto devengado, con la etiqueta «estimado» | Margen estimado en % | Analítica › Resultado |
+| Flujo neto | Cobrado − gasto pagado | Barra entrada/salida | Analítica › Flujo de caja |
+
+- Variación frente al período comparable: ▲ o ▼ con porcentaje. Turquesa si mejora y ámbar o rojo si empeora; en gastos la lógica se invierte. Sin período comparable se muestra «Sin comparación».
+- Tooltip con el valor exacto, la definición en una línea y la nota de conversión.
+
+### 5.4 Flujo financiero
+- Línea temporal con dos series: Ingresos (`--accent`) y Gastos (`--expense`). Área muy tenue (8 %) solo bajo Ingresos.
+- Rangos 5D, 1M, 3M, 1Y, All y un selector de fechas. Agrupación automática: diaria hasta 1M, semanal en 3M y mensual en 1Y y All.
+- Selector de modo **Caja** (cobros y desembolsos, por defecto) o **Devengado** (reconocido y gasto devengado).
+- Tooltip con la fecha o el intervalo, los ingresos, los gastos, el neto y el número de operaciones. Si hay conversión, la indica.
+- Accesible: tabla equivalente oculta para lectores de pantalla y navegación por teclado entre puntos.
+
+### 5.5 Desglose de gastos
+- Donut con el total en el centro. Leyenda con nombre, importe y porcentaje.
+- Al pasar sobre un segmento se resalta y los demás bajan al 40 %. Al hacer clic se abre Gastos filtrado por esa categoría.
+- Hay un selector Directo/General.
+
+### 5.6 Transacciones recientes
+- Cobros (+) y desembolsos (−) de `v_cash_movements`.
+- Columnas: ID (`PAY-…`, `DSB-…`), descripción (cliente o proveedor · factura o gasto), fecha, categoría, importe con signo y moneda original (y convertido en gris si aplica) y estado.
+- Búsqueda con debounce de 250 ms, filtros (tipo, estado, categoría), orden por columna y paginación en el servidor (10, 25 o 50 por página).
+- Clic en una fila: detalle en un panel lateral.
+
+### 5.7 Estados
+- **Sin datos en la organización**: tarjeta de bienvenida con tres acciones (crear un cliente, crear una factura, registrar un gasto). No se muestran tarjetas KPI con ceros.
+- **Período sin movimientos**: las tarjetas muestran `—` y «Sin movimientos en este período», y el gráfico muestra un mensaje centrado.
+- **Conversión incompleta**: un aviso en ámbar sobre las tarjetas: «3 operaciones sin tasa de cambio quedaron fuera del total».
+- **Cargando**: skeletons con las dimensiones exactas.
+- **Error**: un panel con el mensaje y el botón Reintentar, sin perder los filtros.

@@ -1,0 +1,23 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.vercel/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+
+# Datos reales (exportaciones de Notion o de la v1): nunca al repositorio
+data/
+imports/
+*.dump
+*.sql.gz
+
+# Graphify: se versiona el grafo y el informe; el resto se regenera
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md
+.claude/settings.local.json

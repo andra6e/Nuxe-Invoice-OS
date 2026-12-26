@@ -1,0 +1,56 @@
+'use client'
+
+import { X } from 'lucide-react'
+import { Dialog as D } from 'radix-ui'
+import * as React from 'react'
+import { cn } from '@/lib/utils'
+
+export const Dialog = D.Root
+export const DialogTrigger = D.Trigger
+export const DialogClose = D.Close
+
+export function DialogContent({
+  title,
+  description,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof D.Content> & { title: React.ReactNode; description?: React.ReactNode }) {
+  return (
+    <D.Portal>
+      <D.Overlay className="fixed inset-0 z-50 bg-black/55 data-[state=open]:animate-[dlg-fade_160ms_ease-out] data-[state=closed]:animate-[dlg-fade_120ms_ease-in_reverse]" />
+      <D.Content
+        className={cn(
+          'fixed z-50 flex max-h-[min(90dvh,760px)] flex-col overflow-hidden border border-border bg-surface shadow-pop outline-none',
+          // Móvil: hoja inferior. Escritorio: modal centrado.
+          'inset-x-0 bottom-0 rounded-t-[18px] data-[state=open]:animate-[dlg-sheet_260ms_var(--ease-out)]',
+          'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:data-[state=open]:animate-[dlg-pop_200ms_var(--ease-out)]',
+          className,
+        )}
+        {...props}
+      >
+        <div className="flex items-start gap-3 border-b border-border px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <D.Title className="text-[15px] font-medium text-fg">{title}</D.Title>
+            {description ? (
+              <D.Description className="mt-0.5 text-[13px] text-muted">{description}</D.Description>
+            ) : (
+              <D.Description className="sr-only">{typeof title === 'string' ? title : 'Diálogo'}</D.Description>
+            )}
+          </div>
+          <D.Close
+            className="-mr-1 grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg"
+            aria-label="Cerrar"
+          >
+            <X className="size-4" />
+          </D.Close>
+        </div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
+      </D.Content>
+    </D.Portal>
+  )
+}
+
+export function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div className={cn('mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props} />
+}

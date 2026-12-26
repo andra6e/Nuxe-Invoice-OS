@@ -1,0 +1,603 @@
+import type { InvoiceDocument } from '@/lib/invoice-document'
+import type { ClientStatus, ClientType, ServiceCategory, ServiceUnit } from '@/lib/catalog'
+import type { RoleKey } from '@/lib/permissions'
+
+export type PaymentInstruction = { title: string; lines: string[] }
+
+export type Business = {
+  id: string
+  organization_id: string
+  name: string
+  slug: string
+  kind: string
+  legal_name: string | null
+  tax_id: string | null
+  address: string | null
+  email: string | null
+  phone: string | null
+  accent: string
+  base_currency: string
+  invoice_prefix: string
+  default_due_days: number
+  default_terms: string | null
+  payment_instructions: PaymentInstruction[]
+  active: boolean
+  permissions: string[]
+}
+
+export type Organization = {
+  id: string
+  name: string
+  role: RoleKey
+  reporting_currency: string
+  timezone: string
+  revenue_recognition: 'service_period' | 'issue_date'
+  today: string
+  permissions: string[]
+}
+
+export type Profile = {
+  full_name: string | null
+  locale: string
+  timezone: string | null
+  theme: 'dark' | 'light' | 'system'
+}
+
+export type Me = {
+  user_id: string
+  email: string
+  profile: Profile
+  organizations: Organization[]
+  businesses: Business[]
+}
+
+export type Member = {
+  user_id: string
+  email: string
+  full_name: string | null
+  role: RoleKey
+  status: 'active' | 'suspended'
+  since: string
+  businesses: {
+    business_id: string
+    name: string
+    role: 'finance_manager' | 'team_member'
+    extra_permissions: string[]
+    status: string
+  }[]
+}
+
+export type Invitation = {
+  id: string
+  email: string
+  role: 'finance_manager' | 'team_member'
+  expires_at: string
+  created_at: string
+  status: 'pending' | 'accepted' | 'revoked' | 'expired'
+  businesses: string[]
+}
+
+export type MembersPayload = {
+  members: Member[]
+  invitations: Invitation[]
+  grantable_permissions: { key: string; description: string }[]
+}
+
+export type InvitationPreview = {
+  organization: string
+  email: string
+  role: string
+  expires_at: string
+  user_exists: boolean
+  businesses: string[]
+  status: 'pending' | 'accepted' | 'revoked' | 'expired'
+}
+
+export type ExchangeRate = {
+  id: string
+  organization_id: string
+  base: string
+  quote: string
+  rate: number
+  effective_date: string
+  source: string
+  overrides_id: string | null
+  note: string | null
+  created_at: string
+  created_by: string | null
+}
+
+export type Currency = {
+  code: string
+  name: string
+  symbol: string
+  decimal_places: number
+  active: boolean
+  sort_order: number
+}
+
+// ───────────────────────── clientes y servicios
+
+export type ClientBusiness = { id: string; name: string; accent: string }
+
+/** Lo que devuelven list_clients y get_client. Los datos de contacto solo llegan con `full`. */
+export type Client = {
+  id: string
+  organization_id: string
+  name: string
+  client_type: ClientType
+  status: ClientStatus
+  created_at: string
+  updated_at: string
+  full: boolean
+  businesses: ClientBusiness[]
+  end_client_count: number
+  agency_count: number
+  email?: string | null
+  phone?: string | null
+  country?: string | null
+  address?: string | null
+  tax_id?: string | null
+  notes?: string | null
+}
+
+export type ClientLink = {
+  id: string
+  name: string
+  client_type?: ClientType
+  client_status: ClientStatus
+  link_status: 'active' | 'inactive'
+  linked_at: string
+}
+
+export type ClientDetail = Client & { can_edit: boolean; agencies: ClientLink[]; end_clients: ClientLink[] }
+
+export type ClientPage = { items: Client[]; total: number; page: number; page_size: number }
+
+/** El precio sugerido y su moneda solo llegan con services.read. */
+export type Service = {
+  id: string
+  business_id: string
+  name: string
+  category: ServiceCategory
+  unit: ServiceUnit
+  description: string | null
+  active: boolean
+  sort_order: number
+  updated_at: string
+  default_price?: number | null
+  currency?: string
+}
+
+export type ServiceCatalog = { business_id: string; prices: boolean; can_edit: boolean; items: Service[] }
+
+// ───────────────────────── facturas
+
+export type InvoiceStatus = 'draft' | 'issued' | 'void'
+
+export type InvoiceListItem = {
+  id: string
+  business_id: string
+  client_id: string
+  client_name: string
+  number: string | null
+  status: InvoiceStatus
+  overdue: boolean
+  issue_date: string | null
+  due_date: string | null
+  service_period_start: string | null
+  service_period_end: string | null
+  currency: string
+  total: string
+  paid: string
+  balance: string
+}
+
+export type InvoicePage = {
+  items: InvoiceListItem[]
+  total: number
+  page: number
+  page_size: number
+  /** Por cobrar y vencido de lo filtrado, una fila por moneda. */
+  summary: { currency: string; receivable: string; overdue: string }[]
+}
+
+export type PublicLink = {
+  id: string
+  created_at: string
+  expires_at: string
+  revoked_at: string | null
+  last_accessed_at: string | null
+  access_count: number
+  active: boolean
+}
+
+export type InvoiceDraftItem = {
+  end_client_id: string | null
+  end_client_name: string | null
+  service_id: string | null
+  item_type: 'service' | 'expense_reimbursement' | 'other'
+  description: string
+  quantity: string
+  unit_price: string
+  line_discount: string
+  drive_url: string | null
+  notes: string | null
+}
+
+export type InvoiceDetail = {
+  id: string
+  organization_id: string
+  business_id: string
+  client_id: string
+  status: InvoiceStatus
+  version: number
+  snapshot_id: string | null
+  number: string | null
+  currency: string
+  issue_date: string | null
+  due_date: string | null
+  service_period_start: string | null
+  service_period_end: string | null
+  invoice_discount: string
+  total: string
+  paid: string
+  balance: string
+  overdue: boolean
+  notes: string | null
+  terms: string | null
+  internal_notes: string | null
+  created_at: string
+  issued_at: string | null
+  voided_at: string | null
+  void_reason: string | null
+  items: InvoiceDraftItem[]
+  tax_rate_ids: string[]
+  document: InvoiceDocument
+  links: PublicLink[]
+  /** Cobros aplicados (activos y revertidos). Vacío si no se pueden ver los pagos. */
+  allocations: InvoiceAllocation[]
+  can: {
+    edit: boolean
+    delete: boolean
+    issue: boolean
+    void: boolean
+    share: boolean
+    download: boolean
+    record_payment: boolean
+    reverse_allocation: boolean
+  }
+}
+
+export type TaxRate = { id: string; name: string; rate: string; active: boolean }
+
+export type InvoiceClientOption = {
+  id: string
+  name: string
+  client_type: ClientType
+  status: ClientStatus
+  email: string | null
+  phone: string | null
+  address: string | null
+  tax_id: string | null
+  country: string | null
+  end_clients: { id: string; name: string }[]
+}
+
+export type InvoiceServiceOption = {
+  id: string
+  name: string
+  category: ServiceCategory
+  unit: ServiceUnit
+  active: boolean
+  default_price: string | null
+  currency: string
+}
+
+export type InvoiceOptions = {
+  business: {
+    id: string
+    name: string
+    active: boolean
+    base_currency: string
+    default_due_days: number
+    default_terms: string | null
+    accent: string
+    legal_name: string | null
+    tax_id: string | null
+    address: string | null
+    email: string | null
+    phone: string | null
+    payment_instructions: PaymentInstruction[]
+  }
+  today: string
+  next_number: string
+  currencies: { code: string; name: string; decimals: number }[]
+  clients: InvoiceClientOption[]
+  services: InvoiceServiceOption[]
+  tax_rates: TaxRate[]
+}
+
+export type Deliverable = {
+  id: string
+  business_id: string
+  invoice_number: string | null
+  status: InvoiceStatus
+  service_period_start: string | null
+  service_period_end: string | null
+  client_name: string
+  end_client_name: string | null
+  service_name: string | null
+  description: string
+  quantity: string
+  unit: ServiceUnit | null
+  drive_url: string | null
+}
+
+export type DeliverablePage = { items: Deliverable[]; total: number; page: number; page_size: number }
+
+// ───────────────────────── Fase 4 · Cobros
+
+export type PaymentMethodKind = 'bank_transfer' | 'cash' | 'paypal' | 'binance' | 'card' | 'other'
+export type PaymentMethod = { id: string; name: string; kind: PaymentMethodKind }
+export type PaymentMethodRow = PaymentMethod & { active: boolean; sort_order: number }
+export type CurrencyOption = { code: string; name: string; symbol: string; decimals: number }
+
+export type RateOption = {
+  id: string
+  base: string
+  quote: string
+  rate: string
+  effective_date: string
+  source: string
+}
+
+export type PaymentOptions = {
+  business: {
+    id: string
+    name: string
+    slug: string
+    base_currency: string
+    organization_id: string
+    active: boolean
+  }
+  today: string
+  currencies: CurrencyOption[]
+  methods: PaymentMethod[]
+  clients: { id: string; name: string; client_type: ClientType }[]
+  /** La última tasa de cada par (vacío sin fx.read). */
+  rates: RateOption[]
+  can: { allocate: boolean; manual_rate: boolean }
+}
+
+export type OpenInvoice = {
+  id: string
+  number: string
+  currency: string
+  issue_date: string
+  due_date: string
+  total: string
+  paid: string
+  balance: string
+  overdue: boolean
+}
+
+export type PaymentStatus = 'confirmed' | 'void'
+export type AllocationStatus = 'active' | 'reversed'
+
+export type PaymentListItem = {
+  id: string
+  business_id: string
+  client_id: string
+  client_name: string
+  payment_date: string
+  method_name: string | null
+  reference: string | null
+  currency: string
+  amount: string
+  allocated: string
+  unallocated: string
+  status: PaymentStatus
+  invoices: string[]
+}
+
+export type PaymentPage = {
+  items: PaymentListItem[]
+  total: number
+  page: number
+  page_size: number
+  /** Cobrado por fecha de cobro y lo que falta asignar, una fila por moneda (solo confirmados). */
+  summary: { currency: string; received: string; unallocated: string; count: number }[]
+}
+
+export type PaymentAllocation = {
+  id: string
+  invoice_id: string
+  invoice_number: string
+  invoice_currency: string
+  invoice_status: InvoiceStatus
+  amount_from_payment: string
+  amount_applied: string
+  rate_used: string | null
+  rate: { base: string; quote: string; rate: string; effective_date: string } | null
+  status: AllocationStatus
+  created_at: string
+  reversed_at: string | null
+  reverse_reason: string | null
+}
+
+export type PaymentDetail = {
+  id: string
+  organization_id: string
+  business_id: string
+  client_id: string
+  client_name: string
+  amount: string
+  currency: string
+  decimals: number
+  allocated: string
+  unallocated: string
+  payment_date: string
+  method_id: string | null
+  method_name: string | null
+  reference: string | null
+  notes: string | null
+  has_receipt: boolean
+  status: PaymentStatus
+  created_at: string
+  voided_at: string | null
+  void_reason: string | null
+  allocations: PaymentAllocation[]
+  /** Comisiones registradas como gasto (D-031). Vacío sin expenses.read. */
+  fees: { id: string; description: string; amount: string; status: ExpenseStatus; state: ExpenseState }[]
+  can: { allocate: boolean; reverse: boolean; void: boolean; record_fee: boolean }
+}
+
+export type InvoiceAllocation = {
+  id: string
+  payment_id: string
+  payment_date: string
+  method_name: string | null
+  reference: string | null
+  payment_currency: string
+  amount_from_payment: string
+  amount_applied: string
+  rate_used: string | null
+  status: AllocationStatus
+  reversed_at: string | null
+  reverse_reason: string | null
+}
+
+// ───────────────────────── Fase 5 · Gastos
+
+export type CostType = 'direct' | 'general'
+export type ExpenseStatus = 'pending_review' | 'active' | 'void'
+/** Estado mostrado: review = por revisar; pending = sin pagos; partial; paid; void. */
+export type ExpenseState = 'review' | 'pending' | 'partial' | 'paid' | 'void'
+export type RecurrenceFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+
+export type ExpenseCategory = { id: string; name: string; cost_type: CostType; system_key: string | null }
+export type ExpenseCategoryRow = ExpenseCategory & { active: boolean; sort_order: number }
+
+export type Vendor = {
+  id: string
+  business_id: string
+  name: string
+  tax_id: string | null
+  email: string | null
+  phone: string | null
+  notes: string | null
+  active: boolean
+}
+
+export type ExpenseOptions = {
+  business: PaymentOptions['business']
+  today: string
+  currencies: CurrencyOption[]
+  categories: ExpenseCategory[]
+  vendors: { id: string; name: string }[]
+  methods: PaymentMethod[]
+  clients: { id: string; name: string }[]
+  can: { write: boolean; disburse: boolean; void: boolean }
+}
+
+export type ExpenseListItem = {
+  id: string
+  business_id: string
+  description: string
+  category_id: string
+  category_name: string
+  cost_type: CostType
+  vendor_id: string | null
+  vendor_name: string | null
+  client_name: string | null
+  expense_date: string
+  due_date: string | null
+  currency: string
+  amount: string
+  paid: string
+  pending: string
+  state: ExpenseState
+  recurring: boolean
+  fee: boolean
+}
+
+export type ExpensePage = {
+  items: ExpenseListItem[]
+  total: number
+  page: number
+  page_size: number
+  /** Devengado (por fecha del gasto): gastos confirmados del filtro, por moneda. */
+  summary: { currency: string; accrued: string; paid: string; pending: string; count: number }[]
+  /** Caja (por fecha de pago): desembolsos confirmados del período, por moneda. */
+  cash: { currency: string; paid: string; count: number }[]
+  /** Recurrencias activas con gastos por generar. */
+  recurring_due: number
+}
+
+export type Disbursement = {
+  id: string
+  amount: string
+  payment_date: string
+  method_name: string | null
+  reference: string | null
+  has_receipt: boolean
+  status: PaymentStatus
+  voided_at: string | null
+  void_reason: string | null
+}
+
+export type ExpenseDetail = {
+  id: string
+  organization_id: string
+  business_id: string
+  description: string
+  category_id: string
+  category_name: string
+  cost_type: CostType
+  vendor_id: string | null
+  vendor_name: string | null
+  client_id: string | null
+  client_name: string | null
+  amount: string
+  currency: string
+  decimals: number
+  paid: string
+  pending: string
+  expense_date: string
+  due_date: string | null
+  status: ExpenseStatus
+  state: ExpenseState
+  notes: string | null
+  has_receipt: boolean
+  recurrence_id: string | null
+  related_payment_id: string | null
+  created_at: string
+  reviewed_at: string | null
+  voided_at: string | null
+  void_reason: string | null
+  disbursements: Disbursement[]
+  can: { edit: boolean; confirm: boolean; disburse: boolean; void: boolean; void_disbursement: boolean }
+}
+
+export type RecurringExpense = {
+  id: string
+  business_id: string
+  description: string
+  category_id: string
+  category_name: string
+  cost_type: CostType
+  vendor_id: string | null
+  vendor_name: string | null
+  client_id: string | null
+  amount: string
+  currency: string
+  frequency: RecurrenceFrequency
+  next_run_date: string
+  end_date: string | null
+  status: 'active' | 'paused'
+  notes: string | null
+  due: boolean
+  finished: boolean
+  can_edit: boolean
+}

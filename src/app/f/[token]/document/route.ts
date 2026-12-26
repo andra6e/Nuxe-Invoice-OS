@@ -1,0 +1,25 @@
+import { documentResponse, invoiceFile } from '@/server/invoice-files'
+import { openPublicInvoice } from '@/server/public-invoice'
+
+export const maxDuration = 60
+
+/** PDF de una factura abierta por enlace público. Sin sesión: el token es la única llave. */
+export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
+  const result = await openPublicInvoice(token)
+  if (result.status === 'limited') return new Response('Demasiados intentos. Espera unos minutos.', { status: 429 })
+  if (result.status !== 'ok') return new Response('No encontrado', { status: 404 })
+  const { invoice } = result
+  const file = await invoiceFile(
+    {
+      organization_id: invoice.organization_id,
+      business_id: invoice.business_id,
+      invoice_id: invoice.invoice_id,
+      snapshot_id: invoice.snapshot_id,
+      state: 'issued',
+      document: invoice.document,
+    },
+    'pdf',
+  )
+  return documentResponse(file, 'pdf', `${invoice.document.number} - ${invoice.document.business.name}`)
+}
