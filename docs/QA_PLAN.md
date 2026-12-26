@@ -58,6 +58,7 @@
 | X18 | Cliente final de una agencia con portal propio | No ve la factura de la agencia | 8 |
 | X19 | Cerrar sesión | Se vacían las cachés del service worker y el almacenamiento | 9 |
 | X20 | Importación | Totales y saldos importados = origen; informe de omitidos y fallidos | 10 |
+| X21 | App iOS | El PDF compartido = el de la web y no queda copia; lista de `IOS.md` §6 en un iPhone | 11 |
 
 ## 4. Puerta de salida de cada fase
 

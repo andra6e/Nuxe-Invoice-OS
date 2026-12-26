@@ -34,7 +34,7 @@ export function AppFrame({ visible, user, businesses, scopeId, orgName, children
         <div className="flex min-h-dvh">
           <Sidebar visible={visible} user={user} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-bg/85 px-4 backdrop-blur-md md:border-b-0 md:bg-bg md:px-6 md:backdrop-blur-none">
+            <header className="sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:border-b-0 md:bg-bg md:px-6 md:backdrop-blur-none">
               <Link href="/overview" aria-label="Ir al resumen" className="md:hidden">
                 <Logo className="size-8" />
               </Link>
@@ -85,7 +85,7 @@ function MobileNav({ visible, pathname }: { visible: NavItem['key'][]; pathname:
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-rail/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden [view-transition-name:mobile-nav]"
+      className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-rail/95 pr-[calc(8px+env(safe-area-inset-right))] pl-[calc(8px+env(safe-area-inset-left))] pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden [view-transition-name:mobile-nav]"
     >
       {items.map((item) => {
         const active = isActive(item, pathname, items)

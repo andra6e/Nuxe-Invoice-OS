@@ -40,6 +40,7 @@ src/server/actions/*      Páginas (src/app) ── src/server/queries.ts, sessi
 | Auditoría | `settings/audit` | `forms/url-filters` | `queries.ts`, `lib/audit.ts` | `audit_logs` | 9 |
 | Protección y PWA | `manifest.ts`, `global-error.tsx`, `public/{sw.js,offline.html}` | `shell/pwa-register`, `auth/private-data-cleaner` | `rate-limit.ts`, `client-ip.ts`, `lib/csp.ts`, `lib/supabase/cookies.ts` | `private.rate_limits` | 9 |
 | Importación | `settings/import`, `settings/import/[id]` | `import/{import-wizard,import-report,import-actions}` | `actions/imports.ts`, `queries.ts`, `lib/import.ts`; `scripts/{v1-export.sql,notion-lines.mjs}` | `import_batches`, `import_rows`; escribe en clientes, facturas, cobros y gastos | 10 |
+| App iOS | `.well-known/apple-app-site-association` | `shell/native-bridge` | `lib/native.ts`; proyecto en `mobile/` | — | 11 |
 | Mantenimiento | — | — | `scripts/{backup,restore,clean-receipts,benchmark-db}.mjs` | todas (`export_data`) | 9 |
 | Compartido | — | `ui/*` (incluye `ui/metric`), `forms/*` (incluye `use-run`, `url-filters`) | `server/errors.ts`, `server/types.ts`, `lib/*` | — | 1–5 |
 

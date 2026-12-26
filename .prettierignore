@@ -5,3 +5,5 @@ supabase/migrations
 package-lock.json
 .claude
 graphify-out
+mobile/ios
+mobile/package-lock.json

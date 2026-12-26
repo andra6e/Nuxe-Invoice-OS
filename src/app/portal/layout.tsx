@@ -17,7 +17,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const me = await requirePortal()
   return (
     <Toaster>
-      <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-3 px-4 md:px-6">
           <Link href="/portal" aria-label="Ir a mis facturas">
             <Logo />

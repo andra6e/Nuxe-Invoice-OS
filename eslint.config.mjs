@@ -28,5 +28,6 @@ export default defineConfig([
     'docs/**',
     '.claude/**',
     'graphify-out/**',
+    'mobile/**',
   ]),
 ])

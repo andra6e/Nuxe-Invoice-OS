@@ -7,7 +7,7 @@ import { sessionCookieOptions } from './cookies'
 
 /** Rutas que se ven sin sesión. Todo lo demás exige iniciar sesión. */
 const PUBLIC_EXACT = ['/login', '/recuperar']
-const PUBLIC_PREFIXES = ['/auth/', '/invitacion/', '/f/']
+const PUBLIC_PREFIXES = ['/auth/', '/invitacion/', '/f/', '/.well-known/']
 
 export function isPublicPath(pathname: string) {
   return (

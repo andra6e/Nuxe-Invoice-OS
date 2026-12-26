@@ -15,6 +15,7 @@ Para quien pone el sistema en producción. Nada de esto se ha ejecutado todavía
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Todos | Públicas |
 | `SUPABASE_SECRET_KEY` | Production (y Preview solo si usa otra base) | Marcar como *Sensitive*. Nunca con `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Production | `https://<dominio>`, sin barra final |
+| `IOS_APP_ID` | Production | Solo con la app iOS ([`IOS.md`](IOS.md) §4) |
 
 Antes: `npm run lint && npm run typecheck && npm test && npm run build && npm run check:bundle`.
 

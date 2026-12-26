@@ -202,6 +202,11 @@ export function paginateDocument(document: Document): number {
         continue
       }
       if (!rest) return
+      // Ni un renglón cabe en una página entera: se deja y no se insiste.
+      if (!text.textContent) {
+        text.textContent = full
+        return
+      }
       const next = section.cloneNode(true) as HTMLElement
       next.querySelector('h2')?.remove()
       next.querySelector('.text')!.textContent = rest

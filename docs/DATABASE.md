@@ -183,7 +183,7 @@ Ruta `<business_id>/<payments|expenses>/<uuid>.<pdf|png|jpg|webp>`, límite de 5
 | Tabla | Columnas principales | Notas |
 |---|---|---|
 | `audit_logs` | organization_id, business_id, actor_user_id, action, entity_type, entity_id, old_values jsonb, new_values jsonb, reason, request_id, created_at | Solo inserción, escrita por triggers (D-022). Índice `(organization_id, created_at desc)` |
-| `notifications` | user_id, type, payload jsonb, read_at | Fase 11 |
+| `notifications` | user_id, type, payload jsonb, read_at | Sin fecha |
 | `private.idempotency_keys` | user_id, key uuid, operation, request_sha256, result jsonb, created_at | PK `(user_id, key)`. Se limpia a los 30 días |
 | `private.rate_limits` | bucket, window_start, count | Enlace público, exportaciones e invitaciones |
 | `import_batches` / `import_rows` | Lote (origen, estado, conteos, comparación con el origen) y cada fila: `original` tal como venía, `data` asignada, resultado, motivo y entidad creada | Migración 15. Lectura con `import.run`; sin borrado |

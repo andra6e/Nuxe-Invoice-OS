@@ -35,6 +35,7 @@ Crear, emitir, anular y compartir facturas con numeración segura y documentos f
 `package.json`, `next.config.ts`, `src/proxy.ts`, `src/lib/supabase/proxy.ts`, `src/lib/schemas.ts`, `src/server/{queries,types}.ts`, `src/types/database.ts` (entradas añadidas a mano), `src/components/shell/{nav,app-frame,command-palette}`, `src/app/(app)/layout.tsx`, `src/app/(app)/clients/[id]/page.tsx`, `src/app/(app)/businesses/[slug]/settings/page.tsx`, `tests/db/security.test.ts`, `tests/unit/app-logic.test.ts`.
 
 ## Componentes y módulos afectados
+- **Corrección en la Fase 11:** el editor se colgaba en pantallas de menos de 1280 px con notas o condiciones de pago, porque repartía en páginas una vista previa oculta.
 - **Impacto de la Fase 4:** `void_invoice` exige revertir antes los cobros aplicados; el detalle muestra «Cobros aplicados» y «Registrar cobro»; la cabecera baja las acciones de línea en móvil.
 - **Fase 1:** navegación (dos destinos nuevos; «Negocios» sale de la barra móvil), proxy (`/f/` público), cabeceras de seguridad, ajustes del negocio.
 - **Fase 2:** la ficha del cliente muestra facturas en lugar del aviso «Sin movimientos»; no se puede desvincular de un negocio a un cliente con facturas.

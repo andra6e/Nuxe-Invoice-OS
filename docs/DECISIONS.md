@@ -320,3 +320,15 @@ El origen tiene cobros sin fecha y facturas sin vencimiento. No se inventan: `pa
 ## D-069 · Deshacer una importación anula, no borra · Adoptada (Fase 10)
 `revert_import` deshace el lote entero o nada, con motivo y auditoría. Facturas, cobros y gastos quedan anulados y fuera de listas y reportes; los borradores se eliminan y los clientes que nadie más usa se archivan. Se niega si después se trabajó sobre lo importado (un cobro nuevo, un borrador ya emitido, un pago de gasto).
 - El número de una factura deshecha queda libre para volver a importarla: los índices únicos excluyen `import_reverted_at`. Es la única excepción a «un número anulado no se reutiliza», porque esa factura nunca se emitió aquí.
+
+## D-070 · La app iOS abre la web publicada · Adoptada (Fase 11)
+`mobile/` contiene una app Capacitor que carga la web desde el servidor (`server.url`).
+- **Por qué:** la web se dibuja en el servidor, escribe con acciones de servidor y guarda la sesión en una cookie que JavaScript no puede leer. Una copia estática dentro de la app obligaría a rehacer las tres cosas y a guardar el acceso en el teléfono.
+- **Coste aceptado:** Capacitor lo desaconseja en producción, no hay uso sin conexión y Apple puede rechazarla por la norma 4.2. Si se quiere la App Store pública, habrá que añadir funciones nativas.
+- La web reconoce la app por una marca del navegador que solo cambia la interfaz. Nunca da permisos: cualquiera puede enviarla.
+- `mobile/` tiene sus propias dependencias (Node 24). La web habla con lo que la app inyecta, sin instalar Capacitor.
+
+## D-071 · Los archivos salen de la app por «Compartir» y no se quedan · Adoptada (Fase 11)
+En la app no hay descargas ni pestañas. `NativeBridge` atiende en un solo sitio los enlaces de descarga: escribe el archivo en la carpeta temporal, abre «Compartir» y lo borra al cerrar; también al arrancar, por si algo quedó. Mantiene D-063: sin datos financieros en el dispositivo.
+- Los comprobantes se abren en Safari con el enlace firmado de un minuto. La ruta lo devuelve en JSON solo si se pide así, con los mismos permisos.
+- Las facturas compartidas (`/f/`) no abren la app: quien las recibe no la tiene.

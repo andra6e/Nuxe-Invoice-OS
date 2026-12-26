@@ -116,15 +116,13 @@ Al emitir, `issue_invoice()` guarda en `invoice_snapshots` un JSON inmutable con
 
 ## 8. Tareas programadas
 
-Vercel Cron llama Route Handlers protegidos con `CRON_SECRET`:
-- Fase 6: obtener las tasas del día.
-- Fase 11: recordatorios de vencimiento y generación de borradores recurrentes.
+**No hay ninguna.** Previstas sin fecha, con Vercel Cron y rutas protegidas por `CRON_SECRET`: tasas del día (falta elegir proveedor), recordatorios de vencimiento y borradores recurrentes.
 
 Toda tarea es idempotente y deja registro. Ninguna envía correos ni crea movimientos reales sin configuración y consentimiento.
 
 ## 9. PWA y móvil
 
-Manifest, iconos y un service worker que solo guarda la página «Sin conexión» (D-063). La arquitectura deja preparado Capacitor (Fase 11): sin APIs exclusivas del navegador en el núcleo, sesión por cookies `httpOnly` y enlaces profundos con rutas estables.
+Manifest, iconos y un service worker que solo guarda la página «Sin conexión» (D-063). La app iOS (`mobile/`) abre esta misma web y adapta archivos, enlaces y márgenes (D-070, D-071). Guía: [`IOS.md`](IOS.md).
 
 ## 10. Seguridad (resumen; detalle en `PERMISSIONS.md`)
 

@@ -16,6 +16,9 @@ data/
 imports/
 backups/
 
-# Fichas de fases que aún no empiezan: son plan, no sistema.
-# Al iniciar una fase, borra su línea.
-docs/development/phases/PHASE_11.md
+# Proyecto de Xcode generado e iconos: no aportan relaciones con la web
+mobile/ios/App/App.xcodeproj/
+mobile/ios/App/App/Assets.xcassets/
+mobile/ios/App/App/public/
+mobile/www/
+mobile/package-lock.json

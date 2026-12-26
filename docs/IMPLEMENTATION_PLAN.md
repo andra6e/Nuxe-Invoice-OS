@@ -66,7 +66,7 @@ Cambios respecto al plan del prompt maestro (justificados en `DECISIONS.md`):
 **Criterios:** X20 en verde. Saldos por cliente y totales por mes idénticos a la v1. Los enlaces de Drive se conservan exactos. Notion y la v1 quedan intactos.
 **Riesgos:** las facturas históricas no traen el cliente final (se acepta: el histórico queda a nivel de agencia); pagos sin fecha (no se inventan).
 
-## Fase 11 · iOS (futuro)
+## Fase 11 · iOS
 Capacitor, enlaces profundos, autenticación en WebView, compartir y descargar archivos, notificaciones, políticas de la App Store. No bloquea la versión web.
 
 ---

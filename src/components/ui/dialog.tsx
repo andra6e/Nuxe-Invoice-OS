@@ -23,7 +23,7 @@ export function DialogContent({
         className={cn(
           'fixed z-50 flex max-h-[min(90dvh,760px)] flex-col overflow-hidden border border-border bg-surface shadow-pop outline-none',
           // Móvil: hoja inferior. Escritorio: modal centrado.
-          'inset-x-0 bottom-0 rounded-t-[18px] data-[state=open]:animate-[dlg-sheet_260ms_var(--ease-out)]',
+          'inset-x-0 bottom-0 rounded-t-[18px] pb-[env(safe-area-inset-bottom)] sm:pb-0 data-[state=open]:animate-[dlg-sheet_260ms_var(--ease-out)]',
           'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:data-[state=open]:animate-[dlg-pop_200ms_var(--ease-out)]',
           className,
         )}

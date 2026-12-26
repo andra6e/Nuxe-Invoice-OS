@@ -596,7 +596,7 @@ export function InvoiceEditor({
             </div>
           </Panel>
 
-          <div className="sticky bottom-20 z-20 flex items-center justify-end gap-2 rounded-[16px] border border-border bg-surface/95 px-4 py-3 shadow-pop backdrop-blur md:bottom-4">
+          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-end gap-2 rounded-[16px] border border-border bg-surface/95 px-4 py-3 shadow-pop backdrop-blur md:bottom-4">
             <span className="num mr-auto text-[13px] text-muted">
               Total <strong className="text-fg">{money(calc.total)}</strong>
             </span>

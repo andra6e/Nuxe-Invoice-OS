@@ -33,7 +33,7 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 | 08 Portal | Completed | 2026-12-26 | Invitación de clientes, facturas, saldos, pagos, entregas y PDF propios | 284/284 y E2E en staging; A12, X18 | [PHASE_08](phases/PHASE_08.md) |
 | 09 Hardening | Completed | 2026-12-26 | CSP, límites, sesión `httpOnly`, PWA, auditoría en pantalla, copias y restauración, accesibilidad, rendimiento | 300/300 y E2E en staging; X19 | [PHASE_09](phases/PHASE_09.md) |
 | 10 Migración | Blocked | 2026-12-26 | Importación con vista previa, comparación con el origen y deshacer; exportación de la v1 y conversor de líneas de Notion | 350/350, E2E en staging y ensayo local con los datos reales (X20). **Falta la carga real:** espera al Owner | [PHASE_10](phases/PHASE_10.md) |
-| 11 iOS | Pending | — | — | — | [PHASE_11](phases/PHASE_11.md) |
+| 11 iOS | Blocked | 2026-12-26 | Proyecto Capacitor en `mobile/`, archivos por «Compartir», enlaces que abren la app, márgenes de iPhone. Corregido un cuelgue del editor de facturas en móvil (Fase 3) | 359/359 y E2E en Chrome simulando la app. **Falta compilar y probar en un iPhone:** requiere Mac, cuenta de Apple y la web publicada | [PHASE_11](phases/PHASE_11.md) |
 
 ## Protocolo por fase
 

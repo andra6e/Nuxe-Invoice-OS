@@ -45,16 +45,6 @@ export function InvoiceFrame({
     [doc, state, paid, balance],
   )
 
-  React.useEffect(() => {
-    const element = box.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      setScale(Math.min(1, entry!.contentRect.width / PAGE_WIDTH))
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
   const paginate = React.useCallback(async () => {
     const inner = frame.current?.contentDocument
     const flow = inner?.getElementById('flow')
@@ -62,8 +52,23 @@ export function InvoiceFrame({
     // La fuente decide dónde corta cada renglón: sin ella las páginas no coincidirían con el PDF.
     await Promise.all([...inner.fonts].map((font) => font.load().catch(() => null)))
     if (frame.current?.contentDocument !== inner) return
+    // Oculta (el editor en el móvil) todo mide 0 y no se puede repartir: se hace al mostrarla.
+    if (!inner.documentElement.getBoundingClientRect().width) return
     if (!flow.hidden) setCount(paginateDocument(inner))
   }, [])
+
+  React.useEffect(() => {
+    const element = box.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width } = entry!.contentRect
+      if (!width) return
+      setScale(Math.min(1, width / PAGE_WIDTH))
+      void paginate()
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [paginate])
 
   // Al abrir la página directamente, el iframe llega en el HTML y termina de cargar antes de que React
   // escuche su `onLoad`: aquí se atiende ese caso.
@@ -137,11 +142,22 @@ export function InvoiceFrame({
         ) : (
           <span>1 página</span>
         )}
-        <Button type="button" size="sm" variant="ghost" onClick={() => frame.current?.contentWindow?.print()}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="in-data-native:hidden"
+          onClick={() => frame.current?.contentWindow?.print()}
+        >
           <Printer /> Imprimir
         </Button>
       </div>
-      <div ref={box} className={cn('w-full overflow-x-hidden', scrollClassName)}>
+      <div
+        ref={box}
+        className={cn('w-full overflow-x-hidden', scrollClassName)}
+        // Con desplazamiento propio, también se recorre con el teclado.
+        {...(scrollClassName && { tabIndex: 0, role: 'region', 'aria-label': 'Vista previa de la factura' })}
+      >
         <div className="mx-auto" style={{ width: PAGE_WIDTH * scale, height: height * scale }}>
           <iframe
             ref={frame}

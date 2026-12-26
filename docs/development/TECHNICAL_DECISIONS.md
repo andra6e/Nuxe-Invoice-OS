@@ -16,11 +16,13 @@ El texto completo y el historial viven en [`../DECISIONS.md`](../DECISIONS.md), 
 | Analítica | D-027, D-058, D-059, D-060 |
 | Portal | D-061 |
 | Importación | D-067, D-068, D-069 |
+| App iOS | D-070, D-071 |
 
 ## Pendientes de decidir
 
 | Id | Asunto | Cuándo |
 |---|---|---|
 | H-3 | D-026 describe `src/modules/<dominio>` y el código usa `src/server` y `src/components/<dominio>` (las Fases 3 a 5 siguieron la estructura real) | Pendiente del Owner |
+| — | App iOS: identificador, distribución, eliminación de cuentas y política de privacidad ([`../IOS.md`](../IOS.md) §5) | Antes de publicarla |
 | D-014 | PDF/PNG con `@sparticuz/chromium` en Vercel | Primer despliegue |
 | — | Proveedor automático de tasas de cambio (hoy, manual: D-054) | Cuando el Owner lo pida |

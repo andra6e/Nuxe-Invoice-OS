@@ -13,7 +13,7 @@ export function Sidebar({ visible, user }: { visible: NavItem['key'][]; user: Us
   const items = NAV_MAIN.filter((i) => visible.includes(i.key))
   const all = [...items, NAV_SETTINGS]
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center border-r border-border bg-rail py-4 md:flex [view-transition-name:sidebar]">
+    <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center overflow-y-auto [scrollbar-width:none] border-r border-border bg-rail pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:flex [view-transition-name:sidebar]">
       <Link href="/overview" aria-label="Ir al resumen" className="mb-6 grid size-10 place-items-center rounded-xl">
         <Logo />
       </Link>

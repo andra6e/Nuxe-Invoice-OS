@@ -27,6 +27,10 @@ npm run dev                  # http://localhost:3000
 2. SQL Editor: `select private.bootstrap_owner('correo@ejemplo.com', 'Nombre de la organización');`
 3. Entrar en `/login`. El resto del equipo entra por invitación desde Ajustes › Equipo.
 
+## App iOS
+
+Preparada en `mobile/`, sin compilar todavía. Guía: `docs/IOS.md`.
+
 ## Comandos
 
 | Comando                | Qué hace                                                                                     |

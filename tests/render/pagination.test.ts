@@ -194,6 +194,19 @@ describe.skipIf(!chrome)('páginas del documento', () => {
     check(l)
   })
 
+  it('sin medidas (vista previa oculta) termina en vez de repetir sin fin', async () => {
+    // En su propia pestaña: si se cuelga, no arrastra a las demás pruebas.
+    const hidden = await browser.newPage()
+    const html = renderInvoiceHtml(invoice(range(3), { notes: words(80) }), { state: 'draft', payment, fontSrc: font })
+    await hidden.setContent(html.replace('<html', '<html style="display:none"'))
+    const result = await Promise.race([
+      hidden.evaluate(`(${paginateDocument.toString()})(document)`),
+      new Promise((resolve) => setTimeout(() => resolve('no termina'), 5000)),
+    ])
+    expect(result).toBeTypeOf('number')
+    await hidden.close()
+  }, 15_000)
+
   it('el PNG mide justo lo que ocupan sus páginas', async () => {
     const doc = invoice(range(40))
     const { pages } = await layout(doc)

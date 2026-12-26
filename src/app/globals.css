@@ -166,6 +166,8 @@
     font-size: 14px;
     line-height: 20px;
     background: var(--bg);
+    /* Con el teléfono en horizontal, el contenido no queda bajo la cámara (solo en la app iOS). */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     transition:
       background-color 180ms var(--ease-in-out),
       color 180ms var(--ease-in-out);
@@ -239,6 +241,13 @@
     height: 100%;
     background: repeating-linear-gradient(90deg, var(--meter-color) 0 2px, transparent 2px 5px);
     transition: width 400ms var(--ease-out);
+  }
+}
+
+/* iOS amplía la página al tocar un campo de menos de 16 px. */
+@media (pointer: coarse) {
+  :is(input, select, textarea) {
+    font-size: 16px;
   }
 }
 

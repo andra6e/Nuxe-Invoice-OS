@@ -250,7 +250,7 @@ export function BusinessSettingsForm({ business, currencies }: { business: Busin
         </div>
       </Panel>
 
-      <div className="sticky bottom-20 z-10 flex justify-end md:bottom-4">
+      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-end md:bottom-4">
         <div className="flex items-center gap-3 rounded-[14px] border border-border bg-surface/95 p-2 pl-4 shadow-pop backdrop-blur">
           <span className="text-xs text-muted">
             {form.formState.isDirty ? 'Hay cambios sin guardar' : 'Todo guardado'}

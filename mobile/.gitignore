@@ -1,0 +1,4 @@
+node_modules/
+# Los escribe prepare.mjs a partir de APP_URL
+www/
+capacitor.config.json

@@ -8,11 +8,15 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Field, FormError, Textarea } from '@/components/ui/field'
 import { importReportCsv } from '@/lib/import'
+import { nativePlugins, shareFile } from '@/lib/native'
 import { revertImport } from '@/server/actions/imports'
 import type { ImportReport } from '@/server/types'
 
 export function downloadCsv(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
+  const plugins = nativePlugins()
+  if (plugins) return void shareFile(plugins, name, blob)
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = name
