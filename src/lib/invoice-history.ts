@@ -1,5 +1,5 @@
 import { formatMoney } from '@/lib/format'
-import type { InvoiceDetail } from '@/server/types'
+import type { InvoiceActivity, InvoiceDetail } from '@/server/types'
 
 export type InvoiceEvent = {
   key: string
@@ -19,8 +19,71 @@ type Source = Pick<
 const day = (at: string | null, timeZone: string) =>
   !at || at.length === 10 ? (at ?? '') : new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at))
 
+const CHANNEL = { whatsapp: 'WhatsApp', email: 'Correo' } as const
+
+/** Cada acción con su nombre: copiar o abrir no es enviar, y solo el proveedor confirma un envío. */
+function activityTitle(a: InvoiceActivity) {
+  switch (a.kind) {
+    case 'pdf_downloaded':
+      return 'PDF descargado'
+    case 'png_downloaded':
+      return 'PNG descargado'
+    case 'message_copied':
+      return 'Mensaje copiado'
+    case 'whatsapp_opened':
+      return 'WhatsApp abierto'
+    case 'mail_opened':
+      return 'Correo abierto en tu programa'
+    case 'file_shared':
+      return 'PDF compartido desde el dispositivo'
+    case 'email':
+      return {
+        sent: 'Correo enviado correctamente',
+        failed: 'Error de envío',
+        sending: 'Enviando correo',
+        unknown: 'Envío sin confirmar',
+        done: 'Correo',
+      }[a.status]
+  }
+}
+
+function activityEvents(invoice: Source, activity: InvoiceActivity[], timeZone: string) {
+  const events: (InvoiceEvent & { order: number })[] = []
+  let last = { same: '', count: 0, title: '' }
+  for (const a of activity) {
+    const title = activityTitle(a)
+    const detail = [
+      a.recipient ?? (a.kind === 'message_copied' && a.channel ? CHANNEL[a.channel] : null),
+      a.error,
+      a.by,
+      a.provider_id && `ID ${a.provider_id}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    // Repetir lo mismo varias veces seguidas ocupa un renglón, con la última hora.
+    const same = [title, detail, day(a.at, timeZone)].join('|')
+    if (last.same === same) {
+      last.count++
+      events.at(-1)!.title = `${last.title} ×${last.count}`
+      continue
+    }
+    last = { same, count: 1, title }
+    events.push({
+      key: a.id,
+      at: a.at,
+      title,
+      detail: detail || undefined,
+      tone: a.status === 'sent' ? 'success' : a.status === 'failed' ? 'danger' : 'neutral',
+      // Dentro del mismo día, antes o después de emitir o anular según la hora real.
+      order:
+        invoice.issued_at && a.at < invoice.issued_at ? 0.5 : invoice.voided_at && a.at < invoice.voided_at ? 3.5 : 6,
+    })
+  }
+  return events
+}
+
 /** Lo que le ha pasado a la factura, de lo más reciente a lo más antiguo. Sale de los propios registros, no se escribe aparte. */
-export function invoiceHistory(invoice: Source, timeZone: string): InvoiceEvent[] {
+export function invoiceHistory(invoice: Source, timeZone: string, activity: InvoiceActivity[] = []): InvoiceEvent[] {
   // La emisión cuenta por la fecha de la factura. Una cargada después (importada) se registró más tarde de lo que se emitió.
   const issuedOn = invoice.issued_at && (invoice.issue_date ?? invoice.issued_at)
   const late = !!issuedOn && day(invoice.created_at, timeZone) > day(issuedOn, timeZone)
@@ -72,6 +135,7 @@ export function invoiceHistory(invoice: Source, timeZone: string): InvoiceEvent[
       tone: 'danger',
       order: 4,
     })
+  events.push(...activityEvents(invoice, activity, timeZone))
   // Por día y, dentro del mismo día, en el orden natural: un cobro solo tiene fecha, sin hora.
   return events.sort((a, b) => day(b.at, timeZone).localeCompare(day(a.at, timeZone)) || b.order - a.order)
 }

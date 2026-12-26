@@ -15,6 +15,7 @@ export function settingsFor({ org, businesses }: Pick<Context, 'org' | 'business
     can(org.permissions, 'members.manage') && '/settings/members',
     some('services.read_basic') && '/services',
     (owner || some('fx.read')) && '/settings/currencies',
+    some('business.settings') && '/settings/messages',
     some('clients.read_basic') && '/clients?tipo=agency',
     some('import.run') && '/settings/import',
     some('analytics.export') && '/analytics/exports',

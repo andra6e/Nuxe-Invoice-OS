@@ -430,3 +430,20 @@ Estado, número, total, pagado y por cobrar se cambian en su celda, y el estado 
 
 ## D-092 · Crear una factura con lo esencial · Adoptada (2026-12-26, pedido del Owner)
 Quedan a la vista cliente, moneda y líneas. Fechas, contrato, descuento y textos van plegados con su resumen, y se abren solos si tienen un error. Emisión: hoy. Período de servicio: el mes de la emisión. Vencimiento: 30 días después, configurable por negocio. Las facturas que ya existían no cambian.
+
+## D-093 · Compartir una factura · Adoptada (2026-12-26, pedido del Owner)
+Un solo botón «Compartir» con WhatsApp, correo, copiar mensaje y el enlace público que ya existía. Cada canal muestra antes a quién, cuánto, qué archivo y el mensaje, que se puede editar solo esa vez.
+- **Lo que se anota es lo que pasó:** «WhatsApp abierto», «Mensaje copiado» o «PDF descargado» nunca cuentan como envío. «Correo enviado correctamente» solo lo escribe el servidor con el identificador del proveedor; significa que el proveedor lo aceptó, no que el cliente lo leyó. Si no respondió, dice «Envío sin confirmar».
+- **WhatsApp no deja adjuntar desde un enlace.** En el ordenador se abre el chat con el mensaje y se descarga el PDF; en el teléfono se ofrece la hoja de compartir con el PDF y el mensaje queda copiado.
+- **Teléfono:** el país nunca se supone. Sin código, se usa el país de la ficha del cliente o se pide.
+- **Plantillas por negocio** en Configuración › Mensajes de factura. Un renglón con un dato que la factura no tiene se quita entero y se avisa. Además de las variables pedidas existe `{{balance}}`, el saldo pendiente.
+- **Sin enviar:** el mensaje se puede copiar; para WhatsApp, correo o enlace primero se emite, con la misma función de siempre.
+- Compartir no cambia importes, fechas ni estado. La actividad de una factura emitida no se borra.
+
+## D-094 · Correo con Resend · Adoptada (2026-12-26)
+Se llama a su API con `fetch`, sin dependencia nueva. La clave vive en Vercel y nunca llega al navegador. Contra los duplicados: el envío se reserva en la base antes de salir, un reintento usa la misma clave de idempotencia y repetir a la misma dirección pide confirmarlo.
+- Un solo remitente para los dos negocios: cambia el nombre visible y la dirección de respuesta (el correo del negocio, si lo tiene).
+- No se siguen rebotes ni aperturas: haría falta un webhook.
+
+## D-095 · Facturas abre en el año en curso · Adoptada (2026-12-26, pedido del Owner)
+El año sale de la fecha de hoy en la zona de la organización, así que cambia solo el 1 de enero. Otro período se elige como siempre, y una búsqueda sigue recorriendo todo el historial.

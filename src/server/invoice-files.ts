@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import {
+  documentPayment,
   TEMPLATE_VERSION,
   type DocumentPayment,
   type DocumentState,
@@ -8,6 +9,7 @@ import {
 } from '@/lib/invoice-document'
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin'
 import { renderDocumentFile, type DocumentKind } from './render-document'
+import type { InvoiceDetail } from './types'
 
 const BUCKET = 'documents'
 
@@ -83,8 +85,30 @@ export async function invoiceFile(source: InvoiceFileSource, kind: DocumentKind)
 /** bytea de Postgres tal como lo lee y escribe PostgREST. */
 const hashHex = (file: Buffer) => `\\x${createHash('sha256').update(file).digest('hex')}`
 
+/** El archivo de una factura ya leída con la sesión de quien lo pide. */
+export const invoiceDetailFile = (invoice: InvoiceDetail, kind: DocumentKind, userId: string | null) =>
+  invoiceFile(
+    {
+      organization_id: invoice.organization_id,
+      business_id: invoice.business_id,
+      invoice_id: invoice.id,
+      snapshot_id: invoice.snapshot_id,
+      state: invoice.status,
+      document: invoice.document,
+      payment: documentPayment(invoice),
+      created_by: userId,
+    },
+    kind,
+  )
+
+export const invoiceFileName = (invoice: Pick<InvoiceDetail, 'number' | 'document'>, kind: DocumentKind) =>
+  fileName(`${invoice.number ?? 'Factura'} - ${invoice.document.client.name}`, kind)
+
+const fileName = (name: string, kind: DocumentKind) =>
+  `${name.replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim() || 'factura'}.${kind}`
+
 export function documentResponse(file: Buffer, kind: DocumentKind, name: string) {
-  const safe = `${name.replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim() || 'factura'}.${kind}`
+  const safe = fileName(name, kind)
   return new Response(new Uint8Array(file), {
     headers: {
       'Content-Type': kind === 'pdf' ? 'application/pdf' : 'image/png',

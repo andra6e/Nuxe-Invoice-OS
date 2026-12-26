@@ -1,6 +1,7 @@
 import type { ImportKind, ImportSource } from '@/lib/import'
 import type { Basis, OpKind, RowKind } from '@/lib/analytics'
 import type { InvoiceDocument } from '@/lib/invoice-document'
+import type { InvoiceMessages } from '@/lib/invoice-messages'
 import type { ClientStatus, ClientType, ServiceCategory, ServiceUnit } from '@/lib/catalog'
 import type { RoleKey } from '@/lib/permissions'
 
@@ -24,6 +25,8 @@ export type Business = {
   default_terms: string | null
   payment_instructions: PaymentInstruction[]
   active: boolean
+  /** Mensajes de factura que el negocio cambió. */
+  messages: InvoiceMessages
   permissions: string[]
 }
 
@@ -300,6 +303,22 @@ export type InvoiceDetail = {
     record_payment: boolean
     reverse_allocation: boolean
   }
+}
+
+export type ActivityKind =
+  'pdf_downloaded' | 'png_downloaded' | 'message_copied' | 'whatsapp_opened' | 'mail_opened' | 'file_shared' | 'email'
+
+/** Lo que se hizo con la factura al compartirla. Solo `email` + `sent` es un envío confirmado por el proveedor. */
+export type InvoiceActivity = {
+  id: string
+  kind: ActivityKind
+  channel: 'whatsapp' | 'email' | null
+  recipient: string | null
+  status: 'done' | 'sending' | 'sent' | 'failed' | 'unknown'
+  provider_id: string | null
+  error: string | null
+  at: string
+  by: string | null
 }
 
 export type TaxRate = { id: string; name: string; rate: string; active: boolean }

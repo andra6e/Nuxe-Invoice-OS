@@ -4,6 +4,7 @@ import {
   Contact,
   Download,
   History,
+  MessageSquareText,
   Package,
   Upload,
   UserRound,
@@ -57,6 +58,13 @@ export const SETTINGS_LINKS: SettingsLink[] = [
     hint: 'Tasas de cambio automáticas y manuales',
     group: 'Facturación',
     icon: Coins,
+  },
+  {
+    href: '/settings/messages',
+    label: 'Mensajes de factura',
+    hint: 'Textos de WhatsApp y correo de cada negocio',
+    group: 'Facturación',
+    icon: MessageSquareText,
   },
   {
     href: '/clients?tipo=agency',

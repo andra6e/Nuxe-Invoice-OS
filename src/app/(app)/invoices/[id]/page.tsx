@@ -13,12 +13,17 @@ import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { documentPayment, servicePeriodLabel } from '@/lib/invoice-document'
 import { invoiceHistory } from '@/lib/invoice-history'
 import { shortRange } from '@/lib/period'
+import { can as allows } from '@/lib/permissions'
 import { quickCan } from '@/lib/quick-edit'
 import { cn } from '@/lib/utils'
-import { getInvoice } from '@/server/queries'
+import { emailReady, emailSender } from '@/server/email'
+import { invoiceFileName } from '@/server/invoice-files'
+import { getClient, getInvoice, listInvoiceActivity } from '@/server/queries'
 import { requireAppContext } from '@/server/session'
 
 export const metadata: Metadata = { title: 'Factura' }
+// Enviar por correo genera el PDF y espera al proveedor.
+export const maxDuration = 60
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -29,6 +34,27 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const business = businesses.find((b) => b.id === invoice.business_id)
   if (!business) notFound()
 
+  const canShare =
+    invoice.status !== 'void' && invoice.can.download && allows(business.permissions, 'invoices.share_public')
+  const [activity, client] = await Promise.all([
+    listInvoiceActivity(invoice.id),
+    canShare ? getClient(invoice.client_id) : null,
+  ])
+  const share = canShare
+    ? {
+        business: { name: business.name, email: business.email, messages: business.messages },
+        client: {
+          email: client?.email ?? null,
+          phone: client?.phone ?? null,
+          country: client?.country ?? null,
+          canEdit: !!client?.can_edit,
+        },
+        fileName: invoiceFileName(invoice, 'pdf'),
+        emailFrom: emailReady() ? emailSender() : null,
+        activity,
+        timeZone: org.timezone,
+      }
+    : null
   const can = quickCan(business)
   // Una sin enviar debe su total (D-087).
   const quick = {
@@ -47,7 +73,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const issued = invoice.status === 'issued'
   const progress = issued && Number(invoice.total) > 0 ? Number(invoice.paid) / Number(invoice.total) : 0
   const deliveries = invoice.items.filter((i) => i.drive_url)
-  const history = invoiceHistory(invoice, org.timezone)
+  const history = invoiceHistory(invoice, org.timezone, activity)
   const rows: [string, React.ReactNode][] = [
     ['Emisión', formatDate(invoice.issue_date)],
     ['Vencimiento', formatDate(invoice.due_date, invoice.status === 'draft' ? '—' : 'Sin vencimiento')],
@@ -76,7 +102,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <InvoiceActions invoice={invoice} businessName={business.name} timeZone={org.timezone} />
+          <InvoiceActions invoice={invoice} businessName={business.name} share={share} />
           {invoice.can.record_payment && can.pay && (
             <AddPaymentButton
               invoice={quick}
@@ -193,7 +219,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           )}
           <Panel>
             <PanelHeader title="Historial" />
-            <ol className="border-t border-border px-5 py-4">
+            <ol
+              tabIndex={0}
+              aria-label="Historial"
+              className="max-h-[26rem] overflow-y-auto border-t border-border px-5 py-4 focus-visible:outline-offset-[-2px]"
+            >
               {history.map((e) => (
                 <li key={e.key} className="group relative flex gap-3 pb-4 text-[13px] last:pb-0">
                   <span

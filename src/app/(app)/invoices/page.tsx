@@ -32,8 +32,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
 
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, first(v)]))
   const f = invoiceListParamsSchema.parse({ ...raw, orden: raw.orden ?? null })
-  // Una búsqueda recorre todo el historial mientras no se elija un período.
-  const period = resolvePeriod(raw, org.today, f.q ? 'todo' : 'mes')
+  // Abre en el año en curso (D-095). Una búsqueda recorre todo el historial mientras no se elija un período.
+  const period = resolvePeriod(raw, org.today, f.q ? 'todo' : 'anio')
   const scoped = scope && readable.some((b) => b.id === scope.id) ? scope : null
   const field = DATE_FIELDS[f.fecha]
 

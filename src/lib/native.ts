@@ -59,7 +59,7 @@ const SHARE_DIR = 'compartir'
 export const clearShared = (plugins: NativePlugins) =>
   plugins.Filesystem.rmdir({ path: SHARE_DIR, directory: 'CACHE', recursive: true }).catch(() => {})
 
-/** iOS no descarga desde una web incrustada: el archivo se entrega con la hoja «Compartir». */
+/** iOS no descarga desde una web incrustada: el archivo se entrega con la hoja «Compartir». false si se cerró sin elegir. */
 export async function shareFile(plugins: NativePlugins, name: string, blob: Blob) {
   const data = await toBase64(blob)
   try {
@@ -70,9 +70,11 @@ export async function shareFile(plugins: NativePlugins, name: string, blob: Blob
       recursive: true,
     })
     await plugins.Share.share({ files: [uri] })
+    return true
   } catch (e) {
     // Cerrar la hoja sin elegir nada también llega como error.
     if (!/cancel/i.test(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e))) throw e
+    return false
   } finally {
     await clearShared(plugins)
   }

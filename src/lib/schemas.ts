@@ -1,4 +1,5 @@
 import { DATE_PARAMS, SORT_PARAMS } from './invoice-list'
+import { hasVariables, MESSAGE_LIMITS, templateProblem, type MessageField } from './invoice-messages'
 import { z } from 'zod'
 import { CLIENT_STATUSES, CLIENT_TYPES, SERVICE_CATEGORIES, SERVICE_UNITS } from './catalog'
 
@@ -175,6 +176,12 @@ export const clientSchema = z.object({
 })
 
 export const clientUpdateSchema = clientSchema.extend({ status: z.enum(CLIENT_STATUSES) })
+
+/** Contacto que se escribe al compartir una factura y se guarda en la ficha. */
+export const clientContactSchema = z.union([
+  z.strictObject({ email: emailSchema }),
+  z.strictObject({ phone: text(40).min(1, 'Escribe el teléfono') }),
+])
 
 /** Cliente final creado desde la ficha de la agencia: hereda los negocios de la agencia. */
 export const endClientSchema = clientSchema
@@ -599,4 +606,56 @@ export const expenseListParamsSchema = z.object({
   hasta: urlDay,
   pagina: listPage,
   por: listSize,
+})
+
+// ───────────────────────── compartir facturas (D-093)
+
+export const loggedActivitySchema = z.object({
+  kind: z.enum(['pdf_downloaded', 'png_downloaded', 'message_copied', 'whatsapp_opened', 'mail_opened', 'file_shared']),
+  channel: z.enum(['whatsapp', 'email']).nullish(),
+  recipient: z.string().trim().max(254).nullish(),
+})
+
+/** Un mensaje ya escrito: no puede llevar variables sin rellenar. */
+const finalText = (max: number, empty: string) =>
+  z
+    .string()
+    .transform((v) => v.replace(/\r\n?/g, '\n').trim())
+    .pipe(
+      z
+        .string()
+        .min(1, empty)
+        .max(max, `Hasta ${max} caracteres`)
+        .refine((v) => !hasVariables(v), 'Queda una variable {{…}} sin rellenar'),
+    )
+
+export const emailMessageSchema = z.object({
+  to: emailSchema,
+  subject: finalText(MESSAGE_LIMITS.email_subject, 'Escribe el asunto').refine(
+    (v) => !v.includes('\n'),
+    'En una línea',
+  ),
+  message: finalText(MESSAGE_LIMITS.email_body, 'Escribe el mensaje'),
+  again: z.boolean().default(false),
+})
+
+const template = (field: MessageField) =>
+  z
+    .string()
+    .transform((v) => v.replace(/\r\n?/g, '\n').trim())
+    .pipe(
+      z
+        .string()
+        .min(1, 'Escribe el texto o restaura el original')
+        .max(MESSAGE_LIMITS[field], `Hasta ${MESSAGE_LIMITS[field]} caracteres`)
+        .superRefine((v, ctx) => {
+          const problem = templateProblem(v)
+          if (problem) ctx.addIssue({ code: 'custom', message: problem })
+        }),
+    )
+
+export const invoiceMessagesSchema = z.object({
+  whatsapp: template('whatsapp'),
+  email_subject: template('email_subject').refine((v) => !v.includes('\n'), 'En una línea'),
+  email_body: template('email_body'),
 })

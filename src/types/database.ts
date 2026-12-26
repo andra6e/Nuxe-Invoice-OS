@@ -2214,6 +2214,10 @@ export type Database = {
       delete_invoice_draft: { Args: { p_id: string }; Returns: Json }
       edit_invoice: { Args: { p: Json }; Returns: Json }
       export_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      finish_invoice_email: {
+        Args: { p_error: string | null; p_id: string; p_provider_id: string | null }
+        Returns: undefined
+      }
       generate_recurring_expenses: { Args: { p: Json }; Returns: Json }
       get_analytics: { Args: { p: Json }; Returns: Json }
       get_client: { Args: { p_id: string }; Returns: Json }
@@ -2243,12 +2247,14 @@ export type Database = {
       list_deliverables: { Args: { p: Json }; Returns: Json }
       list_expenses: { Args: { p: Json }; Returns: Json }
       list_imports: { Args: { p_org: string }; Returns: Json }
+      list_invoice_activity: { Args: { p_invoice: string }; Returns: Json }
       list_invoices: { Args: { p: Json }; Returns: Json }
       list_members: { Args: { p_org: string }; Returns: Json }
       list_open_invoices: { Args: { p: Json }; Returns: Json }
       list_payments: { Args: { p: Json }; Returns: Json }
       list_recurring_expenses: { Args: { p: Json }; Returns: Json }
       list_services: { Args: { p: Json }; Returns: Json }
+      log_invoice_activity: { Args: { p: Json }; Returns: undefined }
       me: { Args: Record<PropertyKey, never>; Returns: Json }
       portal_invoice: { Args: { p_id: string }; Returns: Json }
       portal_list_invoices: { Args: { p: Json }; Returns: Json }
@@ -2271,6 +2277,7 @@ export type Database = {
       save_client_billing: { Args: { p: Json }; Returns: Json }
       save_expense_category: { Args: { p: Json }; Returns: Json }
       save_invoice_draft: { Args: { p: Json }; Returns: Json }
+      save_invoice_messages: { Args: { p: Json }; Returns: Json }
       save_payment_method: { Args: { p: Json }; Returns: Json }
       save_recurring_expense: { Args: { p: Json }; Returns: Json }
       save_service: { Args: { p: Json }; Returns: Json }
@@ -2282,6 +2289,7 @@ export type Database = {
       set_exchange_rate: { Args: { p: Json }; Returns: Json }
       sync_exchange_rates: { Args: { p: Json }; Returns: Json }
       set_invoice_sequence: { Args: { p: Json }; Returns: Json }
+      start_invoice_email: { Args: { p: Json }; Returns: Json }
       update_expense: { Args: { p: Json }; Returns: Json }
       update_member_access: { Args: { p: Json }; Returns: Json }
       update_organization: { Args: { p: Json; p_org: string }; Returns: Json }

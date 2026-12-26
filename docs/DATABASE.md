@@ -128,6 +128,8 @@ Las líneas solo se pueden modificar mientras la factura es `draft`. Un trigger 
 | `document_versions` | invoice_id, snapshot_id, kind (`pdf` \| `png`), storage_path, sha256, size_bytes, created_by | Solo inserción |
 | `public_invoice_links` | organization_id, business_id, invoice_id, token_hash bytea, expires_at, revoked_at, revoked_by, last_accessed_at, access_count, created_by | `unique (token_hash)` (D-018) |
 
+> Migración 20: `invoice_activity` (invoice_id, kind, channel, recipient, status, subject, provider_id, error, idempotency_key, created_by, finished_at): descargas, mensajes y envíos de una factura. No se edita: un correo en proceso se resuelve una sola vez. `businesses.settings.messages` guarda las plantillas que el negocio cambió.
+
 > Migración 9: `invoices.contract_number`; `invoice_items.service_period_start/end` (período propio de la línea); `business_clients.payment_terms` y `contract_number` (solo por `get_client_billing`); `document_versions.render_key` (un archivo por plantilla e importe cobrado).
 
 ## 5. Pagos y gastos
@@ -222,6 +224,10 @@ Todas validan el permiso, bloquean lo que modifican, escriben la auditoría y de
 | `save_payment_method`, `get_payment_options`, `list_open_invoices`, `list_payments`, `get_payment`, `list_expenses`, `get_expense`, `get_expense_options`, `list_recurring_expenses` | Lecturas y catálogos de las pantallas de Pagos y Gastos |
 | `record_expense_disbursement(p)` † y `void_disbursement(id, reason)` † | — |
 | `create_public_link(invoice_id, expires_at)` / `revoke_public_link(id)` | Devuelve el token en claro **una sola vez** |
+| `list_invoice_activity(invoice)`, `log_invoice_activity(p)` | Historial de compartir (D-093). Anotar una descarga pide `documents.download`; lo demás, `invoices.share_public` |
+| `start_invoice_email(p)` † | Reserva un envío: factura emitida, destinatario válido, sin otro en curso y con confirmación si ya se envió a esa dirección |
+| `finish_invoice_email(id, provider_id, error)` | Solo `service_role`: anota lo que respondió el proveedor |
+| `save_invoice_messages(p)` | Plantillas del negocio. Exige `business.settings` |
 | `public_invoice_by_token(token, ip)` | Solo `service_role` (la llama el servidor, D-041). Devuelve el snapshot con campos públicos y el saldo actual |
 | `get_invoice_balance(id)` | Saldo derivado de las asignaciones activas |
 | `get_dashboard_metrics(p)` | Negocio o consolidado, período, moneda de visualización. Devuelve los KPI, la comparación y las advertencias de conversión |

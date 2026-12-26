@@ -32,7 +32,7 @@ Un usuario puede tener roles distintos en negocios distintos. El acceso a los cl
 | `invoices.write_draft` / `invoices.delete_draft` | ✓ | ✓ | — | — |
 | `invoices.issue` | ✓ | ✓ | — | — |
 | `invoices.void` | ✓ | ◐ | — | — |
-| `invoices.share_public` (crear y revocar enlaces) | ✓ | ✓ | — | — |
+| `invoices.share_public` (compartir por WhatsApp, correo o enlace; con `documents.download`) | ✓ | ✓ | — | — |
 | `documents.download` | ✓ | ✓ | — | sus facturas |
 | `payments.read` | ✓ | ✓ | — | aplicados a sus facturas |
 | `payments.record` / `payments.allocate` / `payments.reverse_allocation` | ✓ | ✓ | — | — |

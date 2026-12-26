@@ -74,6 +74,18 @@ export function shortRange(from: string | null, to: string | null) {
   return `${fd} ${name(fm)}${fy === ty ? '' : ` ${fy}`} – ${td} ${name(tm)} ${ty}`
 }
 
+/** Período de servicio dentro de una frase: «diciembre de 2026», «1–15 de diciembre de 2026» o «noviembre – diciembre de 2026». */
+export function longRange(from: string | null, to: string | null) {
+  if (!from || !to) return null
+  const [fy, fm, fd] = from.split('-').map(Number) as [number, number, number]
+  const [ty, tm, td] = to.split('-').map(Number) as [number, number, number]
+  const whole = fd === 1 && td === new Date(Date.UTC(ty, tm, 0)).getUTCDate()
+  const [a, b] = [MONTHS[fm - 1]!, `${MONTHS[tm - 1]} de ${ty}`]
+  const year = fy === ty ? '' : ` de ${fy}`
+  if (fy === ty && fm === tm) return whole ? b : `${fd === td ? '' : `${fd}–`}${td} de ${b}`
+  return whole ? `${a}${year} – ${b}` : `${fd} de ${a}${year} – ${td} de ${b}`
+}
+
 /** Años del selector: desde el primero con registros hasta el siguiente al último, sin ninguno escrito a mano. */
 export function yearOptions(range: { min: number | null; max: number | null } | null, today: string) {
   const now = Number(today.slice(0, 4))

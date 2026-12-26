@@ -16,9 +16,13 @@ Para quien pone el sistema en producción. **Publicado el 2026-12-26** en `https
 | `SUPABASE_SECRET_KEY` | Production (y Preview solo si usa otra base) | Marcar como *Sensitive*. Nunca con `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Production | `https://<dominio>`, sin barra final |
 | `CRON_SECRET` | Production | *Sensitive*, al azar. Vercel lo envía en la tarea diaria de tasas (`vercel.json`). Sin ella la ruta responde 401 |
+| `RESEND_API_KEY` | Production | *Sensitive*. Envío de facturas por correo (D-094) |
+| `EMAIL_FROM` | Production | Dirección que envía, sin nombre: `facturas@tudominio.com`. Tiene que ser del dominio verificado |
 | `IOS_APP_ID` | Production | Solo con la app iOS ([`IOS.md`](IOS.md) §4) |
 
 Publicar una versión nueva: `npx vercel deploy --prod` desde la raíz, con sesión iniciada (`npx vercel login`) y el proyecto enlazado en `.vercel/`. No hay repositorio conectado: un `git push` no publica nada. `.vercelignore` es una lista cerrada; comprobar qué se sube con `npx vercel deploy --prod --dry`. **No usar `vercel link` ni `vercel env pull` sin copia:** pueden sobrescribir `.env.local`.
+
+**Activar el correo:** (1) crear una cuenta en [resend.com](https://resend.com); (2) en *Domains*, añadir el dominio y copiar en su DNS los registros que indica, hasta que diga *Verified*; (3) en *API Keys*, crear una con permiso *Sending access*; (4) guardar las dos variables en Vercel › Settings › Environment Variables (Production) y volver a publicar. Sin un dominio propio no se puede: Resend solo deja escribir a la dirección de la cuenta. Mientras falten, «Correo» abre el programa de correo de la persona y descarga el PDF.
 
 Antes: `npm run lint && npm run typecheck && npm test && npm run build && npm run check:bundle`.
 

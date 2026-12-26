@@ -81,6 +81,11 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `deleteInvoiceDraft` | `src/server/actions/invoices.ts` | `public.delete_invoice_draft` | `invoices.delete_draft` | `invoices`, `invoice_items`, `invoice_taxes` |
 | `createInvoiceLink` | `src/server/actions/invoices.ts` | `public.create_public_link` | `invoices.share_public` | `public_invoice_links` |
 | `revokeInvoiceLink` | `src/server/actions/invoices.ts` | `public.revoke_public_link` | `invoices.share_public` | `public_invoice_links` |
+| `logInvoiceActivity` | `src/server/actions/sharing.ts` | `public.log_invoice_activity` | `invoices.share_public` (descargas: `documents.download`) | `invoice_activity` |
+| `sendInvoiceEmail` | `src/server/actions/sharing.ts` | `public.start_invoice_email`, `public.finish_invoice_email` (servidor) | `invoices.share_public` | `invoice_activity` |
+| `saveInvoiceMessages` | `src/server/actions/sharing.ts` | `public.save_invoice_messages` | `business.settings` | `businesses` |
+| `listInvoiceActivity` | `src/server/queries.ts` | `public.list_invoice_activity` | `invoices.read_amounts` | `invoice_activity` |
+| `saveClientContact` | `src/server/actions/clients.ts` | `public.save_client` | `clients.write` | `clients` |
 | `saveTaxRate` | `src/server/actions/invoices.ts` | `public.save_tax_rate` | `business.settings` | `tax_rates` |
 | `setInvoiceSequence` | `src/server/actions/invoices.ts` | `public.set_invoice_sequence` | `invoice_sequence.manage` | `invoice_sequences`, `audit_logs` |
 | `openPublicInvoice` | `src/server/public-invoice.ts` | `public.public_invoice_by_token` | solo `service_role` | `public_invoice_links` |
@@ -167,6 +172,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 
 - **Facturas (migración 6):** `save_invoice_draft` recalcula todos los importes desde las líneas; `issue_invoice` numera, congela el documento y es idempotente; una emitida solo cambia por `edit_invoice` (trigger `guard`, migración 19).
 - **Edición rápida (migración 19):** `edit_invoice` valida lo que se veía, cambia un campo y devuelve la fila recalculada. Lo pagado se cambia con cobros y reversiones, nunca escribiendo el saldo.
+- **Compartir (migración 20):** `src/lib/invoice-messages.ts` rellena las plantillas y `src/server/email.ts` envía con Resend. Nada de esto toca importes, fechas ni estado de la factura.
 - **Vista previa:** `src/lib/invoice-calc.ts` anticipa los mismos redondeos en el navegador; no decide nada.
 - **Saldo:** `private.invoice_applied` suma las asignaciones activas (Fase 4). Saldo = total − aplicado; una prueba de propiedad lo comprueba tras secuencias aleatorias.
 - **Cobros (migración 7):** `record_payment` / `allocate_payment` bloquean el cobro y las facturas en orden fijo, convierten con la tasa elegida (o crean la manual) y rechazan todo si algo excede. `void_payment` revierte y anula. Vista previa: `src/lib/payment-calc.ts` (enteros, sin coma flotante).

@@ -2,7 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { clientBillingSchema, clientSchema, clientUpdateSchema, endClientSchema } from '@/lib/schemas'
+import {
+  clientBillingSchema,
+  clientContactSchema,
+  clientSchema,
+  clientUpdateSchema,
+  endClientSchema,
+} from '@/lib/schemas'
 import { createClient } from '@/lib/supabase/server'
 import { listClients } from '../queries'
 import type { ClientDetail } from '../types'
@@ -38,6 +44,17 @@ export async function updateClientRecord(clientId: string, input: unknown): Prom
   if (error) return fail(dbErrorMessage(error))
   revalidatePath('/', 'layout')
   return ok(data as unknown as ClientDetail, 'Cambios guardados')
+}
+
+/** Solo el correo o el teléfono: el resto de la ficha no cambia. */
+export async function saveClientContact(clientId: string, input: unknown): Promise<ActionResult<null>> {
+  const parsed = clientContactSchema.safeParse(input)
+  if (!parsed.success || !uuid.safeParse(clientId).success) return fail('Revisa los datos')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('save_client', { p: { ...parsed.data, id: clientId } })
+  if (error) return fail(dbErrorMessage(error))
+  revalidatePath('/', 'layout')
+  return ok(null, 'Guardado en la ficha del cliente')
 }
 
 export async function setClientStatus(clientId: string, status: 'active' | 'archived'): Promise<ActionResult<null>> {

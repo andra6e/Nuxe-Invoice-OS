@@ -23,6 +23,7 @@ import type {
   Generated,
   ImportListItem,
   ImportReport,
+  InvoiceActivity,
   InvoiceDetail,
   InvoiceOptions,
   InvoicePage,
@@ -187,6 +188,14 @@ export async function getInvoice(id: string): Promise<InvoiceDetail | null> {
     throw new Error(`No se pudo cargar la factura: ${error.message}`)
   }
   return data as unknown as InvoiceDetail
+}
+
+/** Descargas, mensajes y envíos de una factura, de lo más reciente a lo más antiguo. */
+export async function listInvoiceActivity(invoiceId: string): Promise<InvoiceActivity[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('list_invoice_activity', { p_invoice: invoiceId })
+  if (error) throw new Error(`No se pudo cargar la actividad de la factura: ${error.message}`)
+  return data as unknown as InvoiceActivity[]
 }
 
 export async function getInvoiceOptions(businessId: string): Promise<InvoiceOptions> {

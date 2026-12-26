@@ -99,7 +99,7 @@ Variables (`.env.example`, sin valores):
 - `SUPABASE_SECRET_KEY`: solo servidor.
 - `FX_PROVIDER_URL` y `FX_PROVIDER_KEY` (Fase 6).
 - `CRON_SECRET`.
-- `RESEND_API_KEY` (futuro).
+- `RESEND_API_KEY` y `EMAIL_FROM`: envío de facturas por correo, solo servidor (D-094).
 
 ## 6. Caché y rendimiento
 
