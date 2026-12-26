@@ -47,7 +47,7 @@
   /* Las mismas series como línea fina: un paso más luminoso. */
   --line-in: var(--accent);
   --line-out: var(--expense);
-  /* Categorías de gasto (anillo del Resumen), en orden fijo. */
+  /* Dona del Resumen y categorías de gasto en Reportes, en orden fijo. */
   --exp-1: #12b5a5;
   --exp-2: #c98a12;
   --exp-3: #7668e8;

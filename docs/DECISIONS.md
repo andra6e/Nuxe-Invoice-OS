@@ -469,3 +469,6 @@ Se eliminan los halos, las partículas y los destellos de D-089, el borde teñid
 - **Un solo color de tarjeta:** `--surface` = `#1E1E1E` en el tema oscuro, medido de la referencia. Lo usan todas las tarjetas, sin degradado ni tinte encima. El fondo sigue en `#121213`. El tema claro no cambia.
 - **Cada KPI lleva nombre, importe, medidor y variación, y nada más.** Lo que se retiró sigue en su sitio: sin enviar, en Facturas; número de gastos, en Gastos; margen, cobrado y con qué fecha se cuenta cada cifra, en Reportes › Análisis financiero.
 - Si no hay base para un porcentaje (sin datos antes, o un período anterior en negativo), queda un guion: nunca un 0 % inventado.
+
+## D-101 · La dona del Resumen es por cliente · Adoptada (2026-12-26, pedido del Owner)
+Muestra cuánto generó cada cliente en el período, con la misma interacción de D-097. Con las bases Emisión y Caja pasa a «Facturado» y «Cobrado por cliente». El total del centro es el del indicador, y el trabajo de una agencia cuenta para quien lo paga. Hasta seis clientes; con más, cinco y «Otros», y la tabla los lista todos. El desglose de gastos sigue en Reportes › Rendimiento.

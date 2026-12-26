@@ -2,14 +2,13 @@ import { Building2, CircleDollarSign, Landmark, Receipt, TrendingUp } from 'luci
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ComparedWith, Notice, ReportHeader, ReportNotices } from '@/components/analytics/report-parts'
-import { ExpenseBreakdown } from '@/components/dashboard/expense-breakdown'
+import { ClientShare } from '@/components/dashboard/client-share'
 import { FinancialFlow } from '@/components/dashboard/financial-flow'
 import { KpiCard } from '@/components/dashboard/kpi-card'
 import { RecentMovements } from '@/components/dashboard/recent-movements'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { BASIS } from '@/lib/analytics'
 import { figures, ratio } from '@/lib/figures'
 import { formatMoney } from '@/lib/format'
 import { capitalize } from '@/lib/period'
@@ -75,9 +74,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const toDate = { compare_from: period.previousToDate?.from ?? null, compare_to: period.previousToDate?.to ?? null }
   const full = { compare_from: period.previous?.from ?? null, compare_to: period.previous?.to ?? null }
   const service = basis === 'servicio'
-  const [a, g, trend, movements] = await Promise.all([
-    getAnalytics({ ...p.args, ...toDate }, ['metrics', 'open', 'categories']),
+  const [a, g, chosen, trend, movements] = await Promise.all([
+    getAnalytics({ ...p.args, ...toDate }, ['metrics', 'open']),
     getGenerated({ ...p.args, ...full, basis: 'service' }),
+    // La dona sigue la base elegida; las tarjetas, siempre lo generado.
+    service ? null : getGenerated(p.args),
     // Todos los meses que da la base: el gráfico elige cuántos enseña.
     getTrend({ ...p.args, from: null }),
     listMovements({ organization_id: p.org.id, business_id: p.business?.id ?? null, currency, page_size: 10 }),
@@ -99,15 +100,12 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     emision: { income: 'Ingresos facturados', expense: 'Gastos devengados', result: 'Facturado − gastos' },
     caja: { income: 'Ingresos cobrados', expense: 'Gastos pagados', result: 'Flujo neto' },
   }[basis]
-  const expenseKind = BASIS[basis].expenseKind
   const months =
     period.from && period.to
       ? (Number(period.to.slice(0, 4)) - Number(period.from.slice(0, 4))) * 12 +
         (Number(period.to.slice(5, 7)) - Number(period.from.slice(5, 7))) +
         1
       : null
-  // Una categoría con costos directos y generales sale dos veces: se dice cuál es cuál.
-  const repeated = (id: string) => a.categories.filter((c) => c.id === id).length > 1
 
   return (
     <div className="@container space-y-4">
@@ -196,20 +194,12 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           href={`/analytics?${p.query()}`}
           className={CHART_ROW}
         />
-        <ExpenseBreakdown
-          items={a.categories.map((c) => ({
-            key: `${c.id}-${c.cost_type}`,
-            label: repeated(c.id) ? `${c.name} (${c.cost_type === 'direct' ? 'directo' : 'general'})` : c.name,
-            amount: c.amount,
-            share: c.share,
-            href: detail({ tipo: expenseKind, categoria: c.id }),
-          }))}
-          total={a.metrics[basis].expense}
-          label={labels.expense}
+        <ClientShare
+          data={chosen ?? g}
+          label={{ servicio: 'Generado', emision: 'Facturado', caja: 'Cobrado' }[basis]}
           period={capitalize(period.label)}
-          currency={currency}
-          href={detail({ tipo: expenseKind })}
-          canAdd={businesses.some((b) => b.active && can(b.permissions, 'expenses.write'))}
+          href={list('/analytics/financial', { base: basis, moneda: currency })}
+          canAdd={businesses.some((b) => b.active && can(b.permissions, 'invoices.write_draft'))}
           className={CHART_ROW}
         />
       </div>

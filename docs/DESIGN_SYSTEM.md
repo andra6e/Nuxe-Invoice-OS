@@ -50,8 +50,8 @@ El tema «Sistema» sigue `prefers-color-scheme` solo con CSS, sin parpadeo. La 
 
 **Validación:** todos los textos llegan a 4.5:1 o más en su fondo, medido con la fórmula WCAG 2.x.
 
-### 2.3 Paleta de categorías (donut de gastos)
-`--exp-1` … `--exp-6`, en orden fijo: turquesa, ámbar, violeta, cian, naranja y azul, con pasos propios para cada tema. Validados entre vecinos (visión normal y daltonismo) sobre las dos superficies. Hasta seis categorías; con más, cinco y «Otras» en neutro, que al señalarla dice cuáles son.
+### 2.3 Paleta de categorías (dona del Resumen y gastos)
+`--exp-1` … `--exp-6`, en orden fijo: turquesa, ámbar, violeta, cian, naranja y azul, con pasos propios para cada tema. Validados entre vecinos (visión normal y daltonismo) sobre las dos superficies. Hasta seis partes; con más, cinco y «Otros» en neutro, que al señalarla dice cuáles son.
 
 **Clientes (`--cat-1` … `--cat-7`):** un color por cliente en orden fijo, validado entre vecinos (visión normal y daltonismo) sobre las dos superficies. Más de siete clientes: seis y «Otros» en neutro. El nombre siempre va escrito junto a su parte; el color nunca es la única pista.
 
@@ -114,7 +114,7 @@ El movimiento explica un cambio, dura menos de un segundo y no se repite: valore
 - `Amount` anima del valor anterior al nuevo; con `intro` cuenta una vez desde cero. Termina siempre en el texto exacto de la base. Sin código, la cifra aparece a los 1.1 s.
 - Mientras llega un filtro, los paneles se atenúan; no se vacían.
 - **Dona:** el segmento señalado crece y brilla, los demás se atenúan y el centro cambia con un fundido corto.
-- **Entrada del Resumen:** controles, cuatro tarjetas, flujo financiero, desglose de gastos y movimientos. Se repite solo al volver a abrir la pantalla.
+- **Entrada del Resumen:** controles, cuatro tarjetas, flujo financiero, generado por cliente y movimientos. Se repite solo al volver a abrir la pantalla.
 - El último punto de la línea late despacio dentro de su gráfico. Es lo único que se repite.
 - Una acción solo se muestra como hecha cuando el servidor la confirma.
 - `prefers-reduced-motion`: sin desplazamientos, trazados ni contadores (comprobado: 0 animaciones en marcha).
@@ -138,7 +138,7 @@ El Resumen y Análisis financiero se reparten con consultas de contenedor (`@con
 1. Una sola fila de controles: base, período y moneda. A la izquierda, lo que te deben y lo vencido.
 2. Cuatro tarjetas (D-096): Generado, Gastos, Beneficio neto y Flujo neto. Solo nombre, importe, medidor y variación (D-100). En Generado y Gastos el medidor compara con el período anterior; en las otras dos dice qué parte queda.
 3. **Flujo financiero** (65 %): ingresos y gastos por mes en curvas que pasan por cada dato sin inventar picos (`smoothPath`), con rangos 3M, 6M, 1A y Todo, y tabla.
-4. **Desglose de gastos** (35 %): dona sin leyenda (D-097) y tabla.
+4. **Generado por cliente** (35 %): dona sin leyenda (D-097, D-101) y tabla.
 5. **Movimientos recientes:** los diez últimos. Buscar y filtrar recorre todo el historial; ordenar solo reacomoda lo que se ve.
 
 **Análisis financiero** (`/analytics/financial`): Resultado, Facturación y caja, Pendiente y «Generado por cliente».
@@ -157,7 +157,7 @@ El Resumen y Análisis financiero se reparten con consultas de contenedor (`@con
 | Por moneda original | `BarList` apilada, un color fijo por moneda |
 | Detalle | `Columns` por mes (cada columna lleva a su mes) o por antigüedad; la lista de operaciones sigue debajo |
 
-La dona de gastos está en el Resumen y en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
+La dona de gastos está en Reportes. El menú tiene Resumen, Facturas, Clientes, Gastos, Movimientos y Reportes; lo demás vive en Configuración.
 
 **Piezas compartidas:** `StatStrip` (sumas sobre una lista), `UrlFilters` y `PeriodPicker` (filtros en la URL), `Collapse`, `Amount`, `MovementTable`, `InvoiceTable`, `InvoiceLines`.
 

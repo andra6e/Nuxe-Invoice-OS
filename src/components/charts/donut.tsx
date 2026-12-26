@@ -26,6 +26,10 @@ const R1 = 131
 const R0 = 103
 const GAP = 4
 const CORNER = 5
+/** Lo que la etiqueta puede subir por encima del gráfico, en px: el alto del título del panel. */
+const HEAD = 56
+/** Renglones de «Otros»: los que caben sin tapar el centro. */
+const LINES = 4
 
 /**
  * Qué parte está señalada. El puntero la señala mientras está encima; tocarla, hacer clic o llegar con el teclado la
@@ -92,8 +96,8 @@ export function Donut({
         const y0 = ring.offsetTop + (ring.offsetHeight - text.offsetHeight) / 2
         const y1 = y0 + text.offsetHeight
         const over = left < x0 + text.offsetWidth && left + w > x0 && top < y1 && top + h > y0
-        // Arriba o abajo de la cifra, según de qué lado quede la parte.
-        if (over) top = clamp(Math.cos(mid) > 0 ? y0 - h - 6 : y1 + 6, box.clientHeight - h)
+        // Arriba o abajo de la cifra, según de qué lado quede la parte. Arriba puede subir sobre el título del panel.
+        if (over) top = Math.cos(mid) > 0 ? Math.max(-HEAD, y0 - h - 6) : clamp(y1 + 6, box.clientHeight - h)
       }
       el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
     }
@@ -286,13 +290,13 @@ export function Donut({
           )}
           {lit.parts && (
             <ul className="mt-1.5 space-y-0.5 border-t border-[var(--edge-hi)] pt-1.5 text-muted">
-              {lit.parts.slice(0, 5).map((p, i) => (
+              {lit.parts.slice(0, lit.parts.length > LINES ? LINES - 1 : LINES).map((p, i) => (
                 <li key={i} className="flex justify-between gap-5">
                   <span className="truncate">{p.label}</span>
                   <span className="num">{formatMoney(p.amount, currency)}</span>
                 </li>
               ))}
-              {lit.parts.length > 5 && <li>y {lit.parts.length - 5} más</li>}
+              {lit.parts.length > LINES && <li>y {lit.parts.length - LINES + 1} más</li>}
             </ul>
           )}
         </div>

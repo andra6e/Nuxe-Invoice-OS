@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import * as React from 'react'
 import { Donut, toSlices, useSlice } from '@/components/charts/donut'
-import { EXPENSE_TOP, expenseHue, hue, TOP } from '@/components/charts/palette'
+import { ACCENT_TOP, accentHue, hue, TOP } from '@/components/charts/palette'
 import { Badge } from '@/components/ui/badge'
 import { formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -42,9 +42,9 @@ export function ShareChart({
 }) {
   const state = useSlice()
   const expense = palette === 'expense'
-  const color = expense ? expenseHue : hue
+  const color = expense ? accentHue : hue
   const parts = items.filter((i) => Number(i.amount) > 0)
-  const { slices, cut } = toSlices(parts, { color, top: expense ? EXPENSE_TOP : TOP, others })
+  const { slices, cut } = toSlices(parts, { color, top: expense ? ACCENT_TOP : TOP, others })
   if (slices.length === 0) return null
   const rest = slices.length > cut ? slices.at(-1)! : null
   const rows: (ShareItem & { fill: string })[] = [
