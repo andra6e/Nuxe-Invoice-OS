@@ -472,3 +472,6 @@ Se eliminan los halos, las partículas y los destellos de D-089, el borde teñid
 
 ## D-101 · La dona del Resumen es por cliente · Adoptada (2026-12-26, pedido del Owner)
 Muestra cuánto generó cada cliente en el período, con la misma interacción de D-097. Con las bases Emisión y Caja pasa a «Facturado» y «Cobrado por cliente». El total del centro es el del indicador, y el trabajo de una agencia cuenta para quien lo paga. Hasta seis clientes; con más, cinco y «Otros», y la tabla los lista todos. El desglose de gastos sigue en Reportes › Rendimiento.
+
+## D-102 · Tarjetas más cerca del fondo · Adoptada (2026-12-26, pedido del Owner)
+Sustituye el `#1E1E1E` de D-100: `--surface` pasa a `#1B1B1B`, con bordes y sombras algo más suaves. El fondo sigue en `#121213`. El tema claro no cambia.

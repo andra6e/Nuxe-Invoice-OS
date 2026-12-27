@@ -13,14 +13,14 @@ Estado: **implementado en la Fase 1** a partir de la imagen de referencia (docum
 ## 2. Tokens
 
 ### 2.1 Color: tema oscuro (por defecto), medido de la referencia
-Grafito neutro, sin tinte azul. `--surface` es el color de **todas** las tarjetas (D-100): no se repite en componentes ni se tiñe.
+Grafito neutro, sin tinte azul. `--surface` es el color de **todas** las tarjetas (D-100, D-102): no se repite en componentes ni se tiñe.
 
 | Token | Valor | Uso | Contraste sobre `--surface` |
 |---|---|---|---|
 | `--bg` / `--bg-rail` | `#121213` | Fondo y sidebar | — |
-| `--surface` | `#1E1E1E` | Tarjetas y paneles | — |
-| `--surface-2` / `-3` | `#252525` / `#2C2C2D` | Inputs, hover, popovers | — |
-| `--border` / `-strong` | `#2D2D2E` / `#3D3D3F` | Bordes de 1 px | — |
+| `--surface` | `#1B1B1B` | Tarjetas y paneles | — |
+| `--surface-2` / `-3` | `#222222` / `#29292A` | Inputs, hover, popovers | — |
+| `--border` / `-strong` | `#29292A` / `#3A3A3C` | Bordes de 1 px | — |
 | `--text` | `#F2F2F3` | Texto principal | 14.9 |
 | `--text-muted` | `#A4A4AA` | Secundario | 6.7 |
 | `--text-subtle` | `#8F8F96` | Ayudas y ejes | 5.2 |

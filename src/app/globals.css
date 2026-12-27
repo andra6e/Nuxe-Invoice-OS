@@ -6,12 +6,12 @@
   color-scheme: dark;
   --bg: #121213;
   --bg-rail: #121213;
-  /* Fondo de todas las tarjetas, medido de la referencia. Un solo valor: ningún componente lo repite ni lo tiñe. */
-  --surface: #1e1e1e;
-  --surface-2: #252525;
-  --surface-3: #2c2c2d;
-  --border: #2d2d2e;
-  --border-strong: #3d3d3f;
+  /* Fondo de todas las tarjetas, a poca distancia de --bg. Un solo valor: ningún componente lo repite ni lo tiñe. */
+  --surface: #1b1b1b;
+  --surface-2: #222222;
+  --surface-3: #29292a;
+  --border: #29292a;
+  --border-strong: #3a3a3c;
   --text: #f2f2f3;
   --text-muted: #a4a4aa;
   --text-subtle: #8f8f96;
@@ -55,11 +55,11 @@
   --exp-5: #d9652f;
   --exp-6: #4a7ff0;
   /* Superficies elevadas: borde que recoge la luz de arriba y sombra amplia, sin color. */
-  --edge-hi: rgb(255 255 255 / 0.13);
-  --edge-lo: rgb(255 255 255 / 0.045);
+  --edge-hi: rgb(255 255 255 / 0.095);
+  --edge-lo: rgb(255 255 255 / 0.04);
   --depth-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.5),
-    0 10px 20px -10px rgb(0 0 0 / 0.55), 0 30px 56px -24px rgb(0 0 0 / 0.85);
+    inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 18px -10px rgb(0 0 0 / 0.36),
+    0 22px 44px -24px rgb(0 0 0 / 0.5);
   --plate-hi: #2b2b2f;
   --plate-lo: #19191b;
   --plate-shadow: rgb(0 0 0 / 0.6);
