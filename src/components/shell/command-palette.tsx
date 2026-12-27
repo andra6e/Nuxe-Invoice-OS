@@ -1,5 +1,6 @@
 'use client'
 
+import type { Icon } from '@phosphor-icons/react'
 import {
   Building2,
   CornerDownLeft,
@@ -20,7 +21,7 @@ import { setTheme } from '@/server/actions/context'
 import { SETTINGS_LINKS } from '@/components/settings/settings-links'
 import { navItems, type NavKey } from './nav'
 
-type Command = { id: string; label: string; group: string; icon: LucideIcon; keywords?: string; run: () => void }
+type Command = { id: string; label: string; group: string; icon: LucideIcon | Icon; keywords?: string; run: () => void }
 
 const normalize = (s: string) =>
   s

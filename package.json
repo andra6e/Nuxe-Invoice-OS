@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.29",
+    "@phosphor-icons/react": "^2.1.10",
     "@sparticuz/chromium": "^158.0.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",

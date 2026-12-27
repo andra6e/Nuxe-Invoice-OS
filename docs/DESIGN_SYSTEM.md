@@ -78,7 +78,7 @@ El tema «Sistema» sigue `prefers-color-scheme` solo con CSS, sin parpadeo. La 
 - **Profundidad (`.depth`, `Panel deep`):** el color de tarjeta sin degradado, borde de luz (`--edge-hi`/`--edge-lo`), sombra neutra `--depth-shadow` y trama de puntos en la esquina (`.depth-dots`). `.icon-box` es la placa de los iconos y `.tip` el aviso de los gráficos. **Nada de color sale de la tarjeta:** el fondo es uniforme (D-099). Al imprimir quedan planos.
 
 ### 2.6 Iconos
-Lucide, trazo de 1.5 px, 16 px en tablas y botones y 20 px en el sidebar (D-020).
+Menú y barra del teléfono: Phosphor, trazo fino (`light`) en reposo y dos tonos (`duotone`) en el módulo abierto, 20 px (D-105). El resto: Lucide, trazo de 1.5 px, 16 px en tablas y botones (D-020).
 
 ### 2.7 Badges de estado
 

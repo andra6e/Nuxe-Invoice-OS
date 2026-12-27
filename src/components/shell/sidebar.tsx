@@ -1,6 +1,7 @@
 'use client'
 
-import { ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { CaretDoubleLeftIcon } from '@phosphor-icons/react/dist/csr/CaretDoubleLeft'
+import { CaretDoubleRightIcon } from '@phosphor-icons/react/dist/csr/CaretDoubleRight'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -9,7 +10,7 @@ import { Logo, Wordmark } from '@/components/brand/logo'
 import { Tooltip } from '@/components/ui/tooltip'
 import { SLIDE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { isActive, navItems, type NavItem, type NavKey } from './nav'
+import { iconWeight, isActive, navItems, type NavItem, type NavKey } from './nav'
 import { UserMenu, type UserMenuProps } from './user-menu'
 
 /** Menú lateral: desplegado con nombres, o plegado a iconos. En pantallas medianas siempre va plegado. */
@@ -84,7 +85,11 @@ export function Sidebar({
           aria-label={collapsed ? 'Desplegar el menú' : 'Plegar el menú'}
           className="hidden h-9 items-center gap-3 rounded-xl px-3.5 text-[13px] text-subtle transition-colors hover:bg-surface-2 hover:text-fg xl:flex"
         >
-          {collapsed ? <ChevronsRight className="size-[18px]" /> : <ChevronsLeft className="size-[18px] shrink-0" />}
+          {collapsed ? (
+            <CaretDoubleRightIcon weight="light" className="size-[18px]" />
+          ) : (
+            <CaretDoubleLeftIcon weight="light" className="size-[18px] shrink-0" />
+          )}
           {!collapsed && 'Plegar'}
         </button>
         <UserMenu {...user} wide={!collapsed} />
@@ -113,8 +118,9 @@ function SideLink({ item, active, collapsed }: { item: NavItem; active: boolean;
         />
       )}
       <Icon
+        weight={iconWeight(active)}
         className={cn(
-          'relative size-[19px] shrink-0 stroke-[1.6] transition-transform duration-150 group-active:scale-90',
+          'relative size-[20px] shrink-0 transition-transform duration-150 group-active:scale-90',
           active && 'text-accent',
         )}
         aria-hidden

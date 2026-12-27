@@ -1,6 +1,7 @@
 'use client'
 
-import { Ellipsis, Search } from 'lucide-react'
+import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree'
+import { Search } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -12,7 +13,7 @@ import { Toaster } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { CommandPalette } from './command-palette'
-import { isActive, mobileItems, pageTitle, type NavItem, type NavKey } from './nav'
+import { iconWeight, isActive, mobileItems, pageTitle, type NavItem, type NavKey } from './nav'
 import { ScopeSwitcher, type ScopeOption } from './scope-switcher'
 import { Sidebar } from './sidebar'
 import { UserMenu, type UserMenuProps } from './user-menu'
@@ -113,13 +114,13 @@ function MobileNav({ visible, pathname }: { visible: NavKey[]; pathname: string 
           aria-current={isActive(item, pathname) ? 'page' : undefined}
           className={tab(isActive(item, pathname))}
         >
-          <item.icon className="size-5 stroke-[1.6]" aria-hidden />
+          <item.icon weight={iconWeight(isActive(item, pathname))} className="size-[22px]" aria-hidden />
           {item.label}
         </Link>
       ))}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger className={tab(inMore)}>
-          <Ellipsis className="size-5 stroke-[1.6]" aria-hidden />
+          <DotsThreeIcon className="size-[22px]" aria-hidden />
           Más
         </DialogTrigger>
         <DialogContent title="Más">
@@ -150,7 +151,11 @@ function MoreLink({ item, active, onNavigate }: { item: NavItem; active: boolean
       aria-current={active ? 'page' : undefined}
       className="flex h-14 items-center gap-3 rounded-xl border border-border bg-surface-2/50 px-4 text-[14px] font-medium text-fg active:bg-surface-2"
     >
-      <item.icon className={cn('size-5 stroke-[1.6] text-muted', active && 'text-accent')} aria-hidden />
+      <item.icon
+        weight={iconWeight(active)}
+        className={cn('size-[22px] text-muted', active && 'text-accent')}
+        aria-hidden
+      />
       {item.label}
     </Link>
   )

@@ -487,3 +487,6 @@ A veces hay que agregar videos después de emitir. «Editar» abre el mismo form
 - **Rastro:** guarda una versión nueva del documento y conserva las anteriores; el historial dice «Factura editada» con el total de antes y el de después. El enlace público y el PDF enseñan la versión nueva.
 - **Permiso:** el mismo que para anularla (`invoices.void`), igual que en D-091. Una anulada no se edita.
 - Un impuesto conserva la tasa con la que se emitió.
+
+## D-105 · Iconos del menú · Adoptada (2026-12-26, pedido del Owner)
+El Owner los quiere más elegantes y profesionales. El menú, la barra del teléfono y «Ir a» del buscador usan Phosphor (MIT): trazo fino, y dos tonos con el acento en el módulo abierto. Se importa solo cada icono usado. Los botones y las tablas siguen con Lucide.
