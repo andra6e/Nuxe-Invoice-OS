@@ -217,4 +217,4 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 }
 
 /** Los dos gráficos miden lo mismo: casi la mitad del alto de la ventana, sin quedar ni pequeños ni enormes. */
-const CHART_ROW = 'rise flex min-w-0 flex-col min-h-[clamp(390px,49dvh,600px)]'
+const CHART_ROW = 'rise flex min-w-0 flex-col min-h-[390px] @4xl:min-h-[clamp(330px,43dvh,520px)]'

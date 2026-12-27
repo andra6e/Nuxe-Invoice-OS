@@ -475,3 +475,7 @@ Muestra cuánto generó cada cliente en el período, con la misma interacción d
 
 ## D-102 · Tarjetas más cerca del fondo · Adoptada (2026-12-26, pedido del Owner)
 Sustituye el `#1E1E1E` de D-100: `--surface` pasa a `#1B1B1B`, con bordes y sombras algo más suaves. El fondo sigue en `#121213`. El tema claro no cambia.
+
+## D-103 · Escritorio más compacto y tarjetas más suaves · Adoptada (2026-12-26, pedido del Owner)
+- **Tamaño:** en escritorio con ratón la medida base (`rem`) baja de 16 a 14 px, y con ella controles, separaciones y títulos. El texto pequeño sigue en 12 y 13 px para que se lea bien. Menú de 186 px y gráficos más bajos. Teléfono y tableta no cambian. Sin `zoom` ni `transform: scale`.
+- **Tarjetas:** `--surface` pasa a `#191919` (sustituye a D-102), con borde más tenue y una sola sombra corta. El Owner no las quiere al ras: tienen que distinguirse del fondo.

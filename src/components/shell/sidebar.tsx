@@ -56,9 +56,9 @@ export function Sidebar({
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        'sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r border-border bg-rail px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex',
+        'sticky top-0 hidden h-dvh w-[72px] lg:w-[64px] shrink-0 flex-col border-r border-border bg-rail px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex',
         'transition-[width] duration-[260ms] ease-[var(--ease-out)] [view-transition-name:sidebar]',
-        !collapsed && 'xl:w-[208px]',
+        !collapsed && 'xl:w-[186px]',
       )}
     >
       <Link
@@ -67,7 +67,7 @@ export function Sidebar({
         className="mb-5 flex h-10 items-center gap-3 overflow-hidden rounded-xl pl-2.5"
       >
         <Logo />
-        {!collapsed && <Wordmark className="hidden w-24 xl:block" />}
+        {!collapsed && <Wordmark className="hidden w-[90px] text-[14px] xl:block" />}
       </Link>
       <nav
         aria-label="Principal"

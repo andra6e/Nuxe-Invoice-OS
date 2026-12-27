@@ -18,9 +18,9 @@ Grafito neutro, sin tinte azul. `--surface` es el color de **todas** las tarjeta
 | Token | Valor | Uso | Contraste sobre `--surface` |
 |---|---|---|---|
 | `--bg` / `--bg-rail` | `#121213` | Fondo y sidebar | — |
-| `--surface` | `#1B1B1B` | Tarjetas y paneles | — |
-| `--surface-2` / `-3` | `#222222` / `#29292A` | Inputs, hover, popovers | — |
-| `--border` / `-strong` | `#29292A` / `#3A3A3C` | Bordes de 1 px | — |
+| `--surface` | `#191919` | Tarjetas y paneles | — |
+| `--surface-2` / `-3` | `#202020` / `#282829` | Inputs, hover, popovers | — |
+| `--border` / `-strong` | `#272728` / `#38383A` | Bordes de 1 px | — |
 | `--text` | `#F2F2F3` | Texto principal | 14.9 |
 | `--text-muted` | `#A4A4AA` | Secundario | 6.7 |
 | `--text-subtle` | `#8F8F96` | Ayudas y ejes | 5.2 |
@@ -126,7 +126,8 @@ El movimiento explica un cambio, dura menos de un segundo y no se repite: valore
 | < 768 px (se prueba a 360 px) | Navegación inferior (Inicio, Facturas, botón «+», Pagos, Más); KPI apilados en carrusel de 2; formularios de una columna; tablas como lista de tarjetas; modales como hojas inferiores |
 | 768–1023 px | Sidebar de iconos; KPI 2 × 2; Flujo y Desglose apilados; tabla con columnas prioritarias y desplazamiento horizontal controlado |
 | ≥ 1024 px | Dashboard completo (§5), con el menú en iconos |
-| ≥ 1280 px | El menú se abre con sus nombres (208 px) |
+| ≥ 1024 px con ratón | Medida base de 14 px en vez de 16: controles, separaciones y títulos más compactos (D-103). Al tacto no cambia |
+| ≥ 1280 px | El menú se abre con sus nombres (186 px) |
 | ≥ 2430 px | Ancho máximo del contenido: 2200 px, centrado (D-098) |
 
 El Resumen y Análisis financiero se reparten con consultas de contenedor (`@container`): cuentan con el espacio que deja el menú.

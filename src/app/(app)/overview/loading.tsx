@@ -9,12 +9,12 @@ export default function Loading() {
       </div>
       <div className="grid grid-cols-2 gap-3 md:gap-4 @4xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Block key={i} className="h-[126px] md:h-[154px]" />
+          <Block key={i} className="h-[126px] md:h-[136px]" />
         ))}
       </div>
       <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,1.86fr)_minmax(0,1fr)]">
-        <Block className="h-[clamp(390px,49dvh,600px)]" />
-        <Block className="h-[clamp(390px,49dvh,600px)]" />
+        <Block className="h-[390px] @4xl:h-[clamp(330px,43dvh,520px)]" />
+        <Block className="h-[390px] @4xl:h-[clamp(330px,43dvh,520px)]" />
       </div>
       <Block className="h-[480px]" />
     </div>

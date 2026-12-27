@@ -54,7 +54,7 @@ export function KpiCard({
       </div>
       <p
         className={cn(
-          'num mt-1 text-[clamp(19px,5.6vw,26px)] leading-9 font-semibold tracking-[-0.03em] whitespace-nowrap md:mt-0.5 md:text-[clamp(27px,2vw,36px)] md:leading-11',
+          'num mt-1 text-[clamp(19px,5.6vw,26px)] leading-9 font-semibold tracking-[-0.03em] whitespace-nowrap md:mt-0.5 md:text-[clamp(22px,1.55vw,29px)] md:leading-10',
           value === null ? 'text-subtle' : 'text-fg',
         )}
       >

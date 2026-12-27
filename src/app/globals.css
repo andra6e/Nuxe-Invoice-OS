@@ -7,11 +7,11 @@
   --bg: #121213;
   --bg-rail: #121213;
   /* Fondo de todas las tarjetas, a poca distancia de --bg. Un solo valor: ningún componente lo repite ni lo tiñe. */
-  --surface: #1b1b1b;
-  --surface-2: #222222;
-  --surface-3: #29292a;
-  --border: #29292a;
-  --border-strong: #3a3a3c;
+  --surface: #191919;
+  --surface-2: #202020;
+  --surface-3: #282829;
+  --border: #272728;
+  --border-strong: #38383a;
   --text: #f2f2f3;
   --text-muted: #a4a4aa;
   --text-subtle: #8f8f96;
@@ -54,16 +54,14 @@
   --exp-4: #1aa5d6;
   --exp-5: #d9652f;
   --exp-6: #4a7ff0;
-  /* Superficies elevadas: borde que recoge la luz de arriba y sombra amplia, sin color. */
-  --edge-hi: rgb(255 255 255 / 0.095);
-  --edge-lo: rgb(255 255 255 / 0.04);
-  --depth-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 18px -10px rgb(0 0 0 / 0.36),
-    0 22px 44px -24px rgb(0 0 0 / 0.5);
-  --plate-hi: #2b2b2f;
-  --plate-lo: #19191b;
-  --plate-shadow: rgb(0 0 0 / 0.6);
-  --groove: rgb(0 0 0 / 0.28);
+  /* Tarjetas apenas elevadas: borde fino y una sombra corta, sin color. */
+  --edge-hi: rgb(255 255 255 / 0.08);
+  --edge-lo: rgb(255 255 255 / 0.045);
+  --depth-shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 8px 18px -12px rgb(0 0 0 / 0.3);
+  --plate-hi: #222223;
+  --plate-lo: #191919;
+  --plate-shadow: rgb(0 0 0 / 0.28);
+  --groove: rgb(0 0 0 / 0.16);
   /* Cristal de los menús desplegados: translúcido, con desenfoque, brillo arriba y borde de luz. */
   --glass: rgb(44 44 52 / 0.42);
   --glass-solid: #2a2a2f;
@@ -135,12 +133,10 @@
   --exp-6: #3568dd;
   --edge-hi: rgb(20 20 34 / 0.09);
   --edge-lo: rgb(20 20 34 / 0.13);
-  --depth-shadow:
-    inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
-    0 28px 48px -28px rgb(20 20 34 / 0.2);
+  --depth-shadow: 0 1px 2px rgb(20 20 34 / 0.05), 0 8px 18px -12px rgb(20 20 34 / 0.12);
   --plate-hi: #ffffff;
   --plate-lo: #f2f2f5;
-  --plate-shadow: rgb(20 20 34 / 0.14);
+  --plate-shadow: rgb(20 20 34 / 0.08);
   --groove: rgb(20 20 34 / 0.045);
   --glass: rgb(255 255 255 / 0.55);
   --glass-solid: #ffffff;
@@ -199,12 +195,10 @@
     --exp-6: #3568dd;
     --edge-hi: rgb(20 20 34 / 0.09);
     --edge-lo: rgb(20 20 34 / 0.13);
-    --depth-shadow:
-      inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
-      0 28px 48px -28px rgb(20 20 34 / 0.2);
+    --depth-shadow: 0 1px 2px rgb(20 20 34 / 0.05), 0 8px 18px -12px rgb(20 20 34 / 0.12);
     --plate-hi: #ffffff;
     --plate-lo: #f2f2f5;
-    --plate-shadow: rgb(20 20 34 / 0.14);
+    --plate-shadow: rgb(20 20 34 / 0.08);
     --groove: rgb(20 20 34 / 0.045);
     --glass: rgb(255 255 255 / 0.55);
     --glass-solid: #ffffff;
@@ -246,6 +240,9 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
+  /* En px: no baja con la medida base del escritorio, que ya es la mínima cómoda. */
+  --text-xs: 12px;
+
   --radius-control: 10px;
   --radius-panel: 16px;
 
@@ -263,6 +260,12 @@
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+  /* Escritorio con ratón: controles, separaciones y títulos (en rem) un 12 % más pequeños. Al tacto se quedan grandes. */
+  @media (min-width: 1024px) and (pointer: fine) {
+    html {
+      font-size: 87.5%;
+    }
   }
   body {
     font-family: var(--font-sans);
@@ -383,7 +386,7 @@
   /* Medidor «código de barras»: rayas finas, la parte llena con el color de la serie. */
   .meter {
     --meter-color: var(--accent);
-    height: 14px;
+    height: 12px;
     background: repeating-linear-gradient(90deg, var(--meter-off) 0 2px, transparent 2px 4px);
   }
   .meter > span {
@@ -479,10 +482,7 @@
 /* Pieza pequeña apoyada sobre una superficie elevada (iconos). Fuera de las capas para ganar a las utilidades. */
 .depth .icon-box {
   border-color: var(--edge-hi);
-  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
-  box-shadow:
-    inset 0 1px 0 var(--edge-lo),
-    0 4px 10px -4px rgb(0 0 0 / 0.35);
+  background: var(--surface-2);
 }
 
 /* ─────────────── Mientras llega un filtro, las cifras anteriores se atenúan: no desaparecen ni se mezclan. */
@@ -886,12 +886,10 @@ select optgroup {
     --exp-6: #3568dd;
     --edge-hi: rgb(20 20 34 / 0.09);
     --edge-lo: rgb(20 20 34 / 0.13);
-    --depth-shadow:
-      inset 0 1px 0 #ffffff, 0 1px 2px rgb(20 20 34 / 0.05), 0 10px 22px -12px rgb(20 20 34 / 0.12),
-      0 28px 48px -28px rgb(20 20 34 / 0.2);
+    --depth-shadow: 0 1px 2px rgb(20 20 34 / 0.05), 0 8px 18px -12px rgb(20 20 34 / 0.12);
     --plate-hi: #ffffff;
     --plate-lo: #f2f2f5;
-    --plate-shadow: rgb(20 20 34 / 0.14);
+    --plate-shadow: rgb(20 20 34 / 0.08);
     --groove: rgb(20 20 34 / 0.045);
     --glass: rgb(255 255 255 / 0.55);
     --glass-solid: #ffffff;

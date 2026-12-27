@@ -1,7 +1,7 @@
 # Graph Report - Sistema de Facturacion  (2026-12-26)
 
 ## Corpus Check
-- 375 files · ~290,637 words
+- 375 files · ~290,778 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: (none) 8, .storyboard 1, .plist 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `59df6041`
+- Built from commit: `ac0ca391`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -146,10 +146,10 @@
   docs/development/phases/PHASE_03.md → src/components/shell/nav.ts
 - `APIs y servicios` --references--> `loadOpenInvoices()`  [INFERRED]
   docs/development/phases/PHASE_04.md → src/server/actions/payments.ts
-- `Primer acceso: bootstrap del Owner` --references--> `private.bootstrap_owner()`  [EXTRACTED]
-  README.md → supabase/migrations/20261226000003_api.sql
 - `Alta de negocios con idempotencia` --references--> `public.save_business()`  [INFERRED]
   docs/development/phases/PHASE_01.md → supabase/migrations/20261226000003_api.sql
+- `Primer acceso: bootstrap del Owner` --references--> `private.bootstrap_owner()`  [EXTRACTED]
+  README.md → supabase/migrations/20261226000003_api.sql
 
 ## Import Cycles
 - None detected.
@@ -585,7 +585,7 @@ Cohesion: 0.29
 Nodes (7): 1. Cómo funciona, 2. Requisitos, 3. Compilar, 4. Enlaces que abren la app, 5. Antes de publicar, 6. Prueba en el dispositivo, App iOS
 
 ## Knowledge Gaps
-- **19 isolated node(s):** `WebKit`, `PackageDescription`, `Puesta en marcha local sin Docker`, `Sistema Financiero 2027 (Next.js 16 + Supabase + Vercel)`, `Donut de desglose de gastos (planificado)` (+14 more)
+- **19 isolated node(s):** `WebKit`, `PackageDescription`, `Puesta en marcha local sin Docker`, `Sistema Financiero 2027 (Next.js 16 + Supabase + Vercel)`, `F6 Anulación con motivo (planificado)` (+14 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 776 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -593,16 +593,16 @@ Nodes (7): 1. Cómo funciona, 2. Requisitos, 3. Compilar, 4. Enlaces que abren l
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Fase 02 · Clientes y servicios` connect `public.businesses` to `Tablas base y permisos SQL`, `Modelo de datos documentado`, `Decisiones y arquitectura`, `Bitácora y fases`, `harness.ts`, `portal/page.tsx`, `public.revert_import`, `catalog.ts`?**
-  _High betweenness centrality (0.147) - this node is a cross-community bridge._
+  _High betweenness centrality (0.132) - this node is a cross-community bridge._
 - **What connects `WebKit`, `PackageDescription`, `Puesta en marcha local sin Docker` to the rest of the system?**
   _19 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Panel` be split into smaller, more focused modules?**
   _Cohesion score 0.07400194741966894 - nodes in this community are weakly interconnected._
 - **Why does `vitest` connect `harness.ts` to `rpc`, `import-wizard.tsx`, `restore.mjs`, `schemas.ts`, `payment-actions.tsx`, `invoice-table.tsx`, `invoice-editor.tsx`, `rates/route.ts`, `portal/page.tsx`, `ref_node_path`, `devDependencies`, `invoices.test.ts`, `xlsx.ts`, `db/import.test.ts`, `supabase/proxy.ts`, `app-frame.tsx`, `native.test.ts`, `ringPath`, `pagination.test.ts`, `toCsv`, `recent-movements.tsx`, `generated-rates.test.ts`, `db/sharing.test.ts`, `unit/sharing.test.ts`, `periods-movements.test.ts`, `db/quick-edit.test.ts`, `invoice.test.ts`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Should `invoice-share.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05266106442577031 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `queries.ts` to `Panel`, `dbErrorMessage`, `invoice-share.tsx`, `Button`, `dependencies`, `Button`, `invoice-lines.tsx`, `expenses/page.tsx`, `user-menu.tsx`, `schemas.ts`, `invoice-quick.tsx`, `analytics/page.tsx`, `app/layout.tsx`, `cn`, `next.config.ts`, `payment-actions.tsx`, `auth.ts`, `login/page.tsx`, `agency-links.tsx`, `invoice-table.tsx`, `invoice-editor.tsx`, `portal/page.tsx`, `command-palette.tsx`, `(app)/invoices/[id]/page.tsx`, `devDependencies`, `file/route.ts`, `supabase/proxy.ts`, `app-frame.tsx`, `invoices.ts`, `payments.ts`, `portal/layout.tsx`, `createClient`, `react`, `recent-movements.tsx`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Why does `Fase 01 · Foundation` connect `Tablas base y permisos SQL` to `public.businesses`, `Modelo de datos documentado`, `Bitácora y fases`, `auth.ts`, `ref_node_path`, `app-frame.tsx`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `Tablas base y permisos SQL` be split into smaller, more focused modules?**
   _Cohesion score 0.06358111266947171 - nodes in this community are weakly interconnected._

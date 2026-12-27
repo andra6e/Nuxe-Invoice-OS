@@ -29,7 +29,7 @@ export function PanelHeader({
       {icon && <IconBox>{icon}</IconBox>}
       {/* basis-40: con poco ancho las acciones bajan de línea en vez de aplastar el título. */}
       <div className="min-w-0 flex-1 basis-40">
-        <h2 className="truncate text-[15px] font-medium leading-6 text-fg">{title}</h2>
+        <h2 className="truncate text-[14px] font-medium leading-6 text-fg">{title}</h2>
         {description && <p className="text-xs text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -128,7 +128,7 @@ export function Donut({
   return (
     <div
       ref={root}
-      className={cn('relative isolate grid min-h-[300px] flex-1 place-items-center [container-type:size]', className)}
+      className={cn('relative isolate grid min-h-[250px] flex-1 place-items-center [container-type:size]', className)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && pin(null)}
     >
       <div ref={stage} className="@container relative aspect-square" style={{ width: 'min(94cqw, 97cqh, 460px)' }}>
