@@ -14,7 +14,8 @@ export type InvoiceEvent = {
 type Source = Pick<
   InvoiceDetail,
   'created_at' | 'issued_at' | 'issue_date' | 'voided_at' | 'void_reason' | 'number' | 'currency' | 'allocations'
->
+> &
+  Partial<Pick<InvoiceDetail, 'revisions'>>
 
 const day = (at: string | null, timeZone: string) =>
   !at || at.length === 10 ? (at ?? '') : new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at))
@@ -98,6 +99,19 @@ export function invoiceHistory(invoice: Source, timeZone: string, activity: Invo
   ]
   if (issuedOn)
     events.push({ key: 'issued', at: issuedOn, title: `Emitida como ${invoice.number}`, tone: 'neutral', order: 1 })
+  invoice.revisions?.forEach((r, n) =>
+    events.push({
+      key: `rev-${n}`,
+      at: r.at,
+      title: 'Factura editada',
+      detail:
+        Number(r.before) === Number(r.total)
+          ? undefined
+          : `De ${formatMoney(r.before, invoice.currency)} a ${formatMoney(r.total, invoice.currency)}`,
+      tone: 'neutral',
+      order: 3.2,
+    }),
+  )
   for (const a of invoice.allocations) {
     const amount = formatMoney(a.amount_applied, invoice.currency)
     events.push({

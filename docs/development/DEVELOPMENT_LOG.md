@@ -8,6 +8,9 @@ Punto de entrada para cualquier sesión nueva. Estados permitidos: `Pending`, `I
 - Fases 4 y 5: criterios verificados en la auditoría y Owner conforme en continuar.
 - Fase 3: PDF comprobado en Vercel; faltan el PNG en Vercel y la aprobación.
 
+## Editar facturas emitidas (2026-12-26)
+Pedido del Owner: agregar videos a una factura ya emitida. D-104, migración 21, pruebas en `tests/db/edit-issued.test.ts`. Comprobado en Chrome con datos inventados, a 1440 y 390 px: una pagada a la que se agrega una línea queda parcial con el saldo de lo nuevo, y se rechaza bajar de lo pagado.
+
 ## Resumen rediseñado y uso de todo el ancho (2026-12-26)
 | Pedido del Owner | Resultado |
 |---|---|

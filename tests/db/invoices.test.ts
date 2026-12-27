@@ -181,12 +181,12 @@ describe('ciclo de la factura', () => {
     await rpc(db, ctx.owner, 'save_client', { p: { id: company, name: 'Empresa Uno' } })
   })
 
-  it('X07: una factura emitida no se edita ni se borra, ni saltándose las funciones', async () => {
+  it('X07: una emitida solo la edita quien puede anularla, y no se borra ni saltándose las funciones', async () => {
     const d = await draft([line('1', '10')])
     await issue(finance, d.id)
     await expect(
       save(finance, { id: d.id, version: 1, client_id: company, items: [line('1', '999')] }),
-    ).rejects.toThrow(/Solo se editan borradores/)
+    ).rejects.toThrow(/permiso/)
     await expect(rpc(db, finance, 'delete_invoice_draft', { p_id: d.id })).rejects.toThrow(/se anula/)
     await expect(select(db, SERVICE, 'update public.invoices set total = 1 where id = $1', [d.id])).rejects.toThrow(
       /no se puede modificar/,

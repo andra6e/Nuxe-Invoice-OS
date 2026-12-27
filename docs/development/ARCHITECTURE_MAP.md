@@ -75,7 +75,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 | `getInvoice` | `src/server/queries.ts` | `public.get_invoice` | `invoices.read` + `invoices.read_amounts` | — |
 | `getInvoiceOptions` | `src/server/queries.ts` | `public.get_invoice_options` | `invoices.write_draft` | — |
 | `listDeliverables` | `src/server/queries.ts` | `public.list_deliverables` | `invoices.read_deliverables` | — |
-| `saveInvoiceDraft` | `src/server/actions/invoices.ts` | `public.save_invoice_draft` | `invoices.write_draft` | `invoices`, `invoice_items`, `invoice_taxes` |
+| `saveInvoiceDraft` | `src/server/actions/invoices.ts` | `public.save_invoice_draft` | `invoices.write_draft`; en una emitida, también `invoices.void` | `invoices`, `invoice_items`, `invoice_taxes`, `invoice_snapshots` |
 | `issueInvoice` | `src/server/actions/invoices.ts` | `public.issue_invoice` | `invoices.issue` | `invoices`, `invoice_sequences`, `invoice_snapshots` |
 | `editInvoice` | `src/server/actions/invoices.ts` | `public.edit_invoice` | según el campo: `invoices.write_draft`, `invoices.issue`, `invoices.void`, `payments.record` | `invoices`, `invoice_items`, `invoice_snapshots`, `payments`, `payment_allocations` |
 | `deleteInvoiceDraft` | `src/server/actions/invoices.ts` | `public.delete_invoice_draft` | `invoices.delete_draft` | `invoices`, `invoice_items`, `invoice_taxes` |
@@ -170,7 +170,7 @@ El grafo de Graphify **no detecta** las llamadas `.rpc()` (son texto, no un impo
 
 ## 5. Lógica financiera existente
 
-- **Facturas (migración 6):** `save_invoice_draft` recalcula todos los importes desde las líneas; `issue_invoice` numera, congela el documento y es idempotente; una emitida solo cambia por `edit_invoice` (trigger `guard`, migración 19).
+- **Facturas (migración 6):** `save_invoice_draft` recalcula todos los importes desde las líneas; `issue_invoice` numera, congela el documento y es idempotente; una emitida solo cambia por `edit_invoice` (migración 19) o por `save_invoice_draft` (migración 21); el trigger `guard` rechaza lo demás.
 - **Edición rápida (migración 19):** `edit_invoice` valida lo que se veía, cambia un campo y devuelve la fila recalculada. Lo pagado se cambia con cobros y reversiones, nunca escribiendo el saldo.
 - **Compartir (migración 20):** `src/lib/invoice-messages.ts` rellena las plantillas y `src/server/email.ts` envía con Resend. Nada de esto toca importes, fechas ni estado de la factura.
 - **Vista previa:** `src/lib/invoice-calc.ts` anticipa los mismos redondeos en el navegador; no decide nada.

@@ -14,7 +14,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
   if (!z.uuid().safeParse(id).success) notFound()
   const [{ org }, invoice] = await Promise.all([requireAppContext(), getInvoice(id)])
   if (!invoice || invoice.organization_id !== org.id) notFound()
-  // Una factura emitida no se edita.
+  // Una anulada no se edita; una emitida, solo quien puede corregirla.
   if (!invoice.can.edit) redirect(`/invoices/${id}`)
   const options = await getInvoiceOptions(invoice.business_id)
 

@@ -18,6 +18,7 @@ import { formatDate, formatMoney } from '@/lib/format'
 import { calculateInvoice } from '@/lib/invoice-calc'
 import { datesFrom, monthRange, moveIssue } from '@/lib/invoice-dates'
 import type { InvoiceDocument } from '@/lib/invoice-document'
+import { fromUnits, toUnits } from '@/lib/payment-calc'
 import { shortRange } from '@/lib/period'
 import { invoiceDraftSchema, type InvoiceDraftInput } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
@@ -217,6 +218,13 @@ export function InvoiceEditor({
 
   const money = (v: string) => formatMoney(v, values.currency)
 
+  // Una emitida conserva número, cliente, moneda y cobros: aquí cambian sus líneas y lo demás.
+  const issued = invoice?.status === 'issued'
+  const paid = invoice?.paid ?? '0'
+  const owed = (total: string) =>
+    fromUnits((toUnits(total, decimals) ?? 0n) - (toUnits(paid, decimals) ?? 0n), decimals)
+  const left = owed(calc.total)
+
   return (
     <div className="space-y-4">
       <Segmented
@@ -235,14 +243,21 @@ export function InvoiceEditor({
 
           <Panel className="overflow-hidden">
             <PanelHeader
-              title="Factura"
+              title={issued ? `Factura ${invoice.number}` : 'Factura'}
               description={
-                invoice
-                  ? (invoice.number ?? 'El número se asigna al emitir.')
-                  : `Al emitirla será la ${options.next_number}.`
+                issued
+                  ? `${client?.name ?? invoice.document.client.name} · ${invoice.currency}`
+                  : invoice
+                    ? (invoice.number ?? 'El número se asigna al emitir.')
+                    : `Al emitirla será la ${options.next_number}.`
               }
             />
-            <div className="grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-[minmax(0,1fr)_110px]">
+            <div
+              className={cn(
+                'grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-[minmax(0,1fr)_110px]',
+                issued && 'hidden',
+              )}
+            >
               <Field label="Cliente" htmlFor="inv-client" error={e.client_id?.message}>
                 <NativeSelect
                   {...fieldAria('inv-client', e.client_id?.message)}
@@ -480,6 +495,11 @@ export function InvoiceEditor({
           <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-end gap-2 rounded-[16px] border border-border bg-surface/95 px-4 py-3 shadow-pop backdrop-blur md:bottom-4">
             <span className="num mr-auto text-[13px] text-muted">
               Total <strong className="text-fg">{money(calc.total)}</strong>
+              {issued && Number(paid) > 0 && (
+                <span className={cn('block text-xs', left.startsWith('-') && 'text-danger')}>
+                  {left.startsWith('-') ? `Menos de lo pagado: ${money(paid)}` : `Por cobrar ${money(left)}`}
+                </span>
+              )}
             </span>
             <Button asChild variant="ghost">
               <Link href={invoice ? `/invoices/${invoice.id}` : '/invoices'}>Cancelar</Link>
@@ -493,8 +513,12 @@ export function InvoiceEditor({
         <div className={cn('min-w-0 xl:sticky xl:top-20', tab !== 'preview' && 'hidden xl:block')}>
           <InvoiceFrame
             document={preview}
-            state="draft"
-            payment={{ paid: (0).toFixed(preview.decimals), balance: preview.total }}
+            state={issued ? 'issued' : 'draft'}
+            payment={
+              issued
+                ? { paid, balance: owed(preview.total) }
+                : { paid: (0).toFixed(preview.decimals), balance: preview.total }
+            }
             scrollClassName="xl:max-h-[calc(100dvh-10.5rem)] xl:overflow-y-auto"
           />
           <p className="mt-2 text-center text-xs text-subtle">

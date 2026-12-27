@@ -210,7 +210,7 @@ Todas validan el permiso, bloquean lo que modifican, escriben la auditoría y de
 
 | Función | Hace |
 |---|---|
-| `save_invoice_draft(p)` | Crea o actualiza un borrador y sus líneas. Recalcula los totales desde las líneas e ignora cualquier total que envíe el navegador |
+| `save_invoice_draft(p)` | Crea o actualiza una factura y sus líneas. Recalcula los totales desde las líneas e ignora cualquier total que envíe el navegador. En una emitida pide además `invoices.void`, conserva número, cliente, moneda y cobros, y guarda una versión nueva del documento (D-104) |
 | `delete_invoice_draft(id)` | Solo borradores, con auditoría |
 | `issue_invoice(id)` † | Valida líneas, fechas, moneda, cliente final y totales. Asigna el número de la secuencia. Pasa a `issued`. Crea el snapshot. Todo en una transacción |
 | `void_invoice(id, reason)` † | Exige que no queden asignaciones activas (hay que revertirlas antes). Conserva el número y el snapshot |

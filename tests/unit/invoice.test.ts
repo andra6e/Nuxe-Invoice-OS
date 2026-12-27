@@ -243,6 +243,24 @@ describe('historial de la factura', () => {
     ])
   })
 
+  it('una edición posterior dice el total de antes y el de después', () => {
+    const at = '2026-12-12T15:00:00Z'
+    const h = invoiceHistory(
+      {
+        ...base,
+        revisions: [
+          { at, before: '140.00', total: '140.00' },
+          { at, before: '100.00', total: '140.00' },
+        ],
+      },
+      'America/Tegucigalpa',
+    )
+    expect(h.slice(0, 2).map((e) => [e.title, e.detail])).toEqual([
+      ['Factura editada', undefined],
+      ['Factura editada', 'De $100.00 a $140.00'],
+    ])
+  })
+
   it('un cobro revertido deja los dos hechos y uno sin fecha no se inventa', () => {
     const reversed = {
       ...allocation,

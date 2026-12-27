@@ -293,6 +293,8 @@ export type InvoiceDetail = {
   links: PublicLink[]
   /** Cobros aplicados (activos y revertidos). Vacío si no se pueden ver los pagos. */
   allocations: InvoiceAllocation[]
+  /** Cambios hechos después de emitirla, del más reciente al más antiguo. */
+  revisions: { at: string; before: string; total: string }[]
   can: {
     edit: boolean
     delete: boolean

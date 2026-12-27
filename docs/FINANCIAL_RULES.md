@@ -76,7 +76,8 @@ Gastos: Pendiente (desembolsado = 0), Parcialmente pagado (0 < desembolsado < im
 7. Para corregir se revierte la asignación o se anula el pago, con motivo. El registro original no se edita.
 8. Un cobro importado sin fecha salda su factura, pero no cuenta en el flujo de caja de ningún período; el reporte lo avisa (D-068).
 9. Cambiar «Pagado» o «Por cobrar» en la tabla registra un abono por la diferencia o corrige los más recientes. El saldo nunca se guarda: siempre es total − aplicado (D-091).
-10. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
+10. Editar las líneas de una factura emitida cambia su total y su saldo, nunca sus cobros. El total no puede quedar por debajo de lo aplicado (D-104).
+11. Las comisiones del medio de cobro se registran como gasto vinculado (D-031, propuesta).
 
 ## 5. Reconocimiento de ingresos y bases de reporte (P3 · decidido por el Owner, 2026-12-25)
 

@@ -13,7 +13,6 @@ const plain = (message: string) =>
   message
     .replace(/^Este borrador /, 'Esta factura ')
     .replace('Revísalo', 'Revísala')
-    .replace(/^Solo se editan borradores\./, 'Esta factura ya se emitió.')
     .replace(/^Un borrador no se anula/, 'Una factura sin enviar no se anula')
     .replace(/^Esta factura ya no es un borrador/, 'Esta factura ya se emitió')
     .replace('La factura borrador no', 'La factura no')

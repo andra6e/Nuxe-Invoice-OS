@@ -479,3 +479,11 @@ Sustituye el `#1E1E1E` de D-100: `--surface` pasa a `#1B1B1B`, con bordes y somb
 ## D-103 · Escritorio más compacto y tarjetas más suaves · Adoptada (2026-12-26, pedido del Owner)
 - **Tamaño:** en escritorio con ratón la medida base (`rem`) baja de 16 a 14 px, y con ella controles, separaciones y títulos. El texto pequeño sigue en 12 y 13 px para que se lea bien. Menú de 186 px y gráficos más bajos. Teléfono y tableta no cambian. Sin `zoom` ni `transform: scale`.
 - **Tarjetas:** `--surface` pasa a `#191919` (sustituye a D-102), con borde más tenue y una sola sombra corta. El Owner no las quiere al ras: tienen que distinguirse del fondo.
+
+## D-104 · Editar las líneas de una factura emitida · Adoptada (2026-12-26, pedido del Owner)
+A veces hay que agregar videos después de emitir. «Editar» abre el mismo formulario también en una factura emitida, esté pendiente, parcial, vencida o pagada.
+- **Se conserva:** número, cliente, moneda y cobros. Para cambiar el cliente o la moneda hay que devolverla a «Sin enviar».
+- **El total no puede quedar por debajo de lo ya pagado.** Si estaba pagada y se agregan videos, pasa a Parcial con el saldo de lo nuevo.
+- **Rastro:** guarda una versión nueva del documento y conserva las anteriores; el historial dice «Factura editada» con el total de antes y el de después. El enlace público y el PDF enseñan la versión nueva.
+- **Permiso:** el mismo que para anularla (`invoices.void`), igual que en D-091. Una anulada no se edita.
+- Un impuesto conserva la tasa con la que se emitió.

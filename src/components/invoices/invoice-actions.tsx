@@ -109,8 +109,8 @@ function IssueDialog({
         title="Emitir factura"
         description={
           invoice.number
-            ? `Sale como ${invoice.number}. Para corregirla, vuelve a ponerla «Sin enviar».`
-            : `Toma el siguiente número de ${businessName}. Para corregirla, vuelve a ponerla «Sin enviar».`
+            ? `Sale como ${invoice.number}. Después puedes editarla.`
+            : `Toma el siguiente número de ${businessName}. Después puedes editarla.`
         }
       >
         <FormError message={error} />
